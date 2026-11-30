@@ -6,6 +6,8 @@
   <title>إدارة مخزون الصيدلية - V1</title>
   <!-- مكتبة مسح الباركود بالكاميرا -->
   <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+  <!-- مكتبة تصدير ملفات Excel (.xlsx) -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --primary: #145a32;
@@ -75,7 +77,7 @@
       margin-bottom: 14px;
     }
 
-    /* شريط التنقل (تم إصلاح ألوان الأزرار) */
+    /* شريط التنقل */
     .tabs {
       display: flex;
       gap: 8px;
@@ -133,6 +135,15 @@
       color: var(--text);
     }
 
+    .sub-card-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--primary);
+      margin: 14px 0 10px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+
     /* شبكة الإحصائيات */
     .kpi-grid {
       display: grid;
@@ -156,17 +167,24 @@
     }
 
     .kpi-value {
-      font-size: 1.6rem;
+      font-size: 1.55rem;
       font-weight: 700;
       color: var(--text);
     }
 
     .kpi-value.danger { color: var(--danger); }
     .kpi-value.warning { color: var(--warning); }
+    .kpi-value.success { color: var(--success); }
 
     /* النماذج والحقول */
     .form-group {
       margin-bottom: 12px;
+    }
+
+    .form-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
     }
 
     label {
@@ -197,9 +215,9 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
-      padding: 11px 16px;
+      padding: 11px 14px;
       border-radius: 10px;
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       font-weight: 600;
       border: none;
       cursor: pointer;
@@ -221,6 +239,11 @@
       color: var(--text);
     }
 
+    .btn-excel {
+      background-color: #1e6f43;
+      color: #ffffff;
+    }
+
     .btn-danger {
       background-color: var(--danger-bg);
       color: var(--danger);
@@ -233,6 +256,13 @@
       grid-template-columns: 1fr 1fr;
       gap: 8px;
       margin-top: 10px;
+    }
+
+    .btn-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px;
+      margin-bottom: 16px;
     }
 
     /* قارئ الكاميرا */
@@ -258,6 +288,7 @@
       justify-content: space-between;
       align-items: flex-start;
       margin-bottom: 6px;
+      gap: 8px;
     }
 
     .item-title {
@@ -268,7 +299,7 @@
     .item-meta {
       font-size: 0.82rem;
       color: var(--muted);
-      line-height: 1.6;
+      line-height: 1.65;
     }
 
     .badge {
@@ -277,6 +308,7 @@
       border-radius: 6px;
       font-size: 0.78rem;
       font-weight: 600;
+      white-space: nowrap;
     }
 
     .badge-danger { background: var(--danger-bg); color: var(--danger); }
@@ -314,7 +346,7 @@
     <nav class="tabs">
       <button class="tab-btn active" onclick="switchTab('dashboard', this)">لوحة التحكم</button>
       <button class="tab-btn" onclick="switchTab('items', this)">الأصناف والدفعات</button>
-      <button class="tab-btn" onclick="switchTab('stocktake', this)">الجرد الفعلي</button>
+      <button class="tab-btn" onclick="switchTab('stocktake', this)">رصيد الكمبيوتر</button>
       <button class="tab-btn" onclick="switchTab('expiry', this)">الصلاحية</button>
       <button class="tab-btn" onclick="switchTab('backup', this)">النسخ الاحتياطي</button>
     </nav>
@@ -323,7 +355,7 @@
     <section id="dashboard" class="section active">
       <div class="kpi-grid">
         <div class="kpi-card">
-          <div class="kpi-title">عدد الأصناف / الدفعات</div>
+          <div class="kpi-title">الجرد الفعلي</div>
           <div class="kpi-value" id="kpi-items">0</div>
         </div>
         <div class="kpi-card">
@@ -335,8 +367,28 @@
           <div class="kpi-value danger" id="kpi-expired">0</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-title">تنتهي خلال 90 يومًا</div>
-          <div class="kpi-value warning" id="kpi-near">0</div>
+          <div class="kpi-title">تنتهي خلال شهر</div>
+          <div class="kpi-value danger" id="kpi-1m">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-title">تنتهي خلال شهرين</div>
+          <div class="kpi-value warning" id="kpi-2m">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-title">تنتهي خلال ٣ شهور</div>
+          <div class="kpi-value warning" id="kpi-3m">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-title">تنتهي خلال ٦ شهور</div>
+          <div class="kpi-value" id="kpi-6m">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-title">تنتهي خلال ٩ شهور</div>
+          <div class="kpi-value" id="kpi-9m">0</div>
+        </div>
+        <div class="kpi-card" style="grid-column: span 2;">
+          <div class="kpi-title">تنتهي خلال سنة</div>
+          <div class="kpi-value success" id="kpi-12m">0</div>
         </div>
       </div>
 
@@ -346,49 +398,80 @@
       </div>
     </section>
 
-    <!-- 2. الأصناف والدفعات -->
+    <!-- 2. الأصناف والدفعات (إعادة هيكلة كاملة) -->
     <section id="items" class="section">
       <div class="card">
         <h2>إضافة صنف أو دفعة جديدة</h2>
         <form id="item-form" onsubmit="saveItem(event)">
+          <!-- 1. الباركود (إجباري) -->
           <div class="form-group">
-            <label>الاسم التجاري *</label>
-            <input type="text" id="tradeName" placeholder="مثال: Panadol 500 mg" required />
-          </div>
-          <div class="form-group">
-            <label>الاسم العلمي</label>
-            <input type="text" id="scientificName" placeholder="Paracetamol" />
-          </div>
-          <div class="form-group">
-            <label>الباركود</label>
-            <input type="text" id="barcode" placeholder="امسح أو اكتب الباركود" />
+            <label>الباركود *</label>
+            <input type="text" id="barcode" placeholder="امسح أو اكتب الباركود" required />
             <div id="reader"></div>
           </div>
+
+          <!-- 2. الاسم التجاري (اختياري) -->
           <div class="form-group">
-            <label>كود الصنف الداخلي</label>
-            <input type="text" id="internalCode" placeholder="اختياري" />
+            <label>الاسم التجاري (اختياري)</label>
+            <input type="text" id="tradeName" placeholder="مثال: Panadol 500 mg" />
           </div>
+
+          <!-- 3. تاريخ الصلاحية (شهر وسنة فقط - إجباري) -->
           <div class="form-group">
-            <label>رقم التشغيلة (Batch)</label>
-            <input type="text" id="batchNumber" placeholder="رقم التشغيلة" />
+            <label>تاريخ الصلاحية (شهر وسنة) *</label>
+            <input type="month" id="expiryMonth" required />
           </div>
-          <div class="form-group">
-            <label>تاريخ الصلاحية *</label>
-            <input type="date" id="expiryDate" required />
+
+          <!-- 4. الكمية و 5. وحدة القياس -->
+          <div class="form-row-2">
+            <div class="form-group">
+              <label>الكمية *</label>
+              <input type="number" id="quantity" min="0" value="0" required />
+            </div>
+            <div class="form-group">
+              <label>وحدة القياس</label>
+              <select id="unit">
+                <option value="علبة">علبة</option>
+                <option value="شريط">شريط</option>
+                <option value="زجاجة">زجاجة</option>
+                <option value="أنبوب">أنبوب</option>
+                <option value="أمبول">أمبول</option>
+                <option value="كيس">كيس</option>
+              </select>
+            </div>
           </div>
+
+          <!-- 6. رقم التشغيلة (اختياري) -->
           <div class="form-group">
-            <label>الكمية الحالية *</label>
-            <input type="number" id="quantity" min="0" value="0" required />
+            <label>رقم التشغيلة (اختياري)</label>
+            <input type="text" id="batchNumber" placeholder="رقم التشغيلة (Batch)" />
           </div>
-          <div class="form-group">
-            <label>وحدة القياس</label>
-            <select id="unit">
-              <option value="علبة">علبة</option>
-              <option value="شريط">شريط</option>
-              <option value="زجاجة">زجاجة</option>
-              <option value="أنبوب">أنبوب</option>
-              <option value="أمبول">أمبول</option>
-            </select>
+
+          <!-- 7. التصنيف (رئيسي وفرعي - اختيارين) -->
+          <div class="sub-card-title">التصنيف (اختياري)</div>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label>التصنيف الرئيسي</label>
+              <input type="text" id="mainCategory" list="mainCatList" placeholder="مثال: دوائي أو تجميلي" />
+              <datalist id="mainCatList">
+                <option value="دوائي (Rx / OTC)">
+                <option value="عناية بالبشرة والشعر">
+                <option value="مكملات غذائية وفيتامينات">
+                <option value="مستلزمات طبية">
+                <option value="أمومة وطفولة">
+              </datalist>
+            </div>
+            <div class="form-group">
+              <label>التصنيف الفرعي</label>
+              <input type="text" id="subCategory" list="subCatList" placeholder="مثال: مسكنات أو مضادات" />
+              <datalist id="subCatList">
+                <option value="مسكنات وخافض حرارة">
+                <option value="مضادات حيوية">
+                <option value="مرطبات وغسولات">
+                <option value="واقي شمس">
+                <option value="فيتامينات ومعادن">
+              </datalist>
+            </div>
           </div>
 
           <button type="submit" class="btn btn-primary">حفظ الصنف والدفعة</button>
@@ -402,18 +485,18 @@
       <div class="card">
         <h2>قائمة الأصناف والدفعات</h2>
         <div class="form-group">
-          <input type="text" id="searchInput" oninput="renderItemsList()" placeholder="ابحث بالاسم أو الباركود أو التشغيلة..." />
+          <input type="text" id="searchInput" oninput="renderItemsList()" placeholder="ابحث بالباركود أو الاسم التجاري أو التشغيلة أو التصنيف..." />
         </div>
         <div id="items-list"></div>
       </div>
     </section>
 
-    <!-- 3. الجرد الفعلي -->
+    <!-- 3. رصيد الكمبيوتر -->
     <section id="stocktake" class="section">
       <div class="card">
-        <h2>تسجيل الجرد الفعلي</h2>
+        <h2>رصيد الكمبيوتر</h2>
         <p style="font-size: 0.85rem; color: var(--muted); margin-bottom: 12px;">
-          اختر الدفعة وسجل الكمية التي تم عدها فعليًا، سيحسب التطبيق الفرق ويحدّث الرصيد تلقائيًا.
+          اختر الدفعة وسجل الكمية الفعلية، سيحسب التطبيق الفرق مقارنة برصيد الكمبيوتر ويحدّثه تلقائيًا.
         </p>
         <form onsubmit="saveStocktake(event)">
           <div class="form-group">
@@ -438,7 +521,7 @@
       </div>
     </section>
 
-    <!-- 4. الصلاحية (تم بناؤه بالكامل) -->
+    <!-- 4. الصلاحية -->
     <section id="expiry" class="section">
       <div class="card">
         <h2>تنبيهات الصلاحية</h2>
@@ -446,8 +529,12 @@
           <select id="expiryFilter" onchange="renderExpiryList()">
             <option value="all">جميع الدفعات (مرتبة بالأقرب انتهاءً)</option>
             <option value="expired">منتهية الصلاحية فقط</option>
-            <option value="90">تنتهي خلال 90 يومًا</option>
-            <option value="180">تنتهي خلال 180 يومًا</option>
+            <option value="30">تنتهي خلال شهر (30 يومًا)</option>
+            <option value="60">تنتهي خلال شهرين (60 يومًا)</option>
+            <option value="90">تنتهي خلال ٣ شهور (90 يومًا)</option>
+            <option value="180">تنتهي خلال ٦ شهور (180 يومًا)</option>
+            <option value="270">تنتهي خلال ٩ شهور (270 يومًا)</option>
+            <option value="365">تنتهي خلال سنة (365 يومًا)</option>
           </select>
         </div>
         <div id="expiry-list"></div>
@@ -459,11 +546,12 @@
       <div class="card">
         <h2>النسخ الاحتياطي ونقل البيانات</h2>
         <p style="font-size: 0.88rem; color: var(--muted); margin-bottom: 14px;">
-          احتفظ بنسخة JSON لاستعادة كل الأصناف والدفعات وسجل الجرد لاحقًا، أو صدّر ملف CSV لفتحه في Excel.
+          احتفظ بنسخة JSON لاستعادة كل الأصناف والدفعات وسجل الجرد لاحقًا، أو صدّر ملف Excel (.xlsx) أو CSV.
         </p>
-        <div class="btn-row" style="margin-bottom: 16px;">
-          <button class="btn btn-primary" onclick="exportJSON()">⬇ تنزيل نسخة احتياطية JSON</button>
-          <button class="btn btn-secondary" onclick="exportCSV()">تنزيل الأصناف CSV</button>
+        <div class="btn-grid-3">
+          <button class="btn btn-primary" onclick="exportJSON()">⬇ نسخة JSON</button>
+          <button class="btn btn-excel" onclick="exportExcel()">📊 تصدير Excel</button>
+          <button class="btn btn-secondary" onclick="exportCSV()">تنزيل CSV</button>
         </div>
 
         <div class="form-group">
@@ -503,11 +591,20 @@
       if (isScanning) stopScanner();
     }
 
-    // حساب الأيام المتبقية للصلاحية
-    function getDaysUntilExpiry(dateStr) {
+    // تحويل شهر وسنة (YYYY-MM) إلى تاريخ نهاية الشهر لحساب الأيام المتبقية بدقة
+    function getMonthEndDate(monthStr) {
+      if (!monthStr) return new Date();
+      const parts = monthStr.split('-');
+      const year = parseInt(parts[0], 10);
+      const month = parseInt(parts[1], 10);
+      // اليوم 0 من الشهر التالي يمثل آخر يوم في الشهر الحالي
+      return new Date(year, month, 0);
+    }
+
+    function getDaysUntilExpiry(monthStr) {
       const today = new Date();
       today.setHours(0, 0, 0, 0);
-      const exp = new Date(dateStr);
+      const exp = getMonthEndDate(monthStr);
       exp.setHours(0, 0, 0, 0);
       return Math.ceil((exp - today) / (1000 * 60 * 60 * 24));
     }
@@ -518,19 +615,23 @@
       return `<span class="badge badge-success">صالح (${days} يوم)</span>`;
     }
 
-    // إضافة صنف/دفعة
+    function getDisplayLabel(item) {
+      return item.tradeName ? `${item.tradeName} (${item.barcode})` : `باركود: ${item.barcode}`;
+    }
+
+    // إضافة صنف/دفعة بالهيكلة الجديدة
     function saveItem(e) {
       e.preventDefault();
       const newItem = {
         id: Date.now().toString(),
-        tradeName: document.getElementById('tradeName').value.trim(),
-        scientificName: document.getElementById('scientificName').value.trim(),
         barcode: document.getElementById('barcode').value.trim(),
-        internalCode: document.getElementById('internalCode').value.trim(),
-        batchNumber: document.getElementById('batchNumber').value.trim() || 'بدون تشغيلة',
-        expiryDate: document.getElementById('expiryDate').value,
+        tradeName: document.getElementById('tradeName').value.trim(),
+        expiryMonth: document.getElementById('expiryMonth').value,
         quantity: parseInt(document.getElementById('quantity').value, 10) || 0,
         unit: document.getElementById('unit').value,
+        batchNumber: document.getElementById('batchNumber').value.trim(),
+        mainCategory: document.getElementById('mainCategory').value.trim(),
+        subCategory: document.getElementById('subCategory').value.trim(),
         createdAt: new Date().toLocaleDateString('ar-EG')
       };
       batches.unshift(newItem);
@@ -572,7 +673,7 @@
         }
       ).then(() => {
         isScanning = true;
-      }).catch(err => {
+      }).catch(() => {
         alert('تعذر فتح الكاميرا. تأكد من إعطاء صلاحية الكاميرا للمتصفح.');
         readerEl.style.display = 'none';
       });
@@ -591,19 +692,31 @@
     function renderDashboard() {
       let totalUnits = 0;
       let expiredCount = 0;
-      let nearCount = 0;
+      let m1 = 0, m2 = 0, m3 = 0, m6 = 0, m9 = 0, m12 = 0;
 
       batches.forEach(b => {
         totalUnits += b.quantity;
-        const days = getDaysUntilExpiry(b.expiryDate);
+        const days = getDaysUntilExpiry(b.expiryMonth);
         if (days < 0) expiredCount++;
-        else if (days <= 90) nearCount++;
+        else {
+          if (days <= 30) m1++;
+          if (days <= 60) m2++;
+          if (days <= 90) m3++;
+          if (days <= 180) m6++;
+          if (days <= 270) m9++;
+          if (days <= 365) m12++;
+        }
       });
 
       document.getElementById('kpi-items').textContent = batches.length;
       document.getElementById('kpi-units').textContent = totalUnits;
       document.getElementById('kpi-expired').textContent = expiredCount;
-      document.getElementById('kpi-near').textContent = nearCount;
+      document.getElementById('kpi-1m').textContent = m1;
+      document.getElementById('kpi-2m').textContent = m2;
+      document.getElementById('kpi-3m').textContent = m3;
+      document.getElementById('kpi-6m').textContent = m6;
+      document.getElementById('kpi-9m').textContent = m9;
+      document.getElementById('kpi-12m').textContent = m12;
 
       const recentEl = document.getElementById('recent-batches');
       if (batches.length === 0) {
@@ -611,27 +724,33 @@
         return;
       }
 
-      recentEl.innerHTML = batches.slice(0, 5).map(b => `
-        <div class="item-row">
-          <div class="item-header">
-            <span class="item-title">${b.tradeName}</span>
-            ${getExpiryBadge(getDaysUntilExpiry(b.expiryDate))}
+      recentEl.innerHTML = batches.slice(0, 5).map(b => {
+        const catText = [b.mainCategory, b.subCategory].filter(Boolean).join(' / ');
+        return `
+          <div class="item-row">
+            <div class="item-header">
+              <span class="item-title">${getDisplayLabel(b)}</span>
+              ${getExpiryBadge(getDaysUntilExpiry(b.expiryMonth))}
+            </div>
+            <div class="item-meta">
+              الكمية: <strong>${b.quantity} ${b.unit}</strong> | الصلاحية: ${b.expiryMonth}
+              ${b.batchNumber ? ` | التشغيلة: ${b.batchNumber}` : ''}
+              ${catText ? `<br>التصنيف: ${catText}` : ''}
+            </div>
           </div>
-          <div class="item-meta">
-            الكمية: <strong>${b.quantity} ${b.unit}</strong> | التشغيلة: ${b.batchNumber} | الصلاحية: ${b.expiryDate}
-          </div>
-        </div>
-      `).join('');
+        `;
+      }).join('');
     }
 
     // تحديث قائمة الأصناف
     function renderItemsList() {
       const q = document.getElementById('searchInput').value.toLowerCase();
       const filtered = batches.filter(b =>
-        b.tradeName.toLowerCase().includes(q) ||
-        b.scientificName.toLowerCase().includes(q) ||
-        b.barcode.toLowerCase().includes(q) ||
-        b.batchNumber.toLowerCase().includes(q)
+        (b.barcode || '').toLowerCase().includes(q) ||
+        (b.tradeName || '').toLowerCase().includes(q) ||
+        (b.batchNumber || '').toLowerCase().includes(q) ||
+        (b.mainCategory || '').toLowerCase().includes(q) ||
+        (b.subCategory || '').toLowerCase().includes(q)
       );
 
       const listEl = document.getElementById('items-list');
@@ -640,32 +759,36 @@
         return;
       }
 
-      listEl.innerHTML = filtered.map(b => `
-        <div class="item-row">
-          <div class="item-header">
-            <div>
-              <div class="item-title">${b.tradeName}</div>
-              <div style="font-size:0.8rem; color:var(--muted);">${b.scientificName || ''}</div>
+      listEl.innerHTML = filtered.map(b => {
+        const catText = [b.mainCategory, b.subCategory].filter(Boolean).join(' ← ');
+        return `
+          <div class="item-row">
+            <div class="item-header">
+              <div>
+                <div class="item-title">${b.tradeName || 'بدون اسم تجاري'}</div>
+                <div style="font-size:0.82rem; color:var(--text); font-weight:600;">باركود: ${b.barcode}</div>
+              </div>
+              <button class="btn btn-danger" onclick="deleteItem('${b.id}')">حذف</button>
             </div>
-            <button class="btn btn-danger" onclick="deleteItem('${b.id}')">حذف</button>
+            <div class="item-meta">
+              الكمية: <strong>${b.quantity} ${b.unit}</strong> | الصلاحية: <strong>${b.expiryMonth}</strong> ${getExpiryBadge(getDaysUntilExpiry(b.expiryMonth))}<br>
+              ${b.batchNumber ? `رقم التشغيلة: ${b.batchNumber} | ` : ''}${catText ? `التصنيف: ${catText}` : ''}
+            </div>
           </div>
-          <div class="item-meta">
-            الرصيد: <strong>${b.quantity} ${b.unit}</strong> | التشغيلة: ${b.batchNumber}<br>
-            الباركود: ${b.barcode || '—'} | الصلاحية: ${b.expiryDate} ${getExpiryBadge(getDaysUntilExpiry(b.expiryDate))}
-          </div>
-        </div>
-      `).join('');
+        `;
+      }).join('');
     }
 
-    // تحديث الجرد الفعلي
+    // تحديث رصيد الكمبيوتر
     function renderStocktakeSection() {
       const selectEl = document.getElementById('stocktakeBatch');
       if (batches.length === 0) {
         selectEl.innerHTML = '<option value="">لا توجد دفعات</option>';
       } else {
-        selectEl.innerHTML = batches.map(b =>
-          `<option value="${b.id}">${b.tradeName} (تشغيلة: ${b.batchNumber} - الرصيد: ${b.quantity} ${b.unit})</option>`
-        ).join('');
+        selectEl.innerHTML = batches.map(b => {
+          const batchPart = b.batchNumber ? ` - تشغيلة: ${b.batchNumber}` : '';
+          return `<option value="${b.id}">${getDisplayLabel(b)}${batchPart} (الرصيد: ${b.quantity} ${b.unit})</option>`;
+        }).join('');
       }
 
       const logEl = document.getElementById('stocktake-log');
@@ -680,7 +803,7 @@
         return `
           <div class="item-row">
             <div class="item-header">
-              <span class="item-title">${s.tradeName}</span>
+              <span class="item-title">${s.label}</span>
               <span class="badge ${badgeClass}">${diffText}</span>
             </div>
             <div class="item-meta">
@@ -703,8 +826,7 @@
 
       stocktakes.unshift({
         id: Date.now().toString(),
-        tradeName: batch.tradeName,
-        batchNumber: batch.batchNumber,
+        label: getDisplayLabel(batch),
         systemQty: batch.quantity,
         actualQty: actualQty,
         diff: diff,
@@ -712,23 +834,24 @@
         date: new Date().toLocaleString('ar-EG')
       });
 
-      // تحديث الرصيد الفعلي في الدفعة
       batch.quantity = actualQty;
       persistData();
       document.getElementById('stocktakeNote').value = '';
-      alert('تم تسجيل الجرد وتحديث رصيد الصنف');
+      alert('تم تسجيل الجرد وتحديث رصيد الكمبيوتر');
     }
 
     // تحديث قسم الصلاحية
     function renderExpiryList() {
       const filter = document.getElementById('expiryFilter').value;
-      let sorted = [...batches].sort((a, b) => new Date(a.expiryDate) - new Date(b.expiryDate));
+      let sorted = [...batches].sort((a, b) => getMonthEndDate(a.expiryMonth) - getMonthEndDate(b.expiryMonth));
 
       sorted = sorted.filter(b => {
-        const days = getDaysUntilExpiry(b.expiryDate);
+        const days = getDaysUntilExpiry(b.expiryMonth);
         if (filter === 'expired') return days < 0;
-        if (filter === '90') return days >= 0 && days <= 90;
-        if (filter === '180') return days >= 0 && days <= 180;
+        if (filter !== 'all') {
+          const limit = parseInt(filter, 10);
+          return days >= 0 && days <= limit;
+        }
         return true;
       });
 
@@ -739,22 +862,23 @@
       }
 
       listEl.innerHTML = sorted.map(b => {
-        const days = getDaysUntilExpiry(b.expiryDate);
+        const days = getDaysUntilExpiry(b.expiryMonth);
         return `
           <div class="item-row">
             <div class="item-header">
-              <span class="item-title">${b.tradeName}</span>
+              <span class="item-title">${getDisplayLabel(b)}</span>
               ${getExpiryBadge(days)}
             </div>
             <div class="item-meta">
-              تاريخ الانتهاء: <strong>${b.expiryDate}</strong> | الكمية: ${b.quantity} ${b.unit} | التشغيلة: ${b.batchNumber}
+              الصلاحية: <strong>${b.expiryMonth}</strong> | الكمية: ${b.quantity} ${b.unit}
+              ${b.batchNumber ? ` | التشغيلة: ${b.batchNumber}` : ''}
             </div>
           </div>
         `;
       }).join('');
     }
 
-    // النسخ الاحتياطي والاستعادة
+    // النسخ الاحتياطي وتصدير Excel / CSV / JSON
     function exportJSON() {
       const data = { batches, stocktakes, exportedAt: new Date().toISOString() };
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
@@ -765,14 +889,34 @@
       a.click();
     }
 
+    function exportExcel() {
+      if (batches.length === 0) return alert('لا توجد أصناف لتصديرها');
+      const rows = batches.map(b => ({
+        'الباركود': b.barcode,
+        'الاسم التجاري': b.tradeName || '',
+        'تاريخ الصلاحية (شهر/سنة)': b.expiryMonth,
+        'الكمية': b.quantity,
+        'وحدة القياس': b.unit,
+        'رقم التشغيلة': b.batchNumber || '',
+        'التصنيف الرئيسي': b.mainCategory || '',
+        'التصنيف الفرعي': b.subCategory || '',
+        'الأيام المتبقية': getDaysUntilExpiry(b.expiryMonth)
+      }));
+
+      const ws = XLSX.utils.json_to_sheet(rows);
+      ws['!dir'] = 'rtl';
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'المخزون');
+      XLSX.writeFile(wb, `pharmacy-inventory-${new Date().toISOString().slice(0, 10)}.xlsx`);
+    }
+
     function exportCSV() {
       if (batches.length === 0) return alert('لا توجد أصناف لتصديرها');
-      const headers = ['الاسم التجاري', 'الاسم العلمي', 'الباركود', 'الكود الداخلي', 'التشغيلة', 'تاريخ الصلاحية', 'الكمية', 'الوحدة'];
+      const headers = ['الباركود', 'الاسم التجاري', 'تاريخ الصلاحية', 'الكمية', 'وحدة القياس', 'رقم التشغيلة', 'التصنيف الرئيسي', 'التصنيف الفرعي'];
       const rows = batches.map(b => [
-        b.tradeName, b.scientificName, b.barcode, b.internalCode, b.batchNumber, b.expiryDate, b.quantity, b.unit
+        b.barcode, b.tradeName, b.expiryMonth, b.quantity, b.unit, b.batchNumber, b.mainCategory, b.subCategory
       ].map(v => `"${(v ?? '').toString().replace(/"/g, '""')}"`).join(','));
 
-      // إضافة BOM لدعم اللغة العربية في Excel
       const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
