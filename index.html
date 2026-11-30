@@ -25,6 +25,8 @@
       --success-bg: #dcfce7;
       --info-bg: #eff6ff;
       --info-text: #1e40af;
+      --edit-bg: #e0f2fe;
+      --edit-text: #0369a1;
     }
 
     * {
@@ -244,11 +246,24 @@
       color: #ffffff;
     }
 
+    .btn-edit {
+      background-color: var(--edit-bg);
+      color: var(--edit-text);
+      padding: 6px 10px;
+      font-size: 0.8rem;
+    }
+
     .btn-danger {
       background-color: var(--danger-bg);
       color: var(--danger);
       padding: 6px 10px;
       font-size: 0.8rem;
+    }
+
+    .action-btns {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
     }
 
     .btn-row {
@@ -334,7 +349,7 @@
 
   <header>
     <h1>💊 إدارة مخزون الصيدلية</h1>
-    <p>إدارة الأصناف والدفعات والجرد والصلاحية — إصدار محلي</p>
+    <p>إدارة الرصيد الفعلي والسيستم والجرد والصلاحية — إصدار محلي</p>
   </header>
 
   <div class="container">
@@ -345,8 +360,8 @@
     <!-- شريط التبويبات -->
     <nav class="tabs">
       <button class="tab-btn active" onclick="switchTab('dashboard', this)">لوحة التحكم</button>
-      <button class="tab-btn" onclick="switchTab('items', this)">الأصناف والدفعات</button>
-      <button class="tab-btn" onclick="switchTab('stocktake', this)">رصيد الكمبيوتر</button>
+      <button class="tab-btn" onclick="switchTab('items', this)">الرصيد الفعلي</button>
+      <button class="tab-btn" onclick="switchTab('stocktake', this)">رصيد السيستم</button>
       <button class="tab-btn" onclick="switchTab('expiry', this)">الصلاحية</button>
       <button class="tab-btn" onclick="switchTab('backup', this)">النسخ الاحتياطي</button>
     </nav>
@@ -355,7 +370,7 @@
     <section id="dashboard" class="section active">
       <div class="kpi-grid">
         <div class="kpi-card">
-          <div class="kpi-title">الجرد الفعلي</div>
+          <div class="kpi-title">الرصيد الفعلي</div>
           <div class="kpi-value" id="kpi-items">0</div>
         </div>
         <div class="kpi-card">
@@ -398,11 +413,13 @@
       </div>
     </section>
 
-    <!-- 2. الأصناف والدفعات (إعادة هيكلة كاملة) -->
+    <!-- 2. الرصيد الفعلي -->
     <section id="items" class="section">
       <div class="card">
-        <h2>إضافة صنف أو دفعة جديدة</h2>
+        <h2 id="form-heading">الرصيد الفعلي — إضافة صنف أو دفعة جديدة</h2>
         <form id="item-form" onsubmit="saveItem(event)">
+          <input type="hidden" id="editId" value="" />
+
           <!-- 1. الباركود (إجباري) -->
           <div class="form-group">
             <label>الباركود *</label>
@@ -474,16 +491,16 @@
             </div>
           </div>
 
-          <button type="submit" class="btn btn-primary">حفظ الصنف والدفعة</button>
+          <button type="submit" id="submit-btn" class="btn btn-primary">حفظ الصنف والدفعة</button>
           <div class="btn-row">
             <button type="button" class="btn btn-secondary" onclick="toggleScanner()">📷 قراءة باركود بالكاميرا</button>
-            <button type="button" class="btn btn-secondary" onclick="resetForm()">تفريغ الحقول</button>
+            <button type="button" id="cancel-reset-btn" class="btn btn-secondary" onclick="resetForm()">تفريغ الحقول</button>
           </div>
         </form>
       </div>
 
       <div class="card">
-        <h2>قائمة الأصناف والدفعات</h2>
+        <h2>قائمة الرصيد الفعلي</h2>
         <div class="form-group">
           <input type="text" id="searchInput" oninput="renderItemsList()" placeholder="ابحث بالباركود أو الاسم التجاري أو التشغيلة أو التصنيف..." />
         </div>
@@ -491,12 +508,12 @@
       </div>
     </section>
 
-    <!-- 3. رصيد الكمبيوتر -->
+    <!-- 3. رصيد السيستم -->
     <section id="stocktake" class="section">
       <div class="card">
-        <h2>رصيد الكمبيوتر</h2>
+        <h2>رصيد السيستم</h2>
         <p style="font-size: 0.85rem; color: var(--muted); margin-bottom: 12px;">
-          اختر الدفعة وسجل الكمية الفعلية، سيحسب التطبيق الفرق مقارنة برصيد الكمبيوتر ويحدّثه تلقائيًا.
+          اختر الدفعة وسجل الكمية الفعلية، سيحسب التطبيق الفرق مقارنة برصيد السيستم ويحدّثه تلقائيًا.
         </p>
         <form onsubmit="saveStocktake(event)">
           <div class="form-group">
@@ -597,7 +614,6 @@
       const parts = monthStr.split('-');
       const year = parseInt(parts[0], 10);
       const month = parseInt(parts[1], 10);
-      // اليوم 0 من الشهر التالي يمثل آخر يوم في الشهر الحالي
       return new Date(year, month, 0);
     }
 
@@ -619,11 +635,12 @@
       return item.tradeName ? `${item.tradeName} (${item.barcode})` : `باركود: ${item.barcode}`;
     }
 
-    // إضافة صنف/دفعة بالهيكلة الجديدة
+    // إضافة أو تعديل صنف/دفعة
     function saveItem(e) {
       e.preventDefault();
-      const newItem = {
-        id: Date.now().toString(),
+      const editId = document.getElementById('editId').value;
+
+      const itemData = {
         barcode: document.getElementById('barcode').value.trim(),
         tradeName: document.getElementById('tradeName').value.trim(),
         expiryMonth: document.getElementById('expiryMonth').value,
@@ -631,7 +648,27 @@
         unit: document.getElementById('unit').value,
         batchNumber: document.getElementById('batchNumber').value.trim(),
         mainCategory: document.getElementById('mainCategory').value.trim(),
-        subCategory: document.getElementById('subCategory').value.trim(),
+        subCategory: document.getElementById('subCategory').value.trim()
+      };
+
+      if (editId) {
+        const index = batches.findIndex(b => b.id === editId);
+        if (index !== -1) {
+          batches[index] = {
+            ...batches[index],
+            ...itemData,
+            updatedAt: new Date().toLocaleDateString('ar-EG')
+          };
+          persistData();
+          resetForm();
+          alert('تم تحديث بيانات الصنف بنجاح');
+          return;
+        }
+      }
+
+      const newItem = {
+        id: Date.now().toString(),
+        ...itemData,
         createdAt: new Date().toLocaleDateString('ar-EG')
       };
       batches.unshift(newItem);
@@ -640,14 +677,43 @@
       alert('تم حفظ الصنف والدفعة بنجاح');
     }
 
+    // تحميل بيانات الصنف في النموذج للتعديل
+    function editItem(id) {
+      const item = batches.find(b => b.id === id);
+      if (!item) return;
+
+      document.getElementById('editId').value = item.id;
+      document.getElementById('barcode').value = item.barcode || '';
+      document.getElementById('tradeName').value = item.tradeName || '';
+      document.getElementById('expiryMonth').value = item.expiryMonth || '';
+      document.getElementById('quantity').value = item.quantity ?? 0;
+      document.getElementById('unit').value = item.unit || 'علبة';
+      document.getElementById('batchNumber').value = item.batchNumber || '';
+      document.getElementById('mainCategory').value = item.mainCategory || '';
+      document.getElementById('subCategory').value = item.subCategory || '';
+
+      document.getElementById('form-heading').textContent = 'تعديل بيانات الصنف / الدفعة';
+      document.getElementById('submit-btn').textContent = 'حفظ التعديلات';
+      document.getElementById('cancel-reset-btn').textContent = 'إلغاء التعديل';
+
+      document.getElementById('item-form').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
     function deleteItem(id) {
       if (!confirm('هل أنت متأكد من حذف هذه الدفعة؟')) return;
+      if (document.getElementById('editId').value === id) {
+        resetForm();
+      }
       batches = batches.filter(b => b.id !== id);
       persistData();
     }
 
     function resetForm() {
       document.getElementById('item-form').reset();
+      document.getElementById('editId').value = '';
+      document.getElementById('form-heading').textContent = 'الرصيد الفعلي — إضافة صنف أو دفعة جديدة';
+      document.getElementById('submit-btn').textContent = 'حفظ الصنف والدفعة';
+      document.getElementById('cancel-reset-btn').textContent = 'تفريغ الحقول';
       if (isScanning) stopScanner();
     }
 
@@ -742,7 +808,7 @@
       }).join('');
     }
 
-    // تحديث قائمة الأصناف
+    // تحديث قائمة الرصيد الفعلي (مع أزرار التعديل والحذف)
     function renderItemsList() {
       const q = document.getElementById('searchInput').value.toLowerCase();
       const filtered = batches.filter(b =>
@@ -768,7 +834,10 @@
                 <div class="item-title">${b.tradeName || 'بدون اسم تجاري'}</div>
                 <div style="font-size:0.82rem; color:var(--text); font-weight:600;">باركود: ${b.barcode}</div>
               </div>
-              <button class="btn btn-danger" onclick="deleteItem('${b.id}')">حذف</button>
+              <div class="action-btns">
+                <button class="btn btn-edit" onclick="editItem('${b.id}')">تعديل</button>
+                <button class="btn btn-danger" onclick="deleteItem('${b.id}')">حذف</button>
+              </div>
             </div>
             <div class="item-meta">
               الكمية: <strong>${b.quantity} ${b.unit}</strong> | الصلاحية: <strong>${b.expiryMonth}</strong> ${getExpiryBadge(getDaysUntilExpiry(b.expiryMonth))}<br>
@@ -779,7 +848,7 @@
       }).join('');
     }
 
-    // تحديث رصيد الكمبيوتر
+    // تحديث رصيد السيستم
     function renderStocktakeSection() {
       const selectEl = document.getElementById('stocktakeBatch');
       if (batches.length === 0) {
@@ -837,7 +906,7 @@
       batch.quantity = actualQty;
       persistData();
       document.getElementById('stocktakeNote').value = '';
-      alert('تم تسجيل الجرد وتحديث رصيد الكمبيوتر');
+      alert('تم تسجيل الجرد وتحديث رصيد السيستم');
     }
 
     // تحديث قسم الصلاحية
