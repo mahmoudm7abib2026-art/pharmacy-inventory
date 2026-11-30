@@ -6,7 +6,7 @@
   <title>إدارة مخزون الصيدلية - V1</title>
   <!-- مكتبة مسح الباركود بالكاميرا -->
   <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
-  <!-- مكتبة تصدير ملفات Excel (.xlsx) -->
+  <!-- مكتبة قراءة وتصدير ملفات Excel (.xlsx / .csv) -->
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
@@ -154,6 +154,13 @@
       margin-bottom: 14px;
     }
 
+    .kpi-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
     .kpi-card {
       background-color: var(--card);
       border-radius: 14px;
@@ -289,7 +296,7 @@
       display: none;
     }
 
-    /* قوائم الأصناف والجرد */
+    /* قوائم الأصناف والسيستم والفروق */
     .item-row {
       border: 1px solid var(--border);
       border-radius: 10px;
@@ -322,7 +329,7 @@
       padding: 3px 8px;
       border-radius: 6px;
       font-size: 0.78rem;
-      font-weight: 600;
+      font-weight: 700;
       white-space: nowrap;
     }
 
@@ -349,7 +356,7 @@
 
   <header>
     <h1>💊 إدارة مخزون الصيدلية</h1>
-    <p>إدارة الرصيد الفعلي والسيستم والجرد والصلاحية — إصدار محلي</p>
+    <p>إدارة الرصيد الفعلي ورصيد السيستم والعجز/الزيادة والصلاحية — إصدار محلي</p>
   </header>
 
   <div class="container">
@@ -362,6 +369,7 @@
       <button class="tab-btn active" onclick="switchTab('dashboard', this)">لوحة التحكم</button>
       <button class="tab-btn" onclick="switchTab('items', this)">الرصيد الفعلي</button>
       <button class="tab-btn" onclick="switchTab('stocktake', this)">رصيد السيستم</button>
+      <button class="tab-btn" onclick="switchTab('variance', this)">العجز / الزيادة</button>
       <button class="tab-btn" onclick="switchTab('expiry', this)">الصلاحية</button>
       <button class="tab-btn" onclick="switchTab('backup', this)">النسخ الاحتياطي</button>
     </nav>
@@ -511,34 +519,102 @@
     <!-- 3. رصيد السيستم -->
     <section id="stocktake" class="section">
       <div class="card">
-        <h2>رصيد السيستم</h2>
+        <h2>رصيد السيستم — إضافة يدوية</h2>
         <p style="font-size: 0.85rem; color: var(--muted); margin-bottom: 12px;">
-          اختر الدفعة وسجل الكمية الفعلية، سيحسب التطبيق الفرق مقارنة برصيد السيستم ويحدّثه تلقائيًا.
+          الأساس هو <strong>الباركود</strong> و<strong>الكمية</strong> القادمة من برنامج الصيدلية، ويمكنك إضافة اسم اختياري.
         </p>
-        <form onsubmit="saveStocktake(event)">
-          <div class="form-group">
-            <label>اختيار الدفعة *</label>
-            <select id="stocktakeBatch" required></select>
+        <form onsubmit="saveSystemItem(event)">
+          <div class="form-row-2">
+            <div class="form-group">
+              <label>الباركود *</label>
+              <input type="text" id="sysBarcode" placeholder="مثال: 6223001234567" required />
+            </div>
+            <div class="form-group">
+              <label>كمية السيستم *</label>
+              <input type="number" id="sysQty" min="0" value="0" required />
+            </div>
           </div>
           <div class="form-group">
-            <label>الكمية الفعلية بعد العد *</label>
-            <input type="number" id="actualQty" min="0" value="0" required />
+            <label>اسم الصنف (اختياري)</label>
+            <input type="text" id="sysName" placeholder="اختياري — لتسهيل التعرف عليه" />
           </div>
-          <div class="form-group">
-            <label>ملاحظات الجرد</label>
-            <input type="text" id="stocktakeNote" placeholder="مثال: تم العد على الرف" />
-          </div>
-          <button type="submit" class="btn btn-primary">حفظ نتيجة الجرد وتحديث الرصيد</button>
+          <button type="submit" class="btn btn-primary">حفظ في رصيد السيستم</button>
         </form>
       </div>
 
       <div class="card">
-        <h2>سجل الجرد</h2>
-        <div id="stocktake-log"></div>
+        <h2>تحميل ملف رصيد السيستم تلقائيًا</h2>
+        <p style="font-size: 0.85rem; color: var(--muted); margin-bottom: 12px;">
+          ارفع ملف <strong>Excel (.xlsx / .xls)</strong> أو <strong>CSV</strong> من سيستم الصيدلية؛ سيقرأ التطبيق تلقائيًا عمود <strong>الباركود</strong> وعمود <strong>الكمية</strong>.
+        </p>
+        <div class="form-group">
+          <label>اختيار ملف السيستم</label>
+          <input type="file" id="systemFileInput" accept=".xlsx,.xls,.csv" onchange="importSystemFile(event)" />
+        </div>
+        <div class="btn-row" style="margin-top: 8px;">
+          <button type="button" class="btn btn-excel" onclick="exportComparisonExcel()">📊 تصدير تقرير الفروق Excel</button>
+          <button type="button" class="btn btn-danger" onclick="clearSystemStock()">مسح رصيد السيستم</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>قائمة رصيد السيستم</h2>
+        <div class="form-group">
+          <input type="text" id="sysSearchInput" oninput="renderSystemSection()" placeholder="ابحث بالباركود أو الاسم في رصيد السيستم..." />
+        </div>
+        <div id="system-stock-list"></div>
       </div>
     </section>
 
-    <!-- 4. الصلاحية -->
+    <!-- 4. تبويبة العجز / الزيادة الجديدة -->
+    <section id="variance" class="section">
+      <div class="kpi-grid-3">
+        <div class="kpi-card">
+          <div class="kpi-title">زيادة (+)</div>
+          <div class="kpi-value warning" id="var-surplus-count">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-title">عجز / نقص (-)</div>
+          <div class="kpi-value danger" id="var-deficit-count">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-title">مطابق (0)</div>
+          <div class="kpi-value success" id="var-match-count">0</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>العجز / الزيادة (الرصيد الفعلي − رصيد السيستم)</h2>
+        <p style="font-size: 0.85rem; color: var(--muted); margin-bottom: 12px;">
+          القيمة <strong>بالموجب (+)</strong> تعني زيادة في الرصيد الفعلي عن السيستم، والقيمة <strong>بالسالب (-)</strong> تعني نقصًا أو عجزًا في الرصيد الفعلي عن السيستم.
+        </p>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label>تصفية حسب الحالة</label>
+            <select id="varianceFilter" onchange="renderVarianceSection()">
+              <option value="all">جميع الأصناف</option>
+              <option value="surplus">زيادة فقط (+)</option>
+              <option value="deficit">عجز / نقص فقط (-)</option>
+              <option value="diff_only">كل الفروق (زيادة أو عجز)</option>
+              <option value="match">مطابق فقط (0)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>بحث بالباركود أو الاسم</label>
+            <input type="text" id="varianceSearch" oninput="renderVarianceSection()" placeholder="ابحث هنا..." />
+          </div>
+        </div>
+
+        <div style="margin-bottom: 12px;">
+          <button type="button" class="btn btn-excel" onclick="exportComparisonExcel()">📊 تصدير تقرير العجز والزيادة Excel</button>
+        </div>
+
+        <div id="variance-list"></div>
+      </div>
+    </section>
+
+    <!-- 5. الصلاحية -->
     <section id="expiry" class="section">
       <div class="card">
         <h2>تنبيهات الصلاحية (تصنيف مستقل لكل فترة)</h2>
@@ -558,12 +634,12 @@
       </div>
     </section>
 
-    <!-- 5. النسخ الاحتياطي -->
+    <!-- 6. النسخ الاحتياطي -->
     <section id="backup" class="section">
       <div class="card">
         <h2>النسخ الاحتياطي ونقل البيانات</h2>
         <p style="font-size: 0.88rem; color: var(--muted); margin-bottom: 14px;">
-          احتفظ بنسخة JSON لاستعادة كل الأصناف والدفعات وسجل الجرد لاحقًا، أو صدّر ملف Excel (.xlsx) أو CSV.
+          احتفظ بنسخة JSON لاستعادة كل الأصناف والدفعات ورصيد السيستم لاحقًا، أو صدّر ملف Excel (.xlsx) أو CSV.
         </p>
         <div class="btn-grid-3">
           <button class="btn btn-primary" onclick="exportJSON()">⬇ نسخة JSON</button>
@@ -589,13 +665,13 @@
   <script>
     // إدارة البيانات المحلية
     let batches = JSON.parse(localStorage.getItem('pharma_batches') || '[]');
-    let stocktakes = JSON.parse(localStorage.getItem('pharma_stocktakes') || '[]');
+    let systemStock = JSON.parse(localStorage.getItem('pharma_system_stock') || '[]');
     let html5QrCode = null;
     let isScanning = false;
 
     function persistData() {
       localStorage.setItem('pharma_batches', JSON.stringify(batches));
-      localStorage.setItem('pharma_stocktakes', JSON.stringify(stocktakes));
+      localStorage.setItem('pharma_system_stock', JSON.stringify(systemStock));
       refreshAll();
     }
 
@@ -653,7 +729,7 @@
       return item.tradeName ? `${item.tradeName} (${item.barcode})` : `باركود: ${item.barcode}`;
     }
 
-    // إضافة أو تعديل صنف/دفعة
+    // إضافة أو تعديل صنف/دفعة في الرصيد الفعلي
     function saveItem(e) {
       e.preventDefault();
       const editId = document.getElementById('editId').value;
@@ -695,7 +771,6 @@
       alert('تم حفظ الصنف والدفعة بنجاح');
     }
 
-    // تحميل بيانات الصنف في النموذج للتعديل
     function editItem(id) {
       const item = batches.find(b => b.id === id);
       if (!item) return;
@@ -772,7 +847,7 @@
       }
     }
 
-    // تحديث لوحة التحكم (كل صنف يدخل في شريحة واحدة فقط)
+    // تحديث لوحة التحكم
     function renderDashboard() {
       let totalUnits = 0;
       const counts = {
@@ -868,68 +943,299 @@
       }).join('');
     }
 
-    // تحديث رصيد السيستم
-    function renderStocktakeSection() {
-      const selectEl = document.getElementById('stocktakeBatch');
-      if (batches.length === 0) {
-        selectEl.innerHTML = '<option value="">لا توجد دفعات</option>';
-      } else {
-        selectEl.innerHTML = batches.map(b => {
-          const batchPart = b.batchNumber ? ` - تشغيلة: ${b.batchNumber}` : '';
-          return `<option value="${b.id}">${getDisplayLabel(b)}${batchPart} (الرصيد: ${b.quantity} ${b.unit})</option>`;
-        }).join('');
-      }
+    // ========= رصيد السيستم: إضافة يدوية + قراءة ملف =========
+    function upsertSystemStock(barcode, qty, name = '') {
+      const cleanBarcode = String(barcode || '').trim();
+      if (!cleanBarcode) return;
+      const numericQty = parseInt(qty, 10);
+      if (Number.isNaN(numericQty) || numericQty < 0) return;
 
-      const logEl = document.getElementById('stocktake-log');
-      if (stocktakes.length === 0) {
-        logEl.innerHTML = '<div class="empty-msg">لم يتم تسجيل جرد حتى الآن.</div>';
+      const idx = systemStock.findIndex(item => item.barcode === cleanBarcode);
+      if (idx !== -1) {
+        systemStock[idx].systemQty = numericQty;
+        if (name) systemStock[idx].name = name;
+        systemStock[idx].updatedAt = new Date().toLocaleDateString('ar-EG');
+      } else {
+        systemStock.unshift({
+          barcode: cleanBarcode,
+          name: name || '',
+          systemQty: numericQty,
+          updatedAt: new Date().toLocaleDateString('ar-EG')
+        });
+      }
+    }
+
+    function saveSystemItem(e) {
+      e.preventDefault();
+      const barcode = document.getElementById('sysBarcode').value.trim();
+      const qty = parseInt(document.getElementById('sysQty').value, 10) || 0;
+      const name = document.getElementById('sysName').value.trim();
+
+      upsertSystemStock(barcode, qty, name);
+      persistData();
+
+      document.getElementById('sysBarcode').value = '';
+      document.getElementById('sysQty').value = '0';
+      document.getElementById('sysName').value = '';
+      alert('تم حفظ الصنف في رصيد السيستم');
+    }
+
+    function importSystemFile(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        try {
+          const data = new Uint8Array(evt.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const firstSheetName = workbook.SheetNames[0];
+          const worksheet = workbook.Sheets[firstSheetName];
+          const rows = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: '' });
+
+          if (!rows || rows.length === 0) {
+            alert('الملف فارغ.');
+            return;
+          }
+
+          let barcodeCol = 0;
+          let qtyCol = 1;
+          let nameCol = -1;
+
+          const firstRow = rows[0].map(c => String(c).trim().toLowerCase());
+          const barcodeKeys = ['باركود', 'الباركود', 'barcode', 'code', 'الكود', 'item code'];
+          const qtyKeys = ['الكمية', 'كمية', 'الرصيد', 'رصيد', 'qty', 'quantity', 'stock', 'balance', 'count'];
+          const nameKeys = ['الاسم', 'الاسم التجاري', 'اسم الصنف', 'name', 'item', 'description', 'الصنف'];
+
+          const foundBarcodeIdx = firstRow.findIndex(h => barcodeKeys.some(k => h.includes(k)));
+          const foundQtyIdx = firstRow.findIndex(h => qtyKeys.some(k => h.includes(k)));
+          const foundNameIdx = firstRow.findIndex(h => nameKeys.some(k => h.includes(k)));
+
+          let startRow = 0;
+          if (foundBarcodeIdx !== -1 || foundQtyIdx !== -1) {
+            barcodeCol = foundBarcodeIdx !== -1 ? foundBarcodeIdx : 0;
+            qtyCol = foundQtyIdx !== -1 ? foundQtyIdx : 1;
+            nameCol = foundNameIdx;
+            startRow = 1;
+          }
+
+          let importedCount = 0;
+          for (let i = startRow; i < rows.length; i++) {
+            const row = rows[i];
+            if (!row || row.length === 0) continue;
+
+            const bVal = String(row[barcodeCol] ?? '').trim();
+            const qRaw = String(row[qtyCol] ?? '').replace(/,/g, '').trim();
+            const qVal = parseInt(qRaw, 10);
+            const nVal = nameCol !== -1 ? String(row[nameCol] ?? '').trim() : '';
+
+            if (bVal && !Number.isNaN(qVal)) {
+              upsertSystemStock(bVal, qVal, nVal);
+              importedCount++;
+            }
+          }
+
+          persistData();
+          e.target.value = '';
+          alert(`تمت قراءة وتحميل ${importedCount} صنف من الملف إلى رصيد السيستم.`);
+        } catch (err) {
+          alert('تعذر قراءة الملف. تأكد أن الملف بصيغة Excel أو CSV صحيحة.');
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function deleteSystemItem(barcode) {
+      if (!confirm('حذف هذا الباركود من رصيد السيستم؟')) return;
+      systemStock = systemStock.filter(s => s.barcode !== barcode);
+      persistData();
+    }
+
+    function clearSystemStock() {
+      if (systemStock.length === 0) return;
+      if (!confirm('هل أنت متأكد من مسح جميع بيانات رصيد السيستم؟')) return;
+      systemStock = [];
+      persistData();
+    }
+
+    function getActualQtyByBarcode(barcode) {
+      return batches
+        .filter(b => b.barcode === barcode)
+        .reduce((sum, b) => sum + (parseInt(b.quantity, 10) || 0), 0);
+    }
+
+    function getActualNameByBarcode(barcode) {
+      const found = batches.find(b => b.barcode === barcode && b.tradeName);
+      return found ? found.tradeName : '';
+    }
+
+    function renderSystemSection() {
+      const q = (document.getElementById('sysSearchInput')?.value || '').toLowerCase();
+      const listEl = document.getElementById('system-stock-list');
+
+      const filtered = systemStock.filter(s => {
+        const actualName = getActualNameByBarcode(s.barcode);
+        return (
+          s.barcode.toLowerCase().includes(q) ||
+          (s.name || '').toLowerCase().includes(q) ||
+          actualName.toLowerCase().includes(q)
+        );
+      });
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = '<div class="empty-msg">لا توجد أصناف مسجلة في رصيد السيستم بعد.</div>';
         return;
       }
 
-      logEl.innerHTML = stocktakes.map(s => {
-        const diffText = s.diff === 0 ? 'مطابق (0)' : (s.diff > 0 ? `زيادة (+${s.diff})` : `عجز (${s.diff})`);
-        const badgeClass = s.diff === 0 ? 'badge-success' : (s.diff > 0 ? 'badge-warning' : 'badge-danger');
+      listEl.innerHTML = filtered.map(s => {
+        const displayName = s.name || getActualNameByBarcode(s.barcode) || 'بدون اسم';
         return `
           <div class="item-row">
             <div class="item-header">
-              <span class="item-title">${s.label}</span>
-              <span class="badge ${badgeClass}">${diffText}</span>
+              <div>
+                <div class="item-title">${displayName}</div>
+                <div style="font-size:0.82rem; color:var(--text); font-weight:600;">باركود: ${s.barcode}</div>
+              </div>
+              <button class="btn btn-danger" onclick="deleteSystemItem('${s.barcode}')">حذف</button>
             </div>
             <div class="item-meta">
-              الرصيد السابق: ${s.systemQty} | الفعلي: <strong>${s.actualQty}</strong> | التاريخ: ${s.date}<br>
-              ملاحظات: ${s.note || '—'}
+              كمية السيستم: <strong>${s.systemQty}</strong>
             </div>
           </div>
         `;
       }).join('');
     }
 
-    function saveStocktake(e) {
-      e.preventDefault();
-      const batchId = document.getElementById('stocktakeBatch').value;
-      const batch = batches.find(b => b.id === batchId);
-      if (!batch) return alert('يرجى إضافة دفعات أولًا');
+    // ========= بناء بيانات المقارنة وتبويبة العجز / الزيادة =========
+    function buildVarianceRecords() {
+      const barcodeMap = new Map();
 
-      const actualQty = parseInt(document.getElementById('actualQty').value, 10);
-      const diff = actualQty - batch.quantity;
-
-      stocktakes.unshift({
-        id: Date.now().toString(),
-        label: getDisplayLabel(batch),
-        systemQty: batch.quantity,
-        actualQty: actualQty,
-        diff: diff,
-        note: document.getElementById('stocktakeNote').value.trim(),
-        date: new Date().toLocaleString('ar-EG')
+      batches.forEach(b => {
+        const code = (b.barcode || '').trim();
+        if (!code) return;
+        if (!barcodeMap.has(code)) {
+          barcodeMap.set(code, {
+            barcode: code,
+            name: b.tradeName || '',
+            actualQty: 0,
+            systemQty: 0
+          });
+        }
+        const rec = barcodeMap.get(code);
+        rec.actualQty += (parseInt(b.quantity, 10) || 0);
+        if (!rec.name && b.tradeName) rec.name = b.tradeName;
       });
 
-      batch.quantity = actualQty;
-      persistData();
-      document.getElementById('stocktakeNote').value = '';
-      alert('تم تسجيل الجرد وتحديث رصيد السيستم');
+      systemStock.forEach(s => {
+        const code = (s.barcode || '').trim();
+        if (!code) return;
+        if (!barcodeMap.has(code)) {
+          barcodeMap.set(code, {
+            barcode: code,
+            name: s.name || '',
+            actualQty: 0,
+            systemQty: 0
+          });
+        }
+        const rec = barcodeMap.get(code);
+        rec.systemQty = (parseInt(s.systemQty, 10) || 0);
+        if (s.name) rec.name = s.name;
+      });
+
+      return Array.from(barcodeMap.values()).map(rec => {
+        const diff = rec.actualQty - rec.systemQty; // موجب = زيادة، سالب = عجز/نقص
+        return {
+          ...rec,
+          diff,
+          status: diff > 0 ? 'surplus' : (diff < 0 ? 'deficit' : 'match')
+        };
+      });
     }
 
-    // تحديث قسم الصلاحية (يعرض فقط الأصناف التابعة للشريحة المختارة)
+    function formatSignedDiff(diff) {
+      if (diff > 0) return `+${diff} (زيادة)`;
+      if (diff < 0) return `${diff} (عجز / نقص)`;
+      return `0 (مطابق)`;
+    }
+
+    function renderVarianceSection() {
+      const records = buildVarianceRecords();
+
+      const surplusCount = records.filter(r => r.status === 'surplus').length;
+      const deficitCount = records.filter(r => r.status === 'deficit').length;
+      const matchCount = records.filter(r => r.status === 'match').length;
+
+      document.getElementById('var-surplus-count').textContent = surplusCount;
+      document.getElementById('var-deficit-count').textContent = deficitCount;
+      document.getElementById('var-match-count').textContent = matchCount;
+
+      const filter = document.getElementById('varianceFilter')?.value || 'all';
+      const q = (document.getElementById('varianceSearch')?.value || '').toLowerCase();
+
+      const filtered = records.filter(r => {
+        const matchesFilter =
+          filter === 'all' ||
+          (filter === 'surplus' && r.status === 'surplus') ||
+          (filter === 'deficit' && r.status === 'deficit') ||
+          (filter === 'diff_only' && r.status !== 'match') ||
+          (filter === 'match' && r.status === 'match');
+
+        const matchesQuery =
+          r.barcode.toLowerCase().includes(q) ||
+          (r.name || '').toLowerCase().includes(q);
+
+        return matchesFilter && matchesQuery;
+      });
+
+      const listEl = document.getElementById('variance-list');
+      if (filtered.length === 0) {
+        listEl.innerHTML = '<div class="empty-msg">لا توجد أصناف مطابقة لخيارات العرض الحالية.</div>';
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(r => {
+        const badgeClass =
+          r.status === 'surplus' ? 'badge-warning' :
+          (r.status === 'deficit' ? 'badge-danger' : 'badge-success');
+
+        return `
+          <div class="item-row">
+            <div class="item-header">
+              <div>
+                <div class="item-title">${r.name || 'بدون اسم'}</div>
+                <div style="font-size:0.82rem; color:var(--text); font-weight:600;">باركود: ${r.barcode}</div>
+              </div>
+              <span class="badge ${badgeClass}">${formatSignedDiff(r.diff)}</span>
+            </div>
+            <div class="item-meta">
+              الرصيد الفعلي: <strong>${r.actualQty}</strong> | رصيد السيستم: <strong>${r.systemQty}</strong> | الفرق: <strong>${r.diff > 0 ? `+${r.diff}` : r.diff}</strong>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function exportComparisonExcel() {
+      const records = buildVarianceRecords();
+      if (records.length === 0) return alert('لا توجد بيانات للمقارنة لتصديرها');
+
+      const rows = records.map(r => ({
+        'الباركود': r.barcode,
+        'اسم الصنف': r.name || '',
+        'الرصيد الفعلي': r.actualQty,
+        'رصيد السيستم': r.systemQty,
+        'الفرق (الفعلي - السيستم)': r.diff,
+        'الحالة': r.status === 'surplus' ? 'زيادة (+)' : (r.status === 'deficit' ? 'عجز / نقص (-)' : 'مطابق (0)')
+      }));
+
+      const ws = XLSX.utils.json_to_sheet(rows);
+      ws['!dir'] = 'rtl';
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'العجز_والزيادة');
+      XLSX.writeFile(wb, `pharmacy-variance-${new Date().toISOString().slice(0, 10)}.xlsx`);
+    }
+
+    // تحديث قسم الصلاحية
     function renderExpiryList() {
       const filter = document.getElementById('expiryFilter').value;
       let sorted = [...batches].sort((a, b) => getMonthEndDate(a.expiryMonth) - getMonthEndDate(b.expiryMonth));
@@ -963,7 +1269,7 @@
 
     // النسخ الاحتياطي وتصدير Excel / CSV / JSON
     function exportJSON() {
-      const data = { batches, stocktakes, exportedAt: new Date().toISOString() };
+      const data = { batches, systemStock, exportedAt: new Date().toISOString() };
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -1018,7 +1324,7 @@
           const parsed = JSON.parse(evt.target.result);
           if (Array.isArray(parsed.batches)) {
             batches = parsed.batches;
-            stocktakes = Array.isArray(parsed.stocktakes) ? parsed.stocktakes : [];
+            systemStock = Array.isArray(parsed.systemStock) ? parsed.systemStock : [];
             persistData();
             alert('تمت استعادة النسخة الاحتياطية بنجاح!');
           } else {
@@ -1034,7 +1340,8 @@
     function refreshAll() {
       renderDashboard();
       renderItemsList();
-      renderStocktakeSection();
+      renderSystemSection();
+      renderVarianceSection();
       renderExpiryList();
     }
 
