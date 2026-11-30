@@ -8,6 +8,8 @@
   <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
   <!-- مكتبة قراءة وتصدير ملفات Excel (.xlsx / .csv) -->
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <!-- مكتبة الرسم البياني (Chart.js) -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
     :root {
       --primary: #145a32;
@@ -185,6 +187,12 @@
     .kpi-value.warning { color: var(--warning); }
     .kpi-value.success { color: var(--success); }
 
+    .chart-wrap {
+      position: relative;
+      height: 290px;
+      width: 100%;
+    }
+
     /* النماذج والحقول */
     .form-group {
       margin-bottom: 12px;
@@ -260,6 +268,13 @@
       font-size: 0.8rem;
     }
 
+    .btn-resolve {
+      background-color: var(--success-bg);
+      color: var(--success);
+      padding: 6px 10px;
+      font-size: 0.8rem;
+    }
+
     .btn-danger {
       background-color: var(--danger-bg);
       color: var(--danger);
@@ -271,6 +286,7 @@
       display: flex;
       gap: 6px;
       flex-shrink: 0;
+      flex-wrap: wrap;
     }
 
     .btn-row {
@@ -382,11 +398,7 @@
           <div class="kpi-value" id="kpi-items">0</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-title">إجمالي الوحدات</div>
-          <div class="kpi-value" id="kpi-units">0</div>
-        </div>
-        <div class="kpi-card">
-          <div class="kpi-title">دفعات منتهية</div>
+          <div class="kpi-title">دفعات منتهية (غير مصروفة)</div>
           <div class="kpi-value danger" id="kpi-expired">0</div>
         </div>
         <div class="kpi-card">
@@ -409,9 +421,25 @@
           <div class="kpi-title">تنتهي خلال ٩ شهور</div>
           <div class="kpi-value" id="kpi-9m">0</div>
         </div>
-        <div class="kpi-card" style="grid-column: span 2;">
+        <div class="kpi-card">
           <div class="kpi-title">تنتهي خلال سنة</div>
           <div class="kpi-value success" id="kpi-12m">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-title">تنتهي خلال سنتين</div>
+          <div class="kpi-value success" id="kpi-24m">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-title">تنتهي أكثر من سنتين</div>
+          <div class="kpi-value success" id="kpi-over24m">0</div>
+        </div>
+      </div>
+
+      <!-- الرسم البياني أسفل بطاقات لوحة التحكم -->
+      <div class="card">
+        <h2>الرسم البياني للوحة التحكم</h2>
+        <div class="chart-wrap">
+          <canvas id="dashboardChart"></canvas>
         </div>
       </div>
 
@@ -566,7 +594,7 @@
       </div>
     </section>
 
-    <!-- 4. تبويبة العجز / الزيادة الجديدة -->
+    <!-- 4. العجز / الزيادة -->
     <section id="variance" class="section">
       <div class="kpi-grid-3">
         <div class="kpi-card">
@@ -586,7 +614,8 @@
       <div class="card">
         <h2>العجز / الزيادة (الرصيد الفعلي − رصيد السيستم)</h2>
         <p style="font-size: 0.85rem; color: var(--muted); margin-bottom: 12px;">
-          القيمة <strong>بالموجب (+)</strong> تعني زيادة في الرصيد الفعلي عن السيستم، والقيمة <strong>بالسالب (-)</strong> تعني نقصًا أو عجزًا في الرصيد الفعلي عن السيستم.
+          • القيمة <strong>بالموجب (+)</strong> = زيادة في الرصيد الفعلي عن السيستم.<br>
+          • القيمة <strong>بالسالب (-)</strong> = عجز/نقص في الرصيد الفعلي عن السيستم (ولا يُسجَّل عجز على إكسبير تم بيعه أو إرجاعه للمخزن).
         </p>
 
         <div class="form-row-2">
@@ -618,6 +647,9 @@
     <section id="expiry" class="section">
       <div class="card">
         <h2>تنبيهات الصلاحية (تصنيف مستقل لكل فترة)</h2>
+        <p style="font-size: 0.83rem; color: var(--muted); margin-bottom: 10px;">
+          للصنف المنتهي: اضغط <strong>«تم التصرف فيه»</strong> إذا تم بيعه أو إرجاعه للمخزن فلا يُحسب عجزًا ولا يُخصم عليك، أو اضغط <strong>«حذف»</strong> إذا لم يتم التصرف فيه وستقوم بإزالته.
+        </p>
         <div class="form-group">
           <select id="expiryFilter" onchange="renderExpiryList()">
             <option value="all">جميع الدفعات (مرتبة بالأقرب انتهاءً)</option>
@@ -628,6 +660,8 @@
             <option value="6m">تنتهي خلال ٦ شهور (91 - 180 يومًا فقط)</option>
             <option value="9m">تنتهي خلال ٩ شهور (181 - 270 يومًا فقط)</option>
             <option value="12m">تنتهي خلال سنة (271 - 365 يومًا فقط)</option>
+            <option value="24m">تنتهي خلال سنتين (366 - 730 يومًا فقط)</option>
+            <option value="over24m">تنتهي أكثر من سنتين (أكثر من 730 يومًا)</option>
           </select>
         </div>
         <div id="expiry-list"></div>
@@ -668,6 +702,7 @@
     let systemStock = JSON.parse(localStorage.getItem('pharma_system_stock') || '[]');
     let html5QrCode = null;
     let isScanning = false;
+    let dashboardChart = null;
 
     function persistData() {
       localStorage.setItem('pharma_batches', JSON.stringify(batches));
@@ -682,6 +717,9 @@
       document.getElementById(tabId).classList.add('active');
       btn.classList.add('active');
       if (isScanning) stopScanner();
+      if (tabId === 'dashboard' && dashboardChart) {
+        dashboardChart.resize();
+      }
     }
 
     // تحويل شهر وسنة (YYYY-MM) إلى تاريخ نهاية الشهر لحساب الأيام المتبقية بدقة
@@ -710,34 +748,66 @@
       if (days <= 180) return '6m';
       if (days <= 270) return '9m';
       if (days <= 365) return '12m';
-      return 'over12m';
+      if (days <= 730) return '24m';
+      return 'over24m';
     }
 
-    function getExpiryBadge(days) {
+    function getExpiryBadge(batch) {
+      const days = getDaysUntilExpiry(batch.expiryMonth);
       const bucket = getExpiryBucket(days);
-      if (bucket === 'expired') return `<span class="badge badge-danger">منتهي منذ ${Math.abs(days)} يوم</span>`;
+
+      if (bucket === 'expired') {
+        if (batch.expiredDisposed) {
+          return `<span class="badge badge-success">منتهي — تم التصرف فيه (لا عجز)</span>`;
+        }
+        return `<span class="badge badge-danger">منتهي منذ ${Math.abs(days)} يوم (لم يُصرَف)</span>`;
+      }
       if (bucket === '1m') return `<span class="badge badge-danger">خلال شهر (${days} يوم)</span>`;
       if (bucket === '2m') return `<span class="badge badge-warning">خلال شهرين (${days} يوم)</span>`;
       if (bucket === '3m') return `<span class="badge badge-warning">خلال ٣ شهور (${days} يوم)</span>`;
       if (bucket === '6m') return `<span class="badge badge-success">خلال ٦ شهور (${days} يوم)</span>`;
       if (bucket === '9m') return `<span class="badge badge-success">خلال ٩ شهور (${days} يوم)</span>`;
       if (bucket === '12m') return `<span class="badge badge-success">خلال سنة (${days} يوم)</span>`;
-      return `<span class="badge badge-success">أكثر من سنة (${days} يوم)</span>`;
+      if (bucket === '24m') return `<span class="badge badge-success">خلال سنتين (${days} يوم)</span>`;
+      return `<span class="badge badge-success">أكثر من سنتين (${days} يوم)</span>`;
     }
 
     function getDisplayLabel(item) {
       return item.tradeName ? `${item.tradeName} (${item.barcode})` : `باركود: ${item.barcode}`;
     }
 
+    // تسجيل أن الصنف الإكسبير تم التصرف فيه (بيع / إرجاع للمخزن) فلا يُحسب عجزًا ولا يُخصم ثمنه
+    function markExpiredDisposed(id) {
+      const batch = batches.find(b => b.id === id);
+      if (!batch) return;
+
+      const reason = prompt('تم التصرف في الصنف الإكسبير (مثال: تم بيعه / مرتجع للمخزن). يمكنك كتابة سبب أو تركه فارغًا:', batch.disposeReason || 'تم التصرف فيه (بيع / مرتجع للمخزن)');
+      if (reason === null) return;
+
+      batch.expiredDisposed = true;
+      batch.disposeReason = reason.trim() || 'تم التصرف فيه';
+      persistData();
+    }
+
+    function unmarkExpiredDisposed(id) {
+      const batch = batches.find(b => b.id === id);
+      if (!batch) return;
+      batch.expiredDisposed = false;
+      batch.disposeReason = '';
+      persistData();
+    }
+
     // إضافة أو تعديل صنف/دفعة في الرصيد الفعلي
     function saveItem(e) {
       e.preventDefault();
       const editId = document.getElementById('editId').value;
+      const expiryMonth = document.getElementById('expiryMonth').value;
+      const isExpiredNow = getDaysUntilExpiry(expiryMonth) < 0;
 
       const itemData = {
         barcode: document.getElementById('barcode').value.trim(),
         tradeName: document.getElementById('tradeName').value.trim(),
-        expiryMonth: document.getElementById('expiryMonth').value,
+        expiryMonth,
         quantity: parseInt(document.getElementById('quantity').value, 10) || 0,
         unit: document.getElementById('unit').value,
         batchNumber: document.getElementById('batchNumber').value.trim(),
@@ -751,6 +821,8 @@
           batches[index] = {
             ...batches[index],
             ...itemData,
+            expiredDisposed: isExpiredNow ? Boolean(batches[index].expiredDisposed) : false,
+            disposeReason: isExpiredNow ? (batches[index].disposeReason || '') : '',
             updatedAt: new Date().toLocaleDateString('ar-EG')
           };
           persistData();
@@ -763,6 +835,8 @@
       const newItem = {
         id: Date.now().toString(),
         ...itemData,
+        expiredDisposed: false,
+        disposeReason: '',
         createdAt: new Date().toLocaleDateString('ar-EG')
       };
       batches.unshift(newItem);
@@ -847,9 +921,99 @@
       }
     }
 
+    // تحديث الرسم البياني للوحة التحكم
+    function updateDashboardChart(counts) {
+      const ctx = document.getElementById('dashboardChart');
+      if (!ctx || typeof Chart === 'undefined') return;
+
+      const labels = [
+        'الرصيد الفعلي',
+        'منتهية (غير مصروفة)',
+        'خلال شهر',
+        'خلال شهرين',
+        'خلال ٣ شهور',
+        'خلال ٦ شهور',
+        'خلال ٩ شهور',
+        'خلال سنة',
+        'خلال سنتين',
+        'أكثر من سنتين'
+      ];
+
+      const values = [
+        batches.length,
+        counts.expired,
+        counts['1m'],
+        counts['2m'],
+        counts['3m'],
+        counts['6m'],
+        counts['9m'],
+        counts['12m'],
+        counts['24m'],
+        counts.over24m
+      ];
+
+      const colors = [
+        '#145a32',
+        '#dc2626',
+        '#ef4444',
+        '#d97706',
+        '#f59e0b',
+        '#0284c7',
+        '#0d9488',
+        '#15803d',
+        '#16a34a',
+        '#4ade80'
+      ];
+
+      if (dashboardChart) {
+        dashboardChart.data.labels = labels;
+        dashboardChart.data.datasets[0].data = values;
+        dashboardChart.data.datasets[0].backgroundColor = colors;
+        dashboardChart.update();
+      } else {
+        dashboardChart = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [{
+              label: 'عدد الأصناف / الدفعات',
+              data: values,
+              backgroundColor: colors,
+              borderRadius: 6
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: {
+                display: false
+              }
+            },
+            scales: {
+              y: {
+                beginAtZero: true,
+                ticks: {
+                  precision: 0
+                }
+              },
+              x: {
+                ticks: {
+                  maxRotation: 45,
+                  minRotation: 25,
+                  font: {
+                    size: 11
+                  }
+                }
+              }
+            }
+          }
+        });
+      }
+    }
+
     // تحديث لوحة التحكم
     function renderDashboard() {
-      let totalUnits = 0;
       const counts = {
         expired: 0,
         '1m': 0,
@@ -857,20 +1021,22 @@
         '3m': 0,
         '6m': 0,
         '9m': 0,
-        '12m': 0
+        '12m': 0,
+        '24m': 0,
+        over24m: 0
       };
 
       batches.forEach(b => {
-        totalUnits += b.quantity;
         const days = getDaysUntilExpiry(b.expiryMonth);
         const bucket = getExpiryBucket(days);
+        // الدفعة المنتهية التي تم التصرف فيها لا تُعد ضمن المنتهية غير المصروفة
+        if (bucket === 'expired' && b.expiredDisposed) return;
         if (counts.hasOwnProperty(bucket)) {
           counts[bucket]++;
         }
       });
 
       document.getElementById('kpi-items').textContent = batches.length;
-      document.getElementById('kpi-units').textContent = totalUnits;
       document.getElementById('kpi-expired').textContent = counts.expired;
       document.getElementById('kpi-1m').textContent = counts['1m'];
       document.getElementById('kpi-2m').textContent = counts['2m'];
@@ -878,6 +1044,10 @@
       document.getElementById('kpi-6m').textContent = counts['6m'];
       document.getElementById('kpi-9m').textContent = counts['9m'];
       document.getElementById('kpi-12m').textContent = counts['12m'];
+      document.getElementById('kpi-24m').textContent = counts['24m'];
+      document.getElementById('kpi-over24m').textContent = counts.over24m;
+
+      updateDashboardChart(counts);
 
       const recentEl = document.getElementById('recent-batches');
       if (batches.length === 0) {
@@ -891,11 +1061,12 @@
           <div class="item-row">
             <div class="item-header">
               <span class="item-title">${getDisplayLabel(b)}</span>
-              ${getExpiryBadge(getDaysUntilExpiry(b.expiryMonth))}
+              ${getExpiryBadge(b)}
             </div>
             <div class="item-meta">
               الكمية: <strong>${b.quantity} ${b.unit}</strong> | الصلاحية: ${b.expiryMonth}
               ${b.batchNumber ? ` | التشغيلة: ${b.batchNumber}` : ''}
+              ${b.expiredDisposed && b.disposeReason ? `<br>حالة التصرف: ${b.disposeReason}` : ''}
               ${catText ? `<br>التصنيف: ${catText}` : ''}
             </div>
           </div>
@@ -921,7 +1092,14 @@
       }
 
       listEl.innerHTML = filtered.map(b => {
+        const isExpired = getDaysUntilExpiry(b.expiryMonth) < 0;
         const catText = [b.mainCategory, b.subCategory].filter(Boolean).join(' ← ');
+        const disposeBtn = isExpired
+          ? (b.expiredDisposed
+              ? `<button class="btn btn-secondary" style="padding:6px 10px; font-size:0.8rem;" onclick="unmarkExpiredDisposed('${b.id}')">تراجع عن التصرف</button>`
+              : `<button class="btn btn-resolve" onclick="markExpiredDisposed('${b.id}')">تم التصرف فيه</button>`)
+          : '';
+
         return `
           <div class="item-row">
             <div class="item-header">
@@ -930,12 +1108,14 @@
                 <div style="font-size:0.82rem; color:var(--text); font-weight:600;">باركود: ${b.barcode}</div>
               </div>
               <div class="action-btns">
+                ${disposeBtn}
                 <button class="btn btn-edit" onclick="editItem('${b.id}')">تعديل</button>
                 <button class="btn btn-danger" onclick="deleteItem('${b.id}')">حذف</button>
               </div>
             </div>
             <div class="item-meta">
-              الكمية: <strong>${b.quantity} ${b.unit}</strong> | الصلاحية: <strong>${b.expiryMonth}</strong> ${getExpiryBadge(getDaysUntilExpiry(b.expiryMonth))}<br>
+              الكمية: <strong>${b.quantity} ${b.unit}</strong> | الصلاحية: <strong>${b.expiryMonth}</strong> ${getExpiryBadge(b)}<br>
+              ${b.expiredDisposed && b.disposeReason ? `ملاحظة التصرف: <strong>${b.disposeReason}</strong> | ` : ''}
               ${b.batchNumber ? `رقم التشغيلة: ${b.batchNumber} | ` : ''}${catText ? `التصنيف: ${catText}` : ''}
             </div>
           </div>
@@ -1058,12 +1238,6 @@
       persistData();
     }
 
-    function getActualQtyByBarcode(barcode) {
-      return batches
-        .filter(b => b.barcode === barcode)
-        .reduce((sum, b) => sum + (parseInt(b.quantity, 10) || 0), 0);
-    }
-
     function getActualNameByBarcode(barcode) {
       const found = batches.find(b => b.barcode === barcode && b.tradeName);
       return found ? found.tradeName : '';
@@ -1107,12 +1281,18 @@
     }
 
     // ========= بناء بيانات المقارنة وتبويبة العجز / الزيادة =========
+    // ملحوظة: الصنف المنتهي صلاحيته وتم التصرف فيه (بيع / مرتجع للمخزن) لا يُسجَّل عليه عجز ولا يُخصم ثمنه
     function buildVarianceRecords() {
       const barcodeMap = new Map();
 
       batches.forEach(b => {
         const code = (b.barcode || '').trim();
         if (!code) return;
+        const isExpired = getDaysUntilExpiry(b.expiryMonth) < 0;
+        if (isExpired && b.expiredDisposed) {
+          return;
+        }
+
         if (!barcodeMap.has(code)) {
           barcodeMap.set(code, {
             barcode: code,
@@ -1143,7 +1323,7 @@
       });
 
       return Array.from(barcodeMap.values()).map(rec => {
-        const diff = rec.actualQty - rec.systemQty; // موجب = زيادة، سالب = عجز/نقص
+        const diff = rec.actualQty - rec.systemQty;
         return {
           ...rec,
           diff,
@@ -1251,16 +1431,27 @@
       }
 
       listEl.innerHTML = sorted.map(b => {
-        const days = getDaysUntilExpiry(b.expiryMonth);
+        const isExpired = getDaysUntilExpiry(b.expiryMonth) < 0;
+        const disposeBtn = isExpired
+          ? (b.expiredDisposed
+              ? `<button class="btn btn-secondary" style="padding:6px 10px; font-size:0.8rem;" onclick="unmarkExpiredDisposed('${b.id}')">تراجع عن التصرف</button>`
+              : `<button class="btn btn-resolve" onclick="markExpiredDisposed('${b.id}')">تم التصرف فيه</button>`)
+          : '';
+
         return `
           <div class="item-row">
             <div class="item-header">
               <span class="item-title">${getDisplayLabel(b)}</span>
-              ${getExpiryBadge(days)}
+              <div class="action-btns">
+                ${getExpiryBadge(b)}
+                ${disposeBtn}
+                ${isExpired && !b.expiredDisposed ? `<button class="btn btn-danger" onclick="deleteItem('${b.id}')">حذف</button>` : ''}
+              </div>
             </div>
             <div class="item-meta">
               الصلاحية: <strong>${b.expiryMonth}</strong> | الكمية: ${b.quantity} ${b.unit}
               ${b.batchNumber ? ` | التشغيلة: ${b.batchNumber}` : ''}
+              ${b.expiredDisposed && b.disposeReason ? `<br>التصرف: <strong>${b.disposeReason}</strong>` : ''}
             </div>
           </div>
         `;
@@ -1289,6 +1480,7 @@
         'رقم التشغيلة': b.batchNumber || '',
         'التصنيف الرئيسي': b.mainCategory || '',
         'التصنيف الفرعي': b.subCategory || '',
+        'حالة الصلاحية والتصرف': getDaysUntilExpiry(b.expiryMonth) < 0 ? (b.expiredDisposed ? 'منتهي - تم التصرف فيه' : 'منتهي - لم يُصرَف') : 'صالح',
         'الأيام المتبقية': getDaysUntilExpiry(b.expiryMonth)
       }));
 
