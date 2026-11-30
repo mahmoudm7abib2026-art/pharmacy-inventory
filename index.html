@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14532d">
+<title>إدارة مخزون الصيدلية</title>
+<style>
+:root{--green:#166534;--green2:#14532d;--bg:#f4f7f5;--card:#fff;--text:#17211b;--muted:#647067;--line:#dce5de;--red:#b91c1c;--amber:#a16207;--blue:#1d4ed8}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Tahoma,Arial,sans-serif}
+header{background:linear-gradient(120deg,var(--green2),#15803d);color:white;padding:20px max(16px,calc((100% - 1100px)/2))}
+header h1{margin:0 0 6px;font-size:23px}header p{margin:0;color:#dcfce7;font-size:13px}
+main{max-width:1100px;margin:18px auto;padding:0 14px 40px}
+.tabs{display:flex;gap:8px;overflow:auto;margin-bottom:14px}.tab{border:1px solid var(--line);background:white;padding:11px 15px;border-radius:10px;white-space:nowrap;cursor:pointer;font-weight:700}.tab.active{background:var(--green);color:white;border-color:var(--green)}
+.panel{display:none}.panel.active{display:block}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+.card,.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:15px;box-shadow:0 2px 8px #102a1510}
+.metric small{color:var(--muted)}.metric strong{display:block;font-size:26px;margin-top:7px}
+h2{font-size:18px;margin:0 0 14px}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row>*{flex:1}
+label{display:block;font-size:13px;font-weight:700;margin:10px 0 5px}
+input,select{width:100%;padding:11px;border:1px solid #cbd5ce;border-radius:9px;background:#fff;font:inherit;min-width:0}
+button{border:0;border-radius:9px;padding:11px 14px;background:var(--green);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+button.secondary{background:#e8f1eb;color:var(--green2)}button.danger{background:#fee2e2;color:#991b1b}button.dark{background:#334155}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.table-wrap{overflow:auto;margin-top:12px}table{width:100%;border-collapse:collapse;min-width:650px;background:white}th,td{padding:11px;border-bottom:1px solid var(--line);text-align:right;font-size:13px}th{background:#f0f5f1;color:#344239}
+.pill{display:inline-block;padding:4px 8px;border-radius:30px;font-size:11px;font-weight:700}.ok{background:#dcfce7;color:#166534}.soon{background:#fef3c7;color:#92400e}.expired{background:#fee2e2;color:#991b1b}
+.muted{color:var(--muted);font-size:12px}.empty{text-align:center;color:var(--muted);padding:25px}
+.notice{padding:11px 13px;background:#eff6ff;color:#1e40af;border-radius:10px;font-size:13px;margin-bottom:12px}
+video{width:100%;max-height:250px;background:#111;border-radius:10px;margin-top:10px;display:none}
+.search{max-width:340px}.hidden{display:none!important}
+@media(max-width:700px){.grid{grid-template-columns:repeat(2,1fr)}header h1{font-size:20px}.row>*{flex-basis:100%}.tab{padding:10px 12px}}
+</style>
+</head>
+<body>
+<header><h1>💊 إدارة مخزون الصيدلية</h1><p>إدارة الأصناف والدفعات والجرد والصلاحية — إصدار أولي يعمل محليًا</p></header>
+<main>
+<div class="notice">بياناتك محفوظة على هذا الجهاز والمتصفح. استخدم «نسخة احتياطية» بانتظام، خصوصًا قبل تغيير الجهاز أو المتصفح.</div>
+<nav class="tabs">
+<button class="tab active" data-tab="home">لوحة التحكم</button>
+<button class="tab" data-tab="items">الأصناف والدفعات</button>
+<button class="tab" data-tab="stock">الجرد الفعلي</button>
+<button class="tab" data-tab="expiry">الصلاحية</button>
+<button class="tab" data-tab="backup">النسخ الاحتياطي</button>
+</nav>
+
+<section id="home" class="panel active">
+<div class="grid">
+<div class="card metric"><small>عدد الأصناف</small><strong id="mItems">0</strong></div>
+<div class="card metric"><small>إجمالي الوحدات</small><strong id="mQty">0</strong></div>
+<div class="card metric"><small>دفعات منتهية</small><strong id="mExpired">0</strong></div>
+<div class="card metric"><small>دفعات تنتهي خلال 90 يومًا</small><strong id="mSoon">0</strong></div>
+</div>
+<div class="box"><h2>آخر الدفعات المسجلة</h2><div id="recent"></div></div>
+</section>
+
+<section id="items" class="panel">
+<div class="box">
+<h2>إضافة صنف أو دفعة جديدة</h2>
+<form id="itemForm">
+<div class="row"><div><label>الاسم التجاري *</label><input id="brand" required placeholder="مثال: Panadol 500 mg"></div><div><label>الاسم العلمي</label><input id="generic" placeholder="Paracetamol"></div></div>
+<div class="row"><div><label>الباركود</label><input id="barcode" inputmode="numeric" placeholder="امسح أو اكتب الباركود"></div><div><label>كود الصنف الداخلي</label><input id="sku" placeholder="اختياري"></div></div>
+<div class="row"><div><label>رقم التشغيلة (Batch)</label><input id="batch" placeholder="رقم التشغيلة"></div><div><label>تاريخ الصلاحية *</label><input id="expiry" type="month" required></div></div>
+<div class="row"><div><label>الكمية الحالية *</label><input id="qty" type="number" min="0" step="1" required value="0"></div><div><label>وحدة القياس</label><select id="unit"><option>علبة</option><option>شريط</option><option>زجاجة</option><option>قطعة</option><option>أمبول</option><option>كيس</option><option>أخرى</option></select></div></div>
+<div class="actions"><button type="submit">حفظ الصنف والدفعة</button><button type="button" class="secondary" id="scanBtn">📷 قراءة باركود بالكاميرا</button><button type="button" class="secondary" id="clearForm">تفريغ الحقول</button></div>
+<video id="video" playsinline></video><p id="scanMsg" class="muted"></p>
+</form></div>
+<div class="box" style="margin-top:14px"><div class="row"><h2>قائمة الأصناف والدفعات</h2><input class="search" id="itemSearch" placeholder="ابحث بالاسم أو الباركود أو التشغيلة"></div><div id="itemsTable"></div></div>
+</section>
+
+<section id="stock" class="panel">
+<div class="box"><h2>تسجيل الجرد الفعلي</h2>
+<p class="muted">اختر الدفعة وسجل الكمية التي تم عدّها فعليًا. سيحسب التطبيق الفرق عن الرصيد المسجل.</p>
+<label>اختيار الدفعة</label><select id="stockBatch"></select>
+<div class="row"><div><label>الكمية الفعلية بعد العد</label><input id="actualQty" type="number" min="0" step="1" value="0"></div><div><label>ملاحظات الجرد</label><input id="stockNote" placeholder="مثال: تم العد على الرف"></div></div>
+<div class="actions"><button id="saveStock">حفظ نتيجة الجرد</button></div><div id="stockResult"></div>
+</div>
+<div class="box" style="margin-top:14px"><h2>سجل الجرد</h2><div id="stockHistory"></div></div>
+</section>
+
+<section id="expiry" class="panel"><div class="box"><h2>متابعة تواريخ الصلاحية</h2><div class="row"><div><label>عرض الدفعات</label><select id="expiryFilter"><option value="all">كل الدفعات</option><option value="expired">منتهية الصلاحية</option><option value="30">تنتهي خلال 30 يومًا</option><option value="60">تنتهي خلال 60 يومًا</option><option value="90">تنتهي خلال 90 يومًا</option></select></div><div><label>ترتيب</label><select id="expirySort"><option value="asc">الأقرب انتهاءً أولًا</option><option value="desc">الأبعد انتهاءً أولًا</option></select></div></div><div id="expiryTable"></div></div></section>
+
+<section id="backup" class="panel"><div class="box"><h2>النسخ الاحتياطي ونقل البيانات</h2><p>احتفظ بنسخة JSON لاستعادة كل الأصناف والدفعات وسجل الجرد لاحقًا.</p><div class="actions"><button id="exportBtn">⬇ تنزيل نسخة احتياطية</button><button class="secondary" id="csvBtn">تنزيل الأصناف CSV</button></div><label>استعادة نسخة JSON</label><input id="importFile" type="file" accept=".json,application/json"><p class="muted">الاستعادة تستبدل البيانات الحالية بالكامل. صدّر نسخة من بياناتك الحالية أولًا.</p><div id="backupMsg" class="muted"></div></div></section>
+<footer class="muted" style="text-align:center;margin-top:22px">Pharmacy Inventory Manager · V1 · تخزين محلي على الجهاز</footer>
+</main>
+<script>
+const DB_NAME='pharmacy_inventory_db', DB_VERSION=1;
+let db;
+const $=id=>document.getElementById(id);
+const today=new Date(); today.setHours(0,0,0,0);
+function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DB_NAME,DB_VERSION);req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains('batches')){const s=d.createObjectStore('batches',{keyPath:'id',autoIncrement:true});s.createIndex('barcode','barcode',{unique:false});s.createIndex('brand','brand',{unique:false});}if(!d.objectStoreNames.contains('stocktakes'))d.createObjectStore('stocktakes',{keyPath:'id',autoIncrement:true});};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
+function all(store){return new Promise((resolve,reject)=>{const r=db.transaction(store).objectStore(store).getAll();r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
+function put(store,obj){return new Promise((resolve,reject)=>{const tx=db.transaction(store,'readwrite');const r=tx.objectStore(store).put(obj);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
+function del(store,id){return new Promise((resolve,reject)=>{const r=db.transaction(store,'readwrite').objectStore(store).delete(Number(id));r.onsuccess=()=>resolve();r.onerror=()=>reject(r.error);});}
+function expiryDate(month){return new Date(Number(month.slice(0,4)),Number(month.slice(5,7)),0,23,59,59);}
+function daysLeft(month){return Math.ceil((expiryDate(month)-today)/86400000);}
+function status(month){const d=daysLeft(month);return d<0?'<span class="pill expired">منتهية</span>':d<=90?'<span class="pill soon">قريبة الانتهاء</span>':'<span class="pill ok">سارية</span>';}
+function safe(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+async function refresh(){const batches=await all('batches'), takes=await all('stocktakes');const names=new Set(batches.map(x=>x.brand.toLowerCase()));$('mItems').textContent=names.size;$('mQty').textContent=batches.reduce((a,b)=>a+Number(b.qty),0);$('mExpired').textContent=batches.filter(x=>daysLeft(x.expiry)<0).length;$('mSoon').textContent=batches.filter(x=>daysLeft(x.expiry)>=0&&daysLeft(x.expiry)<=90).length;
+$('recent').innerHTML=batches.slice(-5).reverse().map(x=>`<p>${safe(x.brand)} — ${safe(x.batch||'بدون رقم تشغيلة')} — ${safe(x.qty)} ${safe(x.unit)} — ${safe(x.expiry)}</p>`).join('')||'<div class="empty">لا توجد بيانات بعد. ابدأ بإضافة أول صنف.</div>';
+renderItems(batches);renderStockOptions(batches);renderExpiry(batches);renderHistory(takes,batches);}
+function renderItems(data){const q=$('itemSearch').value.trim().toLowerCase();const rows=data.filter(x=>[x.brand,x.generic,x.barcode,x.batch,x.sku].join(' ').toLowerCase().includes(q));$('itemsTable').innerHTML=rows.length?`<div class="table-wrap"><table><thead><tr><th>الصنف</th><th>الباركود</th><th>التشغيلة</th><th>الصلاحية</th><th>الكمية</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody>${rows.map(x=>`<tr><td><b>${safe(x.brand)}</b><br><span class="muted">${safe(x.generic)}</span></td><td>${safe(x.barcode)}</td><td>${safe(x.batch)}</td><td>${safe(x.expiry)}</td><td>${x.qty} ${safe(x.unit)}</td><td>${status(x.expiry)}</td><td><button class="danger" onclick="removeBatch(${x.id})">حذف</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">لا توجد أصناف مطابقة.</div>';}
+function renderStockOptions(data){$('stockBatch').innerHTML=data.map(x=>`<option value="${x.id}">${safe(x.brand)} | ${safe(x.batch||'بدون تشغيلة')} | صلاحية ${x.expiry} | رصيد ${x.qty}</option>`).join('');if(!data.length)$('stockBatch').innerHTML='<option value="">لا توجد دفعات</option>';}
+function renderExpiry(data){let f=$('expiryFilter').value;let rows=data.filter(x=>{let d=daysLeft(x.expiry);return f==='all'||(f==='expired'&&d<0)||(f!=='expired'&&d>=0&&d<=Number(f));});rows.sort((a,b)=>daysLeft(a.expiry)-daysLeft(b.expiry));if($('expirySort').value==='desc')rows.reverse();$('expiryTable').innerHTML=rows.length?`<div class="table-wrap"><table><thead><tr><th>الصنف</th><th>التشغيلة</th><th>الصلاحية</th><th>المتبقي</th><th>الكمية</th><th>الحالة</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${safe(x.brand)}</td><td>${safe(x.batch)}</td><td>${safe(x.expiry)}</td><td>${daysLeft(x.expiry)<0?'انتهت منذ '+Math.abs(daysLeft(x.expiry))+' يوم':daysLeft(x.expiry)+' يوم'}</td><td>${x.qty}</td><td>${status(x.expiry)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">لا توجد دفعات في هذا التصنيف.</div>';}
+function renderHistory(takes,batches){const map=new Map(batches.map(b=>[b.id,b]));$('stockHistory').innerHTML=takes.length?`<div class="table-wrap"><table><thead><tr><th>التاريخ</th><th>الصنف</th><th>المسجل</th><th>الفعلي</th><th>الفرق</th><th>ملاحظات</th></tr></thead><tbody>${takes.slice().reverse().map(t=>`<tr><td>${new Date(t.date).toLocaleString('ar-EG')}</td><td>${safe(t.brandSnapshot||map.get(t.batchId)?.brand||'صنف محذوف')}</td><td>${t.systemQty}</td><td>${t.actualQty}</td><td>${t.actualQty-t.systemQty}</td><td>${safe(t.note)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">لم يتم تسجيل جرد حتى الآن.</div>';}
+$('itemForm').addEventListener('submit',async e=>{e.preventDefault();const item={brand:$('brand').value.trim(),generic:$('generic').value.trim(),barcode:$('barcode').value.trim(),sku:$('sku').value.trim(),batch:$('batch').value.trim(),expiry:$('expiry').value,qty:Number($('qty').value),unit:$('unit').value,createdAt:new Date().toISOString()};if(!item.expiry||!item.brand)return;await put('batches',item);e.target.reset();$('qty').value=0;await refresh();alert('تم حفظ الصنف والدفعة.');});
+window.removeBatch=async id=>{if(confirm('هل تريد حذف هذه الدفعة؟')){await del('batches',id);refresh();}};
+$('clearForm').onclick=()=>$('itemForm').reset();$('itemSearch').oninput=async()=>renderItems(await all('batches'));
+$('expiryFilter').onchange=$('expirySort').onchange=async()=>renderExpiry(await all('batches'));
+$('saveStock').onclick=async()=>{const id=Number($('stockBatch').value),batch=(await all('batches')).find(x=>x.id===id);if(!batch){alert('أضف دفعة أولًا.');return;}const actual=Number($('actualQty').value);if(!Number.isFinite(actual)||actual<0){alert('أدخل كمية صحيحة.');return;}await put('stocktakes',{batchId:id,brandSnapshot:batch.brand,systemQty:Number(batch.qty),actualQty:actual,note:$('stockNote').value,date:new Date().toISOString()});$('stockResult').innerHTML=`<p>الفرق: <b>${actual-Number(batch.qty)}</b> (${actual>batch.qty?'زيادة':actual<batch.qty?'عجز':'مطابق'})</p><p class="muted">تم حفظ نتيجة العد. لم نغيّر رصيد الدفعة تلقائيًا.</p>`;await refresh();};
+$('exportBtn').onclick=async()=>{const data={app:'Pharmacy Inventory Manager',version:1,exportedAt:new Date().toISOString(),batches:await all('batches'),stocktakes:await all('stocktakes')};download(JSON.stringify(data,null,2),'pharmacy-backup-'+new Date().toISOString().slice(0,10)+'.json','application/json');};
+$('csvBtn').onclick=async()=>{const rows=await all('batches');const cols=['brand','generic','barcode','sku','batch','expiry','qty','unit'];const csv=[cols.join(','),...rows.map(r=>cols.map(k=>'"'+String(r[k]??'').replace(/"/g,'""')+'"').join(','))].join('\n');download('\ufeff'+csv,'pharmacy-items.csv','text/csv;charset=utf-8');};
+function download(content,name,type){const a=document.createElement('a'),u=URL.createObjectURL(new Blob([content],{type}));a.href=u;a.download=name;a.click();URL.revokeObjectURL(u);}
+$('importFile').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const data=JSON.parse(await file.text());if(!Array.isArray(data.batches)||!Array.isArray(data.stocktakes))throw Error('ملف غير صالح');if(!confirm('سيتم استبدال كل البيانات الحالية. هل أنشأت نسخة احتياطية؟'))return;const tx=db.transaction(['batches','stocktakes'],'readwrite');tx.objectStore('batches').clear();tx.objectStore('stocktakes').clear();data.batches.forEach(x=>{delete x.id;tx.objectStore('batches').add(x)});data.stocktakes.forEach(x=>{delete x.id;tx.objectStore('stocktakes').add(x)});tx.oncomplete=()=>{ $('backupMsg').textContent='تمت الاستعادة بنجاح.';refresh();};}catch(err){$('backupMsg').textContent='تعذر استيراد الملف: '+err.message;}e.target.value='';};
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab,.panel').forEach(x=>x.classList.remove('active'));b.classList.add('active');$(b.dataset.tab).classList.add('active');});
+let stream=null,scanLoop=false;
+$('scanBtn').onclick=async()=>{const video=$('video'),msg=$('scanMsg');if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;video.style.display='none';msg.textContent='تم إيقاف الكاميرا.';return;}if(!navigator.mediaDevices?.getUserMedia){msg.textContent='الكاميرا غير مدعومة هنا. اكتب الباركود يدويًا.';return;}if(!('BarcodeDetector'in window)){msg.textContent='ميزة قراءة الباركود غير مدعومة في هذا المتصفح. استخدم الإدخال اليدوي أو جهاز ماسح.';return;}try{const detector=new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128','code_39','qr_code']});stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});video.srcObject=stream;video.style.display='block';await video.play();msg.textContent='وجّه الكاميرا إلى الباركود.';scanLoop=true;const scan=async()=>{if(!scanLoop||!stream)return;try{const codes=await detector.detect(video);if(codes.length){$('barcode').value=codes[0].rawValue;msg.textContent='تمت قراءة الباركود: '+codes[0].rawValue;scanLoop=false;stream.getTracks().forEach(t=>t.stop());stream=null;video.style.display='none';return;}}catch(e){}requestAnimationFrame(scan);};scan();}catch(e){msg.textContent='تعذر تشغيل الكاميرا. تأكد من السماح باستخدام الكاميرا وفتح التطبيق عبر HTTPS.';stream=null;}};
+(async()=>{try{db=await openDB();await refresh();}catch(e){alert('تعذر تشغيل قاعدة البيانات المحلية في هذا المتصفح.');}})();
+</script>
+</body></html>
