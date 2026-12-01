@@ -500,31 +500,37 @@
             <input type="text" id="batchNumber" placeholder="رقم التشغيلة (Batch)" />
           </div>
 
-          <!-- 7. التصنيف (رئيسي وفرعي - اختيارين) -->
-          <div class="sub-card-title">التصنيف (اختياري)</div>
+          <!-- 7. التصنيف (رئيسي وفرعي/شكل دوائي) + الاستخدام (الكل اختياري وبالإنجليزية) -->
+          <div class="sub-card-title">Category, Dosage Form & Usage (All Optional)</div>
           <div class="form-row-2">
             <div class="form-group">
-              <label>التصنيف الرئيسي</label>
-              <input type="text" id="mainCategory" list="mainCatList" placeholder="مثال: دوائي أو تجميلي" />
+              <label>Main Category (Optional)</label>
+              <input type="text" id="mainCategory" list="mainCatList" oninput="syncCategorySuggestions()" onchange="syncCategorySuggestions()" placeholder="Select or type category" dir="ltr" />
               <datalist id="mainCatList">
-                <option value="دوائي (Rx / OTC)">
-                <option value="عناية بالبشرة والشعر">
-                <option value="مكملات غذائية وفيتامينات">
-                <option value="مستلزمات طبية">
-                <option value="أمومة وطفولة">
+                <option value="Pharmaceuticals (Rx / OTC)">
+                <option value="Skincare & Cosmetics">
+                <option value="Haircare">
+                <option value="Supplements & Vitamins">
+                <option value="Medical Devices">
+                <option value="Mother & Baby Care">
+                <option value="Oral & Dental Care">
+                <option value="Personal Care & Deodorants">
+                <option value="Sexual Health & Family Planning">
+                <option value="First Aid & Wound Care">
+                <option value="Seasonal, Cold & Allergy">
               </datalist>
             </div>
             <div class="form-group">
-              <label>التصنيف الفرعي</label>
-              <input type="text" id="subCategory" list="subCatList" placeholder="مثال: مسكنات أو مضادات" />
-              <datalist id="subCatList">
-                <option value="مسكنات وخافض حرارة">
-                <option value="مضادات حيوية">
-                <option value="مرطبات وغسولات">
-                <option value="واقي شمس">
-                <option value="فيتامينات ومعادن">
-              </datalist>
+              <label>Sub Category / Dosage Form (Optional)</label>
+              <input type="text" id="subCategory" list="subCatList" placeholder="e.g. Cream, Gel, Tablets..." dir="ltr" />
+              <datalist id="subCatList"></datalist>
             </div>
+          </div>
+
+          <div class="form-group">
+            <label>Usage (Optional)</label>
+            <input type="text" id="usageNote" list="usageList" placeholder="e.g. Moisturizer, Sunscreen, Cleanser, Foundation, Concealer..." dir="ltr" />
+            <datalist id="usageList"></datalist>
           </div>
 
           <button type="submit" id="submit-btn" class="btn btn-primary">حفظ الصنف والدفعة</button>
@@ -538,7 +544,7 @@
       <div class="card">
         <h2>قائمة الرصيد الفعلي</h2>
         <div class="form-group">
-          <input type="text" id="searchInput" oninput="renderItemsList()" placeholder="ابحث بالباركود أو الاسم التجاري أو التشغيلة أو التصنيف..." />
+          <input type="text" id="searchInput" oninput="renderItemsList()" placeholder="ابحث بالباركود أو الاسم أو التشغيلة أو التصنيف أو الاستخدام..." />
         </div>
         <div id="items-list"></div>
       </div>
@@ -648,7 +654,7 @@
       <div class="card">
         <h2>تنبيهات الصلاحية (تصنيف مستقل لكل فترة)</h2>
         <p style="font-size: 0.83rem; color: var(--muted); margin-bottom: 10px;">
-          للصنف المنتهي: اضغط <strong>«تم التصرف فيه»</strong> إذا تم بيعه أو إرجاعه للمخزن فلا يُحسب عجزًا ولا يُخصم عليك، أو اضغط <strong>«حذف»</strong> إذا لم يتم التصرف فيه وستقوم بإزالته.
+          للصنف المنتهي: اضغط <strong>«تم التصرف فيه»</strong> إذا تم بيعه أو إرجاعه للمخزن فلا يُحسب عجزًا ولا يُخصم ثمنه، أو اضغط <strong>«حذف»</strong> إذا لم يتم التصرف فيه وستقوم بإزالته.
         </p>
         <div class="form-group">
           <select id="expiryFilter" onchange="renderExpiryList()">
@@ -697,6 +703,238 @@
   </div>
 
   <script>
+    // خريطة الأشكال الصيدلانية (Sub Category / Dosage Form) والاستخدام (Usage) لكل تصنيف رئيسي
+    const CATEGORY_DATA = {
+      'Pharmaceuticals (Rx / OTC)': {
+        forms: [
+          'Tablets',
+          'Capsules',
+          'Syrup',
+          'Suspension',
+          'Ampoules & Vials',
+          'Eye / Ear / Nasal Drops',
+          'Inhalers & Nasal Sprays',
+          'Suppositories',
+          'Effervescent Sachets',
+          'Topical Cream / Ointment / Gel'
+        ],
+        usages: [
+          'Analgesic & Antipyretic',
+          'Antibiotic',
+          'Antihistamine & Allergy',
+          'Antacid & PPI',
+          'Antispasmodic',
+          'Antihypertensive',
+          'Antidiabetic',
+          'Anti-inflammatory (NSAID)'
+        ]
+      },
+      'Skincare & Cosmetics': {
+        forms: [
+          'Cream',
+          'Gel',
+          'Lotion',
+          'Serum',
+          'Foam',
+          'Micellar Water / Liquid',
+          'Stick',
+          'Spray / Mist',
+          'Balm',
+          'Sheet Mask / Scrub',
+          'Compact Powder'
+        ],
+        usages: [
+          'Moisturizer',
+          'Sunscreen',
+          'Cleanser',
+          'Foundation',
+          'Concealer',
+          'Anti-Aging & Wrinkles',
+          'Brightening & Hyperpigmentation',
+          'Acne & Blemish Control',
+          'Lip Care',
+          'Eye Contour Care'
+        ]
+      },
+      'Haircare': {
+        forms: [
+          'Shampoo',
+          'Conditioner',
+          'Hair Mask',
+          'Hair Serum',
+          'Hair Cream',
+          'Hair Lotion / Spray',
+          'Hair Oil',
+          'Hair Ampoules'
+        ],
+        usages: [
+          'Anti-Hair Loss',
+          'Anti-Dandruff',
+          'Hair Moisturizing & Repair',
+          'Scalp Care',
+          'Hair Styling & Frizz Control'
+        ]
+      },
+      'Supplements & Vitamins': {
+        forms: [
+          'Tablets',
+          'Capsules',
+          'Softgels',
+          'Effervescent Tablets / Sachets',
+          'Syrup',
+          'Oral Drops',
+          'Gummies',
+          'Oral Ampoules'
+        ],
+        usages: [
+          'Multivitamin & Immunity',
+          'Bone & Joint Support',
+          'Iron & Anemia Support',
+          'Omega-3 & Heart Health',
+          'Hair, Skin & Nails Supplement',
+          'Probiotics & Digestive Health'
+        ]
+      },
+      'Medical Devices': {
+        forms: [
+          'Syringes & Needles',
+          'Gloves',
+          'Digital Monitor / Device',
+          'Test Strips & Lancets',
+          'Face Masks',
+          'Nebulizer & Accessories'
+        ],
+        usages: [
+          'Blood Glucose Monitoring',
+          'Blood Pressure Monitoring',
+          'Temperature Measurement',
+          'Injection & Drug Delivery',
+          'Respiratory Therapy',
+          'Infection Control & Protection'
+        ]
+      },
+      'Mother & Baby Care': {
+        forms: [
+          'Powder (Infant Formula)',
+          'Cream / Ointment',
+          'Lotion & Oil',
+          'Shampoo & Wash',
+          'Wipes',
+          'Diapers',
+          'Bottles & Pacifiers'
+        ],
+        usages: [
+          'Infant Nutrition',
+          'Diaper Rash Protection',
+          'Baby Bath & Cleansing',
+          'Baby Skin Moisturizing',
+          'Nipple Care & Breastfeeding'
+        ]
+      },
+      'Oral & Dental Care': {
+        forms: [
+          'Paste',
+          'Liquid Mouthwash',
+          'Oral Gel',
+          'Oral Spray',
+          'Toothbrush & Floss'
+        ],
+        usages: [
+          'Daily Cavity Protection',
+          'Sensitive Teeth',
+          'Gum Care & Gingivitis',
+          'Teeth Whitening',
+          'Mouth Ulcer Relief'
+        ]
+      },
+      'Personal Care & Deodorants': {
+        forms: [
+          'Roll-on',
+          'Spray',
+          'Stick',
+          'Cream',
+          'Shower Gel / Liquid Wash',
+          'Medicated Soap Bar',
+          'Wipes'
+        ],
+        usages: [
+          'Deodorant & Antiperspirant',
+          'Body Cleansing',
+          'Intimate Feminine Hygiene',
+          'Hand Sanitization',
+          'Hair Removal'
+        ]
+      },
+      'Sexual Health & Family Planning': {
+        forms: [
+          'Tablets',
+          'Condoms',
+          'Gel / Lubricant',
+          'Spray',
+          'Test Strip / Device'
+        ],
+        usages: [
+          'Contraception',
+          'Personal Lubrication',
+          'Pregnancy & Ovulation Testing',
+          'Intimate Wellness'
+        ]
+      },
+      'First Aid & Wound Care': {
+        forms: [
+          'Solution / Liquid',
+          'Spray',
+          'Ointment / Cream',
+          'Gauze, Cotton & Bandage',
+          'Adhesive Plaster / Patch'
+        ],
+        usages: [
+          'Wound Disinfection & Antiseptic',
+          'Burn & Scar Healing',
+          'Wound Dressing & Protection',
+          'Muscle & Bruise Relief'
+        ]
+      },
+      'Seasonal, Cold & Allergy': {
+        forms: [
+          'Tablets / Capsules',
+          'Syrup',
+          'Nasal Spray',
+          'Nasal / Eye Drops',
+          'Lozenges',
+          'Throat Spray',
+          'Hot Drink Sachets'
+        ],
+        usages: [
+          'Cold & Flu Relief',
+          'Nasal Decongestant',
+          'Cough & Expectorant',
+          'Sore Throat Relief',
+          'Seasonal Allergy'
+        ]
+      }
+    };
+
+    const ALL_FORMS = Array.from(new Set(Object.values(CATEGORY_DATA).flatMap(c => c.forms)));
+    const ALL_USAGES = Array.from(new Set(Object.values(CATEGORY_DATA).flatMap(c => c.usages)));
+
+    function syncCategorySuggestions() {
+      const mainVal = (document.getElementById('mainCategory')?.value || '').trim();
+      const subDatalist = document.getElementById('subCatList');
+      const usageDatalist = document.getElementById('usageList');
+
+      const entry = CATEGORY_DATA[mainVal];
+      const forms = entry ? entry.forms : ALL_FORMS;
+      const usages = entry ? entry.usages : ALL_USAGES;
+
+      if (subDatalist) {
+        subDatalist.innerHTML = forms.map(opt => `<option value="${opt}">`).join('');
+      }
+      if (usageDatalist) {
+        usageDatalist.innerHTML = usages.map(opt => `<option value="${opt}">`).join('');
+      }
+    }
+
     // إدارة البيانات المحلية
     let batches = JSON.parse(localStorage.getItem('pharma_batches') || '[]');
     let systemStock = JSON.parse(localStorage.getItem('pharma_system_stock') || '[]');
@@ -812,7 +1050,8 @@
         unit: document.getElementById('unit').value,
         batchNumber: document.getElementById('batchNumber').value.trim(),
         mainCategory: document.getElementById('mainCategory').value.trim(),
-        subCategory: document.getElementById('subCategory').value.trim()
+        subCategory: document.getElementById('subCategory').value.trim(),
+        usageNote: document.getElementById('usageNote').value.trim()
       };
 
       if (editId) {
@@ -857,7 +1096,9 @@
       document.getElementById('unit').value = item.unit || 'علبة';
       document.getElementById('batchNumber').value = item.batchNumber || '';
       document.getElementById('mainCategory').value = item.mainCategory || '';
+      syncCategorySuggestions();
       document.getElementById('subCategory').value = item.subCategory || '';
+      document.getElementById('usageNote').value = item.usageNote || '';
 
       document.getElementById('form-heading').textContent = 'تعديل بيانات الصنف / الدفعة';
       document.getElementById('submit-btn').textContent = 'حفظ التعديلات';
@@ -878,6 +1119,7 @@
     function resetForm() {
       document.getElementById('item-form').reset();
       document.getElementById('editId').value = '';
+      syncCategorySuggestions();
       document.getElementById('form-heading').textContent = 'الرصيد الفعلي — إضافة صنف أو دفعة جديدة';
       document.getElementById('submit-btn').textContent = 'حفظ الصنف والدفعة';
       document.getElementById('cancel-reset-btn').textContent = 'تفريغ الحقول';
@@ -1029,7 +1271,6 @@
       batches.forEach(b => {
         const days = getDaysUntilExpiry(b.expiryMonth);
         const bucket = getExpiryBucket(days);
-        // الدفعة المنتهية التي تم التصرف فيها لا تُعد ضمن المنتهية غير المصروفة
         if (bucket === 'expired' && b.expiredDisposed) return;
         if (counts.hasOwnProperty(bucket)) {
           counts[bucket]++;
@@ -1066,8 +1307,9 @@
             <div class="item-meta">
               الكمية: <strong>${b.quantity} ${b.unit}</strong> | الصلاحية: ${b.expiryMonth}
               ${b.batchNumber ? ` | التشغيلة: ${b.batchNumber}` : ''}
+              ${catText ? `<br>Category / Form: ${catText}` : ''}
+              ${b.usageNote ? `<br>Usage: ${b.usageNote}` : ''}
               ${b.expiredDisposed && b.disposeReason ? `<br>حالة التصرف: ${b.disposeReason}` : ''}
-              ${catText ? `<br>التصنيف: ${catText}` : ''}
             </div>
           </div>
         `;
@@ -1082,7 +1324,8 @@
         (b.tradeName || '').toLowerCase().includes(q) ||
         (b.batchNumber || '').toLowerCase().includes(q) ||
         (b.mainCategory || '').toLowerCase().includes(q) ||
-        (b.subCategory || '').toLowerCase().includes(q)
+        (b.subCategory || '').toLowerCase().includes(q) ||
+        (b.usageNote || '').toLowerCase().includes(q)
       );
 
       const listEl = document.getElementById('items-list');
@@ -1115,8 +1358,9 @@
             </div>
             <div class="item-meta">
               الكمية: <strong>${b.quantity} ${b.unit}</strong> | الصلاحية: <strong>${b.expiryMonth}</strong> ${getExpiryBadge(b)}<br>
-              ${b.expiredDisposed && b.disposeReason ? `ملاحظة التصرف: <strong>${b.disposeReason}</strong> | ` : ''}
-              ${b.batchNumber ? `رقم التشغيلة: ${b.batchNumber} | ` : ''}${catText ? `التصنيف: ${catText}` : ''}
+              ${b.batchNumber ? `رقم التشغيلة: ${b.batchNumber} | ` : ''}${catText ? `Category / Form: ${catText}` : ''}
+              ${b.usageNote ? `<br>Usage: <strong>${b.usageNote}</strong>` : ''}
+              ${b.expiredDisposed && b.disposeReason ? `<br>ملاحظة التصرف: <strong>${b.disposeReason}</strong>` : ''}
             </div>
           </div>
         `;
@@ -1281,7 +1525,6 @@
     }
 
     // ========= بناء بيانات المقارنة وتبويبة العجز / الزيادة =========
-    // ملحوظة: الصنف المنتهي صلاحيته وتم التصرف فيه (بيع / مرتجع للمخزن) لا يُسجَّل عليه عجز ولا يُخصم ثمنه
     function buildVarianceRecords() {
       const barcodeMap = new Map();
 
@@ -1451,6 +1694,7 @@
             <div class="item-meta">
               الصلاحية: <strong>${b.expiryMonth}</strong> | الكمية: ${b.quantity} ${b.unit}
               ${b.batchNumber ? ` | التشغيلة: ${b.batchNumber}` : ''}
+              ${b.usageNote ? `<br>Usage: ${b.usageNote}` : ''}
               ${b.expiredDisposed && b.disposeReason ? `<br>التصرف: <strong>${b.disposeReason}</strong>` : ''}
             </div>
           </div>
@@ -1478,8 +1722,9 @@
         'الكمية': b.quantity,
         'وحدة القياس': b.unit,
         'رقم التشغيلة': b.batchNumber || '',
-        'التصنيف الرئيسي': b.mainCategory || '',
-        'التصنيف الفرعي': b.subCategory || '',
+        'Main Category': b.mainCategory || '',
+        'Sub Category': b.subCategory || '',
+        'Usage': b.usageNote || '',
         'حالة الصلاحية والتصرف': getDaysUntilExpiry(b.expiryMonth) < 0 ? (b.expiredDisposed ? 'منتهي - تم التصرف فيه' : 'منتهي - لم يُصرَف') : 'صالح',
         'الأيام المتبقية': getDaysUntilExpiry(b.expiryMonth)
       }));
@@ -1493,9 +1738,9 @@
 
     function exportCSV() {
       if (batches.length === 0) return alert('لا توجد أصناف لتصديرها');
-      const headers = ['الباركود', 'الاسم التجاري', 'تاريخ الصلاحية', 'الكمية', 'وحدة القياس', 'رقم التشغيلة', 'التصنيف الرئيسي', 'التصنيف الفرعي'];
+      const headers = ['الباركود', 'الاسم التجاري', 'تاريخ الصلاحية', 'الكمية', 'وحدة القياس', 'رقم التشغيلة', 'Main Category', 'Sub Category', 'Usage'];
       const rows = batches.map(b => [
-        b.barcode, b.tradeName, b.expiryMonth, b.quantity, b.unit, b.batchNumber, b.mainCategory, b.subCategory
+        b.barcode, b.tradeName, b.expiryMonth, b.quantity, b.unit, b.batchNumber, b.mainCategory, b.subCategory, b.usageNote
       ].map(v => `"${(v ?? '').toString().replace(/"/g, '""')}"`).join(','));
 
       const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
@@ -1538,6 +1783,7 @@
     }
 
     // تشغيل مبدئي
+    syncCategorySuggestions();
     refreshAll();
   </script>
 </body>
