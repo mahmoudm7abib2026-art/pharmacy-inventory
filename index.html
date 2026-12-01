@@ -5774,5 +5774,217 @@
     }
   })();
 </script>
+  <script>
+  (function() {
+    const PAIR_MAP_KEY = 'pharma_barcode_name_links_v1';
+    let linkedPairs = {};
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(PAIR_MAP_KEY) || '{}');
+      if (saved && typeof saved === 'object') linkedPairs = saved;
+    } catch (e) {
+      linkedPairs = {};
+    }
+
+    function normCode(v) {
+      return String(v || '').replace(/\s+/g, '').trim();
+    }
+
+    function normName(v) {
+      return String(v || '').trim();
+    }
+
+    function saveLinkedPairs() {
+      localStorage.setItem(PAIR_MAP_KEY, JSON.stringify(linkedPairs));
+    }
+
+    function harvestExistingPairs() {
+      const sources = [
+        ...(typeof batches !== 'undefined' && Array.isArray(batches) ? batches : []),
+        ...(typeof systemStock !== 'undefined' && Array.isArray(systemStock) ? systemStock : []),
+        ...JSON.parse(localStorage.getItem('pharma_presaved_expiry_archive') || '[]')
+      ];
+
+      try {
+        const cat = JSON.parse(localStorage.getItem('pharma_master_catalog_v1') || '{}');
+        Object.keys(cat || {}).forEach(code => {
+          sources.push({ barcode: code, ...cat[code] });
+        });
+      } catch (e) {}
+
+      sources.forEach(item => {
+        const code = normCode(item.barcode);
+        const name = normName(item.tradeName || item.name);
+        if (!code || !name) return;
+
+        linkedPairs[code] = {
+          barcode: code,
+          tradeName: name,
+          unit: linkedPairs[code]?.unit || item.unit || '',
+          shelfNote: linkedPairs[code]?.shelfNote || item.shelfNote || '',
+          mainCategory: linkedPairs[code]?.mainCategory || item.mainCategory || '',
+          subCategory: linkedPairs[code]?.subCategory || item.subCategory || '',
+          usageNote: linkedPairs[code]?.usageNote || item.usageNote || ''
+        };
+      });
+
+      saveLinkedPairs();
+    }
+
+    function fillFromBarcode(codeVal) {
+      const code = normCode(codeVal);
+      if (!code || !linkedPairs[code]) return;
+      const entry = linkedPairs[code];
+
+      const nameEl = document.getElementById('tradeName');
+      if (nameEl && !normName(nameEl.value) && entry.tradeName) {
+        nameEl.value = entry.tradeName;
+        nameEl.dispatchEvent(new Event('input', { bubbles: true }));
+        nameEl.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+
+      const extras = [
+        ['unit', entry.unit],
+        ['shelfNote', entry.shelfNote],
+        ['mainCategory', entry.mainCategory],
+        ['subCategory', entry.subCategory],
+        ['usageNote', entry.usageNote]
+      ];
+      extras.forEach(([id, val]) => {
+        const el = document.getElementById(id);
+        if (el && !normName(el.value) && val) {
+          el.value = val;
+          el.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+      });
+    }
+
+    function fillFromName(nameVal) {
+      const target = normName(nameVal).toLowerCase();
+      if (!target) return;
+
+      const barcodeEl = document.getElementById('barcode');
+      if (!barcodeEl || normCode(barcodeEl.value)) return;
+
+      const match = Object.values(linkedPairs).find(
+        item => normName(item.tradeName).toLowerCase() === target
+      );
+      if (match && match.barcode) {
+        barcodeEl.value = match.barcode;
+        barcodeEl.dispatchEvent(new Event('input', { bubbles: true }));
+        barcodeEl.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    }
+
+    function captureCurrentFormLink() {
+      const code = normCode(document.getElementById('barcode')?.value);
+      const name = normName(document.getElementById('tradeName')?.value);
+      if (!code || !name) return;
+
+      linkedPairs[code] = {
+        barcode: code,
+        tradeName: name,
+        unit: normName(document.getElementById('unit')?.value) || linkedPairs[code]?.unit || '',
+        shelfNote: normName(document.getElementById('shelfNote')?.value) || linkedPairs[code]?.shelfNote || '',
+        mainCategory: normName(document.getElementById('mainCategory')?.value) || linkedPairs[code]?.mainCategory || '',
+        subCategory: normName(document.getElementById('subCategory')?.value) || linkedPairs[code]?.subCategory || '',
+        usageNote: normName(document.getElementById('usageNote')?.value) || linkedPairs[code]?.usageNote || ''
+      };
+      saveLinkedPairs();
+      refreshLinkedPicker();
+    }
+
+    function refreshLinkedPicker() {
+      const nameInput = document.getElementById('tradeName');
+      if (!nameInput || !nameInput.parentElement) return;
+
+      let select = document.getElementById('linked-barcode-name-picker');
+      if (!select) {
+        select = document.createElement('select');
+        select.id = 'linked-barcode-name-picker';
+        select.style.cssText = 'margin-top:6px; width:100%; padding:6px 10px; border-radius:8px; border:1px solid #cbd5e1; font-size:0.82rem; background:#fff;';
+        nameInput.insertAdjacentElement('afterend', select);
+
+        select.addEventListener('change', function() {
+          const code = this.value;
+          if (!code || !linkedPairs[code]) return;
+          const entry = linkedPairs[code];
+          const barcodeEl = document.getElementById('barcode');
+          const nameEl = document.getElementById('tradeName');
+          if (barcodeEl) {
+            barcodeEl.value = entry.barcode;
+            barcodeEl.dispatchEvent(new Event('change', { bubbles: true }));
+          }
+          if (nameEl) {
+            nameEl.value = entry.tradeName;
+            nameEl.dispatchEvent(new Event('change', { bubbles: true }));
+          }
+          fillFromBarcode(entry.barcode);
+        });
+      }
+
+      const list = Object.values(linkedPairs).sort((a, b) =>
+        a.tradeName.localeCompare(b.tradeName, 'ar')
+      );
+      const prev = select.value;
+      select.innerHTML =
+        `<option value="">اختيار سريع من الأصناف المرتبطة بالباركود (${list.length})...</option>` +
+        list.slice(0, 400).map(item =>
+          `<option value="${item.barcode.replace(/"/g, '&quot;')}">${item.tradeName} — [${item.barcode}]</option>`
+        ).join('');
+      if (linkedPairs[prev]) select.value = prev;
+    }
+
+    function bindLinkListeners() {
+      const barcodeEl = document.getElementById('barcode');
+      const nameEl = document.getElementById('tradeName');
+
+      if (barcodeEl && !barcodeEl.dataset.linkBound) {
+        barcodeEl.dataset.linkBound = '1';
+        barcodeEl.addEventListener('input', () => fillFromBarcode(barcodeEl.value));
+        barcodeEl.addEventListener('change', () => fillFromBarcode(barcodeEl.value));
+      }
+
+      if (nameEl && !nameEl.dataset.linkBound) {
+        nameEl.dataset.linkBound = '1';
+        nameEl.addEventListener('change', () => {
+          fillFromName(nameEl.value);
+          captureCurrentFormLink();
+        });
+        nameEl.addEventListener('blur', captureCurrentFormLink);
+      }
+
+      const form = barcodeEl ? barcodeEl.closest('form') : null;
+      if (form && !form.dataset.linkSubmitBound) {
+        form.dataset.linkSubmitBound = '1';
+        form.addEventListener('submit', captureCurrentFormLink);
+      }
+    }
+
+    if (typeof window.refreshAll === 'function') {
+      const origRefreshAll = window.refreshAll;
+      window.refreshAll = function() {
+        origRefreshAll();
+        harvestExistingPairs();
+        bindLinkListeners();
+        refreshLinkedPicker();
+      };
+    }
+
+    if (typeof window.persistData === 'function') {
+      const origPersistData = window.persistData;
+      window.persistData = function() {
+        captureCurrentFormLink();
+        harvestExistingPairs();
+        origPersistData();
+        refreshLinkedPicker();
+      };
+    }
+
+    harvestExistingPairs();
+    bindLinkListeners();
+    refreshLinkedPicker();
+  })();
+</script>
 </body>
 </html>
