@@ -5732,5 +5732,47 @@
   watchServiceWorkerUpdates();
   })();
 </script> pt>
+  <script>
+  (function() {
+    function applyLabelTextPatches() {
+      const shelfInput = document.getElementById('shelfNote');
+      if (shelfInput) {
+        shelfInput.placeholder = 'مثال: رف A1 أو الثلاجة';
+        const label = document.querySelector('label[for="shelfNote"]');
+        if (label) label.textContent = 'المكان (اختياري)';
+      }
+
+      const subCatInput = document.getElementById('subCategory');
+      if (subCatInput) {
+        subCatInput.placeholder = 'مثال: Tablets, Capsules, Cream, Syrup';
+        const label = document.querySelector('label[for="subCategory"]');
+        if (label) label.textContent = 'Dosage Form (Optional)';
+      }
+
+      document.querySelectorAll('label').forEach(lbl => {
+        const txt = (lbl.textContent || '').replace(/\s+/g, ' ').trim();
+        if (txt === 'المكان / ملاحظة الصنف (اختياري)') {
+          lbl.textContent = 'المكان (اختياري)';
+        } else if (txt === 'Sub Category / Dosage Form (Optional)') {
+          lbl.textContent = 'Dosage Form (Optional)';
+        }
+      });
+    }
+
+    if (typeof window.refreshAll === 'function') {
+      const origRefreshAll = window.refreshAll;
+      window.refreshAll = function() {
+        origRefreshAll();
+        applyLabelTextPatches();
+      };
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', applyLabelTextPatches);
+    } else {
+      applyLabelTextPatches();
+    }
+  })();
+</script>
 </body>
 </html>
