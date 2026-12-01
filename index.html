@@ -3,11 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#145a32" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="مخزون الصيدلية" />
   <title>إدارة مخزون الصيدلية - V1</title>
   <!-- مكتبة قراءة وتصدير ملفات Excel (.xlsx / .csv) -->
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
   <!-- مكتبة الرسم البياني (Chart.js) -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- مكتبة Google Identity Services للربط بحساب Google ورفع النسخة إلى Google Drive -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
     :root {
       --primary: #145a32;
@@ -65,6 +71,43 @@
       opacity: 0.9;
     }
 
+    .header-status-row {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    .net-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+    }
+
+    .net-pill.offline {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .install-header-btn {
+      background: #ffffff;
+      color: var(--primary);
+      border: none;
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
     .container {
       max-width: 720px;
       margin: 0 auto;
@@ -86,6 +129,12 @@
       background-color: var(--warn-banner-bg);
       color: var(--warn-banner-text);
       border-color: var(--warn-banner-border);
+    }
+
+    .notice-box.success-box {
+      background-color: var(--success-bg);
+      color: var(--success);
+      border-color: #86efac;
     }
 
     .barcode-live-hint {
@@ -124,6 +173,18 @@
       padding: 4px 10px;
       font-size: 0.76rem;
       color: var(--text);
+    }
+
+    .summary-pill.danger-pill {
+      background: var(--danger-bg);
+      border-color: #fca5a5;
+      color: var(--danger);
+    }
+
+    .summary-pill.warning-pill {
+      background: var(--warning-bg);
+      border-color: #fcd34d;
+      color: var(--warning);
     }
 
     /* شريط التنقل */
@@ -248,6 +309,46 @@
     .kpi-value.warning { color: var(--warning); }
     .kpi-value.success { color: var(--success); }
 
+    .risk-banner {
+      background: linear-gradient(135deg, #fffbeb 0%, #fef2f2 100%);
+      border: 1px solid #fecaca;
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .risk-banner-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: #991b1b;
+      margin-bottom: 8px;
+    }
+
+    .risk-banner-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .risk-mini {
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid #fde68a;
+      border-radius: 10px;
+      padding: 8px 10px;
+      cursor: pointer;
+    }
+
+    .risk-mini strong {
+      display: block;
+      font-size: 1.05rem;
+      color: var(--danger);
+    }
+
+    .risk-mini span {
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
     .chart-wrap {
       position: relative;
       height: 290px;
@@ -257,6 +358,37 @@
     /* النماذج والحقول */
     .form-group {
       margin-bottom: 12px;
+    }
+
+    .input-clear-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input-clear-wrap input {
+      padding-left: 36px;
+    }
+
+    .clear-field-btn {
+      position: absolute;
+      left: 8px;
+      background: #e5e7eb;
+      color: var(--text);
+      border: none;
+      border-radius: 50%;
+      width: 22px;
+      height: 22px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .clear-field-btn:hover {
+      background: #d1d5db;
     }
 
     .form-row-2 {
@@ -337,6 +469,11 @@
       color: #ffffff;
     }
 
+    .btn-drive {
+      background-color: #1d4ed8;
+      color: #ffffff;
+    }
+
     .btn-edit {
       background-color: var(--edit-bg);
       color: var(--edit-text);
@@ -383,7 +520,7 @@
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
       gap: 8px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
 
     /* قوائم الأصناف والسيستم والفروق */
@@ -398,6 +535,10 @@
     .item-row.critical-soon {
       border-color: #fca5a5;
       background: #fff5f5;
+    }
+
+    .item-row.multi-batch-row {
+      border-right: 4px solid #0284c7;
     }
 
     .item-header {
@@ -467,12 +608,21 @@
     .badge-danger { background: var(--danger-bg); color: var(--danger); }
     .badge-warning { background: var(--warning-bg); color: var(--warning); }
     .badge-success { background: var(--success-bg); color: var(--success); }
+    .badge-info { background: var(--info-bg); color: var(--info-text); }
 
     .empty-msg {
       text-align: center;
       color: var(--muted);
       padding: 20px 10px;
       font-size: 0.9rem;
+    }
+
+    .help-steps {
+      font-size: 0.8rem;
+      color: var(--muted);
+      padding-right: 18px;
+      margin-top: 8px;
+      line-height: 1.7;
     }
 
     footer {
@@ -487,7 +637,11 @@
 
   <header>
     <h1>💊 إدارة مخزون الصيدلية</h1>
-    <p>إدارة الرصيد الفعلي ورصيد السيستم والعجز/الزيادة والصلاحية — إصدار محلي</p>
+    <p>إدارة الرصيد الفعلي ورصيد السيستم والعجز/الزيادة والصلاحية — PWA + أوفلاين + Google Drive</p>
+    <div class="header-status-row">
+      <span id="network-status-pill" class="net-pill">🟢 متصل بالإنترنت</span>
+      <button id="header-install-btn" class="install-header-btn" style="display:none;" onclick="triggerPwaInstall()">📲 تثبيت التطبيق</button>
+    </div>
   </header>
 
   <div class="container">
@@ -508,6 +662,31 @@
 
     <!-- 1. لوحة التحكم -->
     <section id="dashboard" class="section active">
+      <!-- ملخص مجمع للمخاطر القريبة 30 / 60 / 90 يومًا -->
+      <div class="risk-banner">
+        <div class="risk-banner-title">⚠️ ملخص المخاطر القريبة (خلال 90 يومًا القادمة)</div>
+        <div class="risk-banner-grid">
+          <div class="risk-mini" onclick="goToExpiryFilter('1m')">
+            <span>خلال 30 يومًا</span>
+            <strong id="risk-30-summary">0 دفعة</strong>
+            <span id="risk-30-units">0 وحدة</span>
+          </div>
+          <div class="risk-mini" onclick="goToExpiryFilter('2m')">
+            <span>31 - 60 يومًا</span>
+            <strong id="risk-60-summary">0 دفعة</strong>
+            <span id="risk-60-units">0 وحدة</span>
+          </div>
+          <div class="risk-mini" onclick="goToExpiryFilter('3m')">
+            <span>61 - 90 يومًا</span>
+            <strong id="risk-90-summary">0 دفعة</strong>
+            <span id="risk-90-units">0 وحدة</span>
+          </div>
+        </div>
+        <div style="font-size: 0.78rem; color: #7f1d1d; margin-top: 8px;" id="risk-total-90-line">
+          الإجمالي التراكمي حتى 90 يومًا: <strong>0 دفعة</strong> بإجمالي <strong>0 وحدة</strong>.
+        </div>
+      </div>
+
       <div class="kpi-grid">
         <div class="kpi-card clickable" onclick="goToExpiryFilter('all')">
           <div class="kpi-title">الرصيد الفعلي</div>
@@ -583,17 +762,23 @@
         <form id="item-form" onsubmit="saveItem(event)">
           <input type="hidden" id="editId" value="" />
 
-          <!-- 1. الباركود (إجباري + تعبئة تلقائية إذا كان معروفًا) -->
+          <!-- 1. الباركود (إجباري + زر مسح سريع + تعبئة تلقائية إذا كان معروفًا) -->
           <div class="form-group">
             <label>الباركود *</label>
-            <input type="text" id="barcode" oninput="onBarcodeChange()" onchange="onBarcodeChange()" placeholder="اكتب الباركود" required />
+            <div class="input-clear-wrap">
+              <input type="text" id="barcode" oninput="onBarcodeChange()" onchange="onBarcodeChange()" placeholder="اكتب الباركود" required />
+              <button type="button" class="clear-field-btn" onclick="clearSingleField('barcode', true)" title="مسح الباركود">✕</button>
+            </div>
             <div class="barcode-live-hint" id="barcodeLiveHint"></div>
           </div>
 
-          <!-- 2. الاسم التجاري (اختياري) -->
+          <!-- 2. الاسم التجاري (اختياري + زر مسح سريع) -->
           <div class="form-group">
             <label>الاسم التجاري (اختياري)</label>
-            <input type="text" id="tradeName" placeholder="مثال: Panadol 500 mg" />
+            <div class="input-clear-wrap">
+              <input type="text" id="tradeName" placeholder="مثال: Panadol 500 mg" />
+              <button type="button" class="clear-field-btn" onclick="clearSingleField('tradeName', true)" title="مسح الاسم">✕</button>
+            </div>
           </div>
 
           <!-- 3. تاريخ الصلاحية (شهر وسنة فقط - إجباري + حساب تلقائي لآخر يوم في الشهر) -->
@@ -666,7 +851,10 @@
         <h2>قائمة الرصيد الفعلي</h2>
         <div class="summary-strip" id="items-category-summary"></div>
         <div class="form-group">
-          <input type="text" id="searchInput" oninput="renderItemsList()" placeholder="ابحث بالباركود أو الاسم أو التشغيلة أو المكان أو التصنيف..." />
+          <div class="input-clear-wrap">
+            <input type="text" id="searchInput" oninput="renderItemsList()" placeholder="ابحث بالباركود أو الاسم أو التشغيلة أو المكان أو التصنيف..." />
+            <button type="button" class="clear-field-btn" onclick="clearSingleField('searchInput', true)" title="مسح البحث">✕</button>
+          </div>
         </div>
         <div class="form-row-2">
           <div class="form-group">
@@ -687,6 +875,7 @@
             </select>
           </div>
         </div>
+        <div class="summary-strip" id="items-filtered-totals"></div>
         <div id="items-list"></div>
       </div>
 
@@ -756,7 +945,7 @@
           <input type="file" id="systemFileInput" accept=".xlsx,.xls,.csv" onchange="importSystemFile(event)" />
         </div>
         <div class="btn-row" style="margin-top: 8px;">
-          <button type="button" class="btn btn-excel" onclick="exportComparisonExcel()">📊 تصدير تقرير الفروق Excel</button>
+          <button type="button" class="btn btn-excel" onclick="exportComparisonExcel('all')">📊 تصدير تقرير الفروق Excel</button>
           <button type="button" class="btn btn-danger" onclick="clearSystemStock()">مسح رصيد السيستم</button>
         </div>
       </div>
@@ -764,7 +953,10 @@
       <div class="card">
         <h2>قائمة رصيد السيستم</h2>
         <div class="form-group">
-          <input type="text" id="sysSearchInput" oninput="renderSystemSection()" placeholder="ابحث بالباركود أو الاسم في رصيد السيستم..." />
+          <div class="input-clear-wrap">
+            <input type="text" id="sysSearchInput" oninput="renderSystemSection()" placeholder="ابحث بالباركود أو الاسم في رصيد السيستم..." />
+            <button type="button" class="clear-field-btn" onclick="clearSingleField('sysSearchInput', true)" title="مسح البحث">✕</button>
+          </div>
         </div>
         <div id="system-stock-list"></div>
       </div>
@@ -794,7 +986,7 @@
         <h2>العجز / الزيادة (الرصيد الفعلي − رصيد السيستم)</h2>
         <p style="font-size: 0.85rem; color: var(--muted); margin-bottom: 12px;">
           • القيمة <strong>بالموجب (+)</strong> = زيادة في الرصيد الفعلي عن السيستم.<br>
-          • القيمة <strong>بالسالب (-)</strong> = عجز/نقص في الرصيد الفعلي عن السيستم (ولا يُسجَّل عجز على إكسبير تم بيعه أو إرجاعه للمخزن).
+          • القيمة <strong>بالسالب (-)</strong> = عجز/نقص في الرصيد الفعلي عن السيستم (مع إظهار تنبيه تلقائي إذا كان للصنف إكسبير أو قريب انتهاء).
         </p>
 
         <div class="form-row-2">
@@ -804,6 +996,7 @@
               <option value="all">جميع الأصناف</option>
               <option value="surplus">زيادة فقط (+)</option>
               <option value="deficit">عجز / نقص فقط (-)</option>
+              <option value="deficit_with_expiry">عجز مرتبط بصلاحية منتهية أو قريبة</option>
               <option value="diff_only">كل الفروق (زيادة أو عجز)</option>
               <option value="system_only">موجودة في السيستم فقط (الفعلي = 0)</option>
               <option value="actual_only">موجودة في الفعلي فقط (السيستم = 0)</option>
@@ -822,11 +1015,20 @@
 
         <div class="form-group">
           <label>بحث بالباركود أو الاسم أو الملاحظة</label>
-          <input type="text" id="varianceSearch" oninput="renderVarianceSection()" placeholder="ابحث هنا..." />
+          <div class="input-clear-wrap">
+            <input type="text" id="varianceSearch" oninput="renderVarianceSection()" placeholder="ابحث هنا..." />
+            <button type="button" class="clear-field-btn" onclick="clearSingleField('varianceSearch', true)" title="مسح البحث">✕</button>
+          </div>
         </div>
 
-        <div style="margin-bottom: 12px;">
-          <button type="button" class="btn btn-excel" onclick="exportComparisonExcel()">📊 تصدير تقرير العجز والزيادة Excel</button>
+        <!-- إحصائيات النتائج المفلترة حاليًا -->
+        <div class="summary-strip" id="variance-filtered-summary"></div>
+
+        <!-- أزرار تصدير شاملة ومستقلة للعجز فقط أو الزيادة فقط -->
+        <div class="btn-grid-3">
+          <button type="button" class="btn btn-excel" onclick="exportComparisonExcel('all')">📊 تصدير كل الفروق Excel</button>
+          <button type="button" class="btn btn-danger" style="padding:11px 14px; font-size:0.9rem;" onclick="exportComparisonExcel('deficit')">📉 تصدير العجز فقط (-)</button>
+          <button type="button" class="btn btn-secondary" style="background:var(--warning-bg); color:var(--warning);" onclick="exportComparisonExcel('surplus')">📈 تصدير الزيادة فقط (+)</button>
         </div>
 
         <div id="variance-list"></div>
@@ -858,13 +1060,20 @@
             </select>
           </div>
           <div class="form-group">
-            <label>ترتيب العرض</label>
-            <select id="expirySortOrder" onchange="renderExpiryList()">
-              <option value="priority_unhandled">المنتهية غير المصروفة والأقرب أولًا</option>
-              <option value="chronological">التسلسل الزمني المباشر للتاريخ</option>
+            <label>فلترة حسب التصنيف الرئيسي</label>
+            <select id="expiryCategoryFilter" onchange="renderExpiryList()">
+              <option value="all">كل التصنيفات</option>
             </select>
           </div>
         </div>
+        <div class="form-group">
+          <label>ترتيب العرض</label>
+          <select id="expirySortOrder" onchange="renderExpiryList()">
+            <option value="priority_unhandled">المنتهية غير المصروفة والأقرب أولًا</option>
+            <option value="chronological">التسلسل الزمني المباشر للتاريخ</option>
+          </select>
+        </div>
+        <div class="summary-strip" id="expiry-filtered-summary"></div>
         <div class="btn-row" style="margin-bottom: 12px;">
           <button type="button" class="btn btn-excel" onclick="exportDisposedExpiredExcel()">📊 تصدير سجل الإكسبير المُصرَف Excel</button>
           <button type="button" class="btn btn-resolve" onclick="disposeAllVisibleExpired()">✅ تصريف كل المنتهية الظاهرة</button>
@@ -972,8 +1181,116 @@
 
     <!-- 7. النسخ الاحتياطي -->
     <section id="backup" class="section">
+      <!-- تثبيت التطبيق والعمل أوفلاين (PWA) -->
       <div class="card">
-        <h2>النسخ الاحتياطي ونقل البيانات</h2>
+        <h2>📲 تثبيت التطبيق على الموبايل والعمل أوفلاين (PWA)</h2>
+        <div class="notice-box" id="pwa-status-box" style="margin-bottom: 12px;">
+          جاهز للعمل محليًا على المتصفح. يمكنك تثبيته كاختصار على الشاشة الرئيسية للوصول السريع.
+        </div>
+        <button id="backup-install-btn" type="button" class="btn btn-primary" style="display:none; margin-bottom: 10px;" onclick="triggerPwaInstall()">
+          📲 تثبيت التطبيق على الشاشة الرئيسية الآن
+        </button>
+        <p style="font-size: 0.8rem; color: var(--muted); line-height: 1.7;">
+          • <strong>أندرويد / Chrome:</strong> اضغط «تثبيت التطبيق» أو من قائمة المتصفح (⋮) اختر <em>Add to Home screen / Install app</em>.<br>
+          • <strong>آيفون / Safari:</strong> اضغط زر المشاركة (مربع بسهم لأعلى) ثم اختر <em>Add to Home Screen</em>.
+        </p>
+      </div>
+
+      <!-- الحفظ التلقائي JSON على التليفون -->
+      <div class="card">
+        <h2>📱 الحفظ التلقائي بصيغة JSON على التليفون</h2>
+        <div class="notice-box" id="auto-json-status" style="margin-bottom: 12px;">
+          الحفظ التلقائي المحلي مفعّل. لم يتم تنزيل ملف JSON تلقائي بعد.
+        </div>
+
+        <label class="inline-check">
+          <input type="checkbox" id="autoJsonEnabled" onchange="saveBackupPreferences()" />
+          تفعيل الحفظ التلقائي وحفظ نسخة JSON تلقائيًا على التليفون
+        </label>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label>التكرار (كل كم حركة / تعديل)</label>
+            <select id="autoJsonEveryChanges" onchange="saveBackupPreferences()">
+              <option value="1">كل تعديل / إضافة (1)</option>
+              <option value="3">كل 3 تعديلات</option>
+              <option value="5">كل 5 تعديلات</option>
+              <option value="10">كل 10 تعديلات</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>طريقة الحفظ على التليفون</label>
+            <select id="autoJsonSaveMode" onchange="saveBackupPreferences()">
+              <option value="download">تنزيل ملف JSON تلقائيًا إلى مجلد التنزيلات</option>
+              <option value="local_only">تحديث المسودة التلقائية داخل المتصفح فقط</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary" onclick="exportJSON(true)">⬇ حفظ نسخة JSON الآن على التليفون</button>
+          <button type="button" class="btn btn-secondary" onclick="restoreAutoDraftJSON()">↩ استرجاع آخر مسودة تلقائية</button>
+        </div>
+      </div>
+
+      <!-- الرفع التلقائي إلى Google Drive الخاص بك -->
+      <div class="card">
+        <h2>☁️ الرفع التلقائي إلى Google Drive الخاص بك</h2>
+        <div class="notice-box" id="gdrive-status-box" style="margin-bottom: 12px;">
+          غير متصل بـ Google Drive — أدخل Client ID ثم اضغط «ربط Google Drive».
+        </div>
+
+        <div class="form-group">
+          <label>Google OAuth Client ID (يُحفظ محليًا على جهازك)</label>
+          <input type="text" id="gdriveClientId" placeholder="مثال: 1234567890-abcdef.apps.googleusercontent.com" dir="ltr" onchange="saveBackupPreferences()" oninput="saveBackupPreferences()" />
+        </div>
+
+        <label class="inline-check">
+          <input type="checkbox" id="gdriveAutoUploadEnabled" onchange="saveBackupPreferences()" />
+          رفع نسخة JSON تلقائيًا إلى Google Drive عند بلوغ عدد التغييرات المحدد
+        </label>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label>سلوك الملف على Google Drive</label>
+            <select id="gdriveFileMode" onchange="saveBackupPreferences()">
+              <option value="overwrite">تحديث نفس الملف (pharmacy-auto-backup.json)</option>
+              <option value="new_file">إنشاء ملف جديد بالتاريخ في كل رفع</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>اسم الملف الثابت (عند التحديث)</label>
+            <input type="text" id="gdriveFixedFileName" value="pharmacy-auto-backup.json" dir="ltr" onchange="saveBackupPreferences()" />
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label>اسم مجلد Google Drive (اختياري — يُنشأ تلقائيًا)</label>
+            <input type="text" id="gdriveFolderName" placeholder="مثال: Pharmacy_Inventory_Backups" dir="ltr" onchange="saveBackupPreferences()" />
+          </div>
+          <div class="form-group">
+            <label>أو Folder ID مباشر (اختياري)</label>
+            <input type="text" id="gdriveFolderId" placeholder="يلتصق تلقائيًا عند العثور على المجلد" dir="ltr" onchange="saveBackupPreferences()" />
+          </div>
+        </div>
+
+        <div class="btn-grid-3" style="margin-bottom: 6px;">
+          <button type="button" class="btn btn-drive" onclick="connectGoogleDrive()">🔗 ربط Google Drive</button>
+          <button type="button" class="btn btn-excel" onclick="uploadBackupToGoogleDrive(false)">☁️ رفع الآن إلى Drive</button>
+          <button type="button" class="btn btn-secondary" onclick="restoreLatestFromGoogleDrive()">⬇ استعادة من Drive</button>
+        </div>
+
+        <ol class="help-steps">
+          <li>أنشئ مشروعًا على <strong>Google Cloud Console</strong> وفعّل <strong>Google Drive API</strong>.</li>
+          <li>أنشئ <strong>OAuth 2.0 Client ID</strong> من نوع <em>Web application</em> وأضف رابط الصفحة الحالية ضمن <em>Authorized JavaScript origins</em>.</li>
+          <li>الصق الـ Client ID بالأعلى واضغط «ربط Google Drive»، ثم فعّل الرفع التلقائي.</li>
+        </ol>
+      </div>
+
+      <!-- النسخ الاحتياطي اليدوي وتصدير الجداول -->
+      <div class="card">
+        <h2>النسخ الاحتياطي اليدوي وتصدير الجداول</h2>
         <div class="notice-box" id="last-backup-info" style="margin-bottom: 10px;">
           لم يتم تسجيل نسخة احتياطية بعد على هذا الجهاز.
         </div>
@@ -984,7 +1301,7 @@
           احتفظ بنسخة JSON لاستعادة كل الأصناف والدفعات ورصيد السيستم لاحقًا، أو صدّر ملف Excel (.xlsx) أو CSV.
         </p>
         <div class="btn-grid-3">
-          <button class="btn btn-primary" onclick="exportJSON()">⬇ نسخة JSON</button>
+          <button class="btn btn-primary" onclick="exportJSON(false)">⬇ نسخة JSON</button>
           <button class="btn btn-excel" onclick="exportExcel()">📊 تصدير Excel</button>
           <button class="btn btn-secondary" onclick="exportCSV()">تنزيل CSV</button>
         </div>
@@ -1008,11 +1325,161 @@
     </section>
 
     <footer>
-      Pharmacy Inventory Manager · V1 · تخزين محلي على الجهاز
+      Pharmacy Inventory Manager · V1 · PWA + أوفلاين + Google Drive
     </footer>
   </div>
-
   <script>
+    // ========= دعم PWA (Manifest ديناميكي + Service Worker أوفلاين + تثبيت التطبيق) =========
+    let deferredInstallPrompt = null;
+    let swRegistered = false;
+
+    function createPwaIconDataUrl() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 192;
+      canvas.height = 192;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return '';
+      ctx.fillStyle = '#145a32';
+      ctx.beginPath();
+      ctx.roundRect(0, 0, 192, 192, 36);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 88px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('💊', 96, 102);
+      return canvas.toDataURL('image/png');
+    }
+
+    function setupDynamicManifestAndSw() {
+      try {
+        const iconUrl = createPwaIconDataUrl();
+        const manifestObj = {
+          name: 'إدارة مخزون الصيدلية',
+          short_name: 'مخزون الصيدلية',
+          start_url: window.location.href,
+          scope: window.location.href,
+          display: 'standalone',
+          background_color: '#f3f4f6',
+          theme_color: '#145a32',
+          dir: 'rtl',
+          lang: 'ar',
+          icons: iconUrl ? [{
+            src: iconUrl,
+            sizes: '192x192',
+            type: 'image/png'
+          }] : []
+        };
+        const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+        const manifestUrl = URL.createObjectURL(manifestBlob);
+        const link = document.createElement('link');
+        link.rel = 'manifest';
+        link.href = manifestUrl;
+        document.head.appendChild(link);
+      } catch (e) {}
+
+      if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
+        const swCode = `
+          const CACHE_NAME = 'pharmacy-inventory-pwa-v1';
+          const PRECACHE_URLS = [
+            './',
+            'https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js',
+            'https://cdn.jsdelivr.net/npm/chart.js',
+            'https://accounts.google.com/gsi/client'
+          ];
+          self.addEventListener('install', event => {
+            event.waitUntil(
+              caches.open(CACHE_NAME).then(cache => cache.addAll(PRECACHE_URLS).catch(() => {}))
+            );
+            self.skipWaiting();
+          });
+          self.addEventListener('activate', event => {
+            event.waitUntil(
+              caches.keys().then(keys => Promise.all(
+                keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k))
+              ))
+            );
+            self.clients.claim();
+          });
+          self.addEventListener('fetch', event => {
+            if (event.request.method !== 'GET') return;
+            const url = event.request.url || '';
+            if (url.includes('googleapis.com') || url.includes('accounts.google.com/o/oauth2')) return;
+            event.respondWith(
+              caches.match(event.request).then(cached => {
+                const fetchPromise = fetch(event.request).then(networkRes => {
+                  if (networkRes && networkRes.status === 200) {
+                    const copy = networkRes.clone();
+                    caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy)).catch(() => {});
+                  }
+                  return networkRes;
+                }).catch(() => cached);
+                return cached || fetchPromise;
+              })
+            );
+          });
+        `;
+        const swBlob = new Blob([swCode], { type: 'application/javascript' });
+        const swUrl = URL.createObjectURL(swBlob);
+        navigator.serviceWorker.register(swUrl)
+          .then(() => {
+            swRegistered = true;
+            renderNetworkAndPwaStatus();
+          })
+          .catch(() => {});
+      }
+    }
+
+    window.addEventListener('beforeinstallprompt', function(e) {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      renderNetworkAndPwaStatus();
+    });
+
+    window.addEventListener('appinstalled', function() {
+      deferredInstallPrompt = null;
+      renderNetworkAndPwaStatus();
+    });
+
+    window.addEventListener('online', renderNetworkAndPwaStatus);
+    window.addEventListener('offline', renderNetworkAndPwaStatus);
+
+    function triggerPwaInstall() {
+      if (!deferredInstallPrompt) {
+        alert('يمكنك تثبيت التطبيق من قائمة المتصفح باختيار «إضافة إلى الشاشة الرئيسية» (Add to Home Screen).');
+        return;
+      }
+      deferredInstallPrompt.prompt();
+      deferredInstallPrompt.userChoice.then(() => {
+        deferredInstallPrompt = null;
+        renderNetworkAndPwaStatus();
+      });
+    }
+
+    function renderNetworkAndPwaStatus() {
+      const isOnline = navigator.onLine !== false;
+      const pill = document.getElementById('network-status-pill');
+      const headerInstallBtn = document.getElementById('header-install-btn');
+      const backupInstallBtn = document.getElementById('backup-install-btn');
+      const pwaBox = document.getElementById('pwa-status-box');
+
+      if (pill) {
+        pill.classList.toggle('offline', !isOnline);
+        pill.textContent = isOnline ? '🟢 متصل بالإنترنت' : '🔴 وضع أوفلاين (تخزين محلي)';
+      }
+
+      const canInstall = Boolean(deferredInstallPrompt);
+      if (headerInstallBtn) headerInstallBtn.style.display = canInstall ? 'inline-flex' : 'none';
+      if (backupInstallBtn) backupInstallBtn.style.display = canInstall ? 'inline-flex' : 'none';
+
+      if (pwaBox) {
+        const offlineState = swRegistered ? 'الكاش المحلي مفعّل للعمل أوفلاين.' : 'يتم الحفظ تلقائيًا على ذاكرة الجهاز.';
+        const netState = isOnline ? 'الاتصال متاح حاليًا.' : 'أنت في وضع أوفلاين حاليًا (مزايا Google Drive تحتاج إنترنت).';
+        pwaBox.classList.toggle('alert-reminder', !isOnline);
+        pwaBox.innerHTML = `${netState} ${offlineState}`;
+      }
+    }
+
     // الإعدادات الافتراضية للوحدات والأماكن
     const DEFAULT_UNITS = ['علبة', 'شريط', 'زجاجة', 'أنبوب', 'أمبول', 'كيس'];
     const DEFAULT_LOCATIONS = ['رف أمامي', 'ثلاجة', 'مخزن', 'تحت الفحص', 'ركن الإكسبير'];
@@ -1025,6 +1492,445 @@
     let locationOptions = JSON.parse(localStorage.getItem('pharma_location_options') || 'null');
     if (!Array.isArray(locationOptions) || locationOptions.length === 0) {
       locationOptions = [...DEFAULT_LOCATIONS];
+    }
+
+    // إعدادات الحفظ التلقائي JSON و Google Drive
+    const DEFAULT_BACKUP_PREFS = {
+      autoJsonEnabled: true,
+      autoJsonEveryChanges: 5,
+      autoJsonSaveMode: 'download',
+      lastAutoJsonAt: '',
+      gdriveClientId: '',
+      gdriveAutoUploadEnabled: false,
+      gdriveFileMode: 'overwrite',
+      gdriveFixedFileName: 'pharmacy-auto-backup.json',
+      gdriveFolderName: '',
+      gdriveFolderId: '',
+      gdriveFileId: '',
+      lastDriveUploadAt: ''
+    };
+
+    let backupPrefs = {
+      ...DEFAULT_BACKUP_PREFS,
+      ...(JSON.parse(localStorage.getItem('pharma_backup_prefs') || 'null') || {})
+    };
+
+    let gdriveAccessToken = '';
+    let gdriveTokenExpiresAt = 0;
+    let pendingDriveAction = '';
+
+    // تنبيه أمان قبل إغلاق الصفحة إذا كانت هناك تغييرات غير مُصدّرة
+    window.addEventListener('beforeunload', function(e) {
+      if (unsavedChangesCount > 0) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    });
+
+    function clearSingleField(fieldId, refocus = false) {
+      const el = document.getElementById(fieldId);
+      if (!el) return;
+      el.value = '';
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      if (refocus) el.focus();
+    }
+
+    function syncBackupPrefsUI() {
+      const autoEnEl = document.getElementById('autoJsonEnabled');
+      const everyEl = document.getElementById('autoJsonEveryChanges');
+      const modeEl = document.getElementById('autoJsonSaveMode');
+      const clientEl = document.getElementById('gdriveClientId');
+      const driveAutoEl = document.getElementById('gdriveAutoUploadEnabled');
+      const driveModeEl = document.getElementById('gdriveFileMode');
+      const driveFileEl = document.getElementById('gdriveFixedFileName');
+      const driveFolderNameEl = document.getElementById('gdriveFolderName');
+      const driveFolderIdEl = document.getElementById('gdriveFolderId');
+
+      if (autoEnEl) autoEnEl.checked = Boolean(backupPrefs.autoJsonEnabled);
+      if (everyEl) everyEl.value = String(backupPrefs.autoJsonEveryChanges || 5);
+      if (modeEl) modeEl.value = backupPrefs.autoJsonSaveMode || 'download';
+      if (clientEl && document.activeElement !== clientEl) clientEl.value = backupPrefs.gdriveClientId || '';
+      if (driveAutoEl) driveAutoEl.checked = Boolean(backupPrefs.gdriveAutoUploadEnabled);
+      if (driveModeEl) driveModeEl.value = backupPrefs.gdriveFileMode || 'overwrite';
+      if (driveFileEl && document.activeElement !== driveFileEl) {
+        driveFileEl.value = backupPrefs.gdriveFixedFileName || 'pharmacy-auto-backup.json';
+      }
+      if (driveFolderNameEl && document.activeElement !== driveFolderNameEl) {
+        driveFolderNameEl.value = backupPrefs.gdriveFolderName || '';
+      }
+      if (driveFolderIdEl && document.activeElement !== driveFolderIdEl) {
+        driveFolderIdEl.value = backupPrefs.gdriveFolderId || '';
+      }
+    }
+
+    function saveBackupPreferences() {
+      const autoEnEl = document.getElementById('autoJsonEnabled');
+      const everyEl = document.getElementById('autoJsonEveryChanges');
+      const modeEl = document.getElementById('autoJsonSaveMode');
+      const clientEl = document.getElementById('gdriveClientId');
+      const driveAutoEl = document.getElementById('gdriveAutoUploadEnabled');
+      const driveModeEl = document.getElementById('gdriveFileMode');
+      const driveFileEl = document.getElementById('gdriveFixedFileName');
+      const driveFolderNameEl = document.getElementById('gdriveFolderName');
+      const driveFolderIdEl = document.getElementById('gdriveFolderId');
+
+      if (autoEnEl) backupPrefs.autoJsonEnabled = autoEnEl.checked;
+      if (everyEl) backupPrefs.autoJsonEveryChanges = parseInt(everyEl.value, 10) || 5;
+      if (modeEl) backupPrefs.autoJsonSaveMode = modeEl.value || 'download';
+      if (clientEl) backupPrefs.gdriveClientId = clientEl.value.trim();
+      if (driveAutoEl) backupPrefs.gdriveAutoUploadEnabled = driveAutoEl.checked;
+      if (driveModeEl) backupPrefs.gdriveFileMode = driveModeEl.value || 'overwrite';
+      if (driveFileEl) backupPrefs.gdriveFixedFileName = driveFileEl.value.trim() || 'pharmacy-auto-backup.json';
+      if (driveFolderNameEl) {
+        const nextFolderName = driveFolderNameEl.value.trim();
+        if (nextFolderName !== backupPrefs.gdriveFolderName) {
+          backupPrefs.gdriveFolderName = nextFolderName;
+          if (!nextFolderName) backupPrefs.gdriveFolderId = '';
+        }
+      }
+      if (driveFolderIdEl) backupPrefs.gdriveFolderId = driveFolderIdEl.value.trim();
+
+      localStorage.setItem('pharma_backup_prefs', JSON.stringify(backupPrefs));
+      renderBackupInfo();
+    }
+
+    function buildBackupPayloadObject() {
+      return {
+        batches,
+        systemStock,
+        varianceNotes,
+        reviewedBarcodes,
+        categorySettings,
+        unitOptions,
+        locationOptions,
+        exportedAt: new Date().toISOString()
+      };
+    }
+
+    function saveAutoDraftToLocalStorage() {
+      try {
+        const jsonStr = JSON.stringify(buildBackupPayloadObject(), null, 2);
+        localStorage.setItem('pharma_auto_json_draft', jsonStr);
+        backupPrefs.lastAutoJsonAt = new Date().toLocaleString('ar-EG');
+        localStorage.setItem('pharma_backup_prefs', JSON.stringify(backupPrefs));
+        return jsonStr;
+      } catch (err) {
+        return '';
+      }
+    }
+
+    function restoreAutoDraftJSON() {
+      const raw = localStorage.getItem('pharma_auto_json_draft');
+      if (!raw) {
+        alert('لا توجد مسودة JSON تلقائية محفوظة حاليًا.');
+        return;
+      }
+      try {
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed.batches)) {
+          alert('المسودة التلقائية غير صالحة.');
+          return;
+        }
+        const sysCount = Array.isArray(parsed.systemStock) ? parsed.systemStock.length : 0;
+        if (!confirm(
+          `مقارنة قبل الاستعادة:\n• الحالي: ${batches.length} دفعة فعلية، ${systemStock.length} صنف سيستم\n• المسودة (${backupPrefs.lastAutoJsonAt || 'غير محدد'}): ${parsed.batches.length} دفعة فعلية، ${sysCount} صنف سيستم\n\nهل تريد الاستعادة؟`
+        )) return;
+        saveInternalSnapshot('قبل استرجاع المسودة التلقائية JSON');
+        applyBackupObject(parsed);
+        persistData(true);
+        alert('تم استرجاع المسودة التلقائية بنجاح.');
+      } catch (err) {
+        alert('تعذر قراءة المسودة التلقائية.');
+      }
+    }
+
+    function triggerJSONFileDownload(jsonString, isAuto = false) {
+      const blob = new Blob([jsonString], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const stamp = new Date().toISOString().slice(0, 10);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = isAuto ? `pharmacy-auto-backup-${stamp}.json` : `pharmacy-backup-${stamp}.json`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function connectGoogleDrive(nextAction = '') {
+      saveBackupPreferences();
+      if (navigator.onLine === false) {
+        alert('أنت في وضع أوفلاين حاليًا. اتصل بالإنترنت للربط مع Google Drive.');
+        return;
+      }
+      const clientId = (backupPrefs.gdriveClientId || '').trim();
+      if (!clientId) {
+        alert('من فضلك أدخل Google OAuth Client ID أولًا.');
+        return;
+      }
+      if (!window.google || !window.google.accounts || !window.google.accounts.oauth2) {
+        alert('تعذر تحميل مكتبة دخول Google الآن. تأكد من الاتصال بالإنترنت وأعد المحاولة.');
+        return;
+      }
+
+      pendingDriveAction = nextAction || '';
+
+      const tokenClient = window.google.accounts.oauth2.initTokenClient({
+        client_id: clientId,
+        scope: 'https://www.googleapis.com/auth/drive.file',
+        callback: (tokenResponse) => {
+          if (tokenResponse && tokenResponse.access_token) {
+            gdriveAccessToken = tokenResponse.access_token;
+            const expiresInSec = parseInt(tokenResponse.expires_in, 10) || 3500;
+            gdriveTokenExpiresAt = Date.now() + (expiresInSec - 60) * 1000;
+            renderBackupInfo();
+            const actionToRun = pendingDriveAction;
+            pendingDriveAction = '';
+            if (actionToRun === 'upload') {
+              uploadBackupToGoogleDrive(false);
+            } else if (actionToRun === 'restore') {
+              restoreLatestFromGoogleDrive();
+            } else {
+              alert('تم ربط حساب Google Drive بنجاح!');
+            }
+          } else {
+            pendingDriveAction = '';
+            alert('لم يكتمل تسجيل الدخول إلى Google Drive.');
+          }
+        }
+      });
+
+      tokenClient.requestAccessToken({ prompt: gdriveAccessToken ? '' : 'consent' });
+    }
+
+    async function resolveTargetDriveFolderId() {
+      const explicitId = (backupPrefs.gdriveFolderId || '').trim();
+      if (explicitId) return explicitId;
+
+      const folderName = (backupPrefs.gdriveFolderName || '').trim();
+      if (!folderName) return '';
+
+      const safeFolder = folderName.replace(/'/g, "\\'");
+      const q = encodeURIComponent(`name = '${safeFolder}' and mimeType = 'application/vnd.google-apps.folder' and trashed = false`);
+      const searchRes = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)`, {
+        headers: { Authorization: `Bearer ${gdriveAccessToken}` }
+      });
+      if (searchRes.ok) {
+        const searchData = await searchRes.json();
+        if (Array.isArray(searchData.files) && searchData.files.length > 0) {
+          backupPrefs.gdriveFolderId = searchData.files[0].id;
+          localStorage.setItem('pharma_backup_prefs', JSON.stringify(backupPrefs));
+          syncBackupPrefsUI();
+          return backupPrefs.gdriveFolderId;
+        }
+      }
+
+      const createFolderRes = await fetch('https://www.googleapis.com/drive/v3/files?fields=id', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${gdriveAccessToken}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          name: folderName,
+          mimeType: 'application/vnd.google-apps.folder'
+        })
+      });
+      if (createFolderRes.ok) {
+        const createdFolder = await createFolderRes.json();
+        if (createdFolder.id) {
+          backupPrefs.gdriveFolderId = createdFolder.id;
+          localStorage.setItem('pharma_backup_prefs', JSON.stringify(backupPrefs));
+          syncBackupPrefsUI();
+          return createdFolder.id;
+        }
+      }
+      return '';
+    }
+
+    async function findOrCreateDriveFileId(fileName, jsonString, folderId = '') {
+      if (backupPrefs.gdriveFileMode === 'overwrite' && backupPrefs.gdriveFileId) {
+        return backupPrefs.gdriveFileId;
+      }
+
+      if (backupPrefs.gdriveFileMode === 'overwrite') {
+        const safeName = fileName.replace(/'/g, "\\'");
+        const folderClause = folderId ? ` and '${folderId.replace(/'/g, "\\'")}' in parents` : '';
+        const q = encodeURIComponent(`name = '${safeName}' and mimeType = 'application/json' and trashed = false${folderClause}`);
+        const searchRes = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name)`, {
+          headers: { Authorization: `Bearer ${gdriveAccessToken}` }
+        });
+        if (searchRes.ok) {
+          const searchData = await searchRes.json();
+          if (Array.isArray(searchData.files) && searchData.files.length > 0) {
+            backupPrefs.gdriveFileId = searchData.files[0].id;
+            localStorage.setItem('pharma_backup_prefs', JSON.stringify(backupPrefs));
+            return backupPrefs.gdriveFileId;
+          }
+        }
+      }
+
+      const boundary = '-------pharma_drive_boundary_' + Date.now();
+      const metaObj = {
+        name: fileName,
+        mimeType: 'application/json'
+      };
+      if (folderId) {
+        metaObj.parents = [folderId];
+      }
+
+      const body =
+        `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(metaObj)}\r\n` +
+        `--${boundary}\r\nContent-Type: application/json\r\n\r\n${jsonString}\r\n` +
+        `--${boundary}--`;
+
+      const createRes = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${gdriveAccessToken}`,
+          'Content-Type': `multipart/related; boundary=${boundary}`
+        },
+        body
+      });
+
+      if (!createRes.ok) {
+        throw new Error('فشل إنشاء الملف على Google Drive');
+      }
+      const created = await createRes.json();
+      if (backupPrefs.gdriveFileMode === 'overwrite' && created.id) {
+        backupPrefs.gdriveFileId = created.id;
+        localStorage.setItem('pharma_backup_prefs', JSON.stringify(backupPrefs));
+      }
+      return created.id;
+    }
+
+    async function uploadBackupToGoogleDrive(isAuto = false) {
+      saveBackupPreferences();
+      if (navigator.onLine === false) {
+        if (!isAuto) alert('أنت في وضع أوفلاين حاليًا. تعذر الرفع إلى Google Drive.');
+        return;
+      }
+      const clientId = (backupPrefs.gdriveClientId || '').trim();
+      if (!clientId) {
+        if (!isAuto) alert('أدخل Google OAuth Client ID أولًا.');
+        return;
+      }
+
+      if (!gdriveAccessToken || Date.now() >= gdriveTokenExpiresAt) {
+        if (!isAuto) {
+          connectGoogleDrive('upload');
+        }
+        return;
+      }
+
+      const jsonString = JSON.stringify(buildBackupPayloadObject(), null, 2);
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+      const targetName = backupPrefs.gdriveFileMode === 'overwrite'
+        ? (backupPrefs.gdriveFixedFileName || 'pharmacy-auto-backup.json')
+        : `pharmacy-backup-${stamp}.json`;
+
+      try {
+        const folderId = await resolveTargetDriveFolderId();
+        const fileId = await findOrCreateDriveFileId(targetName, jsonString, folderId);
+        const updateRes = await fetch(`https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(fileId)}?uploadType=media`, {
+          method: 'PATCH',
+          headers: {
+            Authorization: `Bearer ${gdriveAccessToken}`,
+            'Content-Type': 'application/json'
+          },
+          body: jsonString
+        });
+
+        if (!updateRes.ok) {
+          throw new Error('فشل تحديث محتوى الملف على Google Drive');
+        }
+
+        backupPrefs.lastDriveUploadAt = new Date().toLocaleString('ar-EG');
+        localStorage.setItem('pharma_backup_prefs', JSON.stringify(backupPrefs));
+        recordBackupTimestamp();
+        if (!isAuto) {
+          alert(`تم رفع النسخة (${targetName}) إلى Google Drive بنجاح.`);
+        }
+      } catch (err) {
+        if (!isAuto) {
+          alert('تعذر الرفع إلى Google Drive. تأكد من صلاحية الجلسة والإنترنت.');
+        }
+      }
+    }
+
+    async function restoreLatestFromGoogleDrive() {
+      saveBackupPreferences();
+      if (navigator.onLine === false) {
+        alert('أنت في وضع أوفلاين حاليًا. اتصل بالإنترنت للاستعادة من Google Drive.');
+        return;
+      }
+      const clientId = (backupPrefs.gdriveClientId || '').trim();
+      if (!clientId) {
+        alert('أدخل Google OAuth Client ID أولًا.');
+        return;
+      }
+      if (!gdriveAccessToken || Date.now() >= gdriveTokenExpiresAt) {
+        connectGoogleDrive('restore');
+        return;
+      }
+
+      try {
+        const folderId = (backupPrefs.gdriveFolderId || '').trim();
+        const folderClause = folderId ? ` and '${folderId.replace(/'/g, "\\'")}' in parents` : '';
+        const q = encodeURIComponent(`mimeType = 'application/json' and trashed = false${folderClause}`);
+        const listRes = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&orderBy=modifiedTime desc&pageSize=1&fields=files(id,name,modifiedTime)`, {
+          headers: { Authorization: `Bearer ${gdriveAccessToken}` }
+        });
+        if (!listRes.ok) throw new Error('فشل البحث في Google Drive');
+
+        const listData = await listRes.json();
+        const latestFile = Array.isArray(listData.files) && listData.files[0];
+        if (!latestFile) {
+          alert('لم يتم العثور على ملفات JSON احتياطية على Google Drive.');
+          return;
+        }
+
+        const fileRes = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(latestFile.id)}?alt=media`, {
+          headers: { Authorization: `Bearer ${gdriveAccessToken}` }
+        });
+        if (!fileRes.ok) throw new Error('فشل تنزيل الملف من Google Drive');
+
+        const parsed = await fileRes.json();
+        if (!Array.isArray(parsed.batches)) {
+          alert('محتوى الملف على Google Drive غير صالح.');
+          return;
+        }
+
+        const sysCount = Array.isArray(parsed.systemStock) ? parsed.systemStock.length : 0;
+        const modDate = latestFile.modifiedTime ? new Date(latestFile.modifiedTime).toLocaleString('ar-EG') : 'غير محدد';
+        const proceed = confirm(
+          `مقارنة قبل الاستعادة من Google Drive (${latestFile.name}):\n` +
+          `• الوضع الحالي: ${batches.length} دفعة فعلية، ${systemStock.length} صنف سيستم\n` +
+          `• نسخة Drive (${modDate}): ${parsed.batches.length} دفعة فعلية، ${sysCount} صنف سيستم\n\n` +
+          `سيتم حفظ لقطة داخلية قبل الاستبدال. هل تريد المتابعة؟`
+        );
+        if (!proceed) return;
+
+        saveInternalSnapshot('قبل استعادة نسخة Google Drive');
+        applyBackupObject(parsed);
+        persistData(true);
+        alert('تمت استعادة البيانات من Google Drive بنجاح!');
+      } catch (err) {
+        alert('تعذر استعادة الملف من Google Drive. تأكد من الاتصال بالإنترنت.');
+      }
+    }
+
+    function runAutomaticBackupHooks() {
+      const jsonStr = saveAutoDraftToLocalStorage();
+      const threshold = parseInt(backupPrefs.autoJsonEveryChanges, 10) || 5;
+
+      if (backupPrefs.autoJsonEnabled && unsavedChangesCount > 0 && unsavedChangesCount % threshold === 0) {
+        if (backupPrefs.autoJsonSaveMode === 'download' && jsonStr) {
+          triggerJSONFileDownload(jsonStr, true);
+        }
+      }
+
+      if (backupPrefs.gdriveAutoUploadEnabled && unsavedChangesCount > 0 && unsavedChangesCount % threshold === 0) {
+        uploadBackupToGoogleDrive(true);
+      }
     }
 
     function syncUnitSelect(preferredVal = '') {
@@ -1736,6 +2642,9 @@
       if (!skipChangeIncrement) {
         unsavedChangesCount += 1;
         localStorage.setItem('pharma_unsaved_changes', String(unsavedChangesCount));
+        runAutomaticBackupHooks();
+      } else {
+        saveAutoDraftToLocalStorage();
       }
       refreshAll();
     }
@@ -1751,6 +2660,8 @@
     function renderBackupInfo() {
       const el = document.getElementById('last-backup-info');
       const snapEl = document.getElementById('snapshot-info');
+      const autoJsonEl = document.getElementById('auto-json-status');
+      const driveBoxEl = document.getElementById('gdrive-status-box');
       const topNotice = document.getElementById('top-status-notice');
       const isReminderThreshold = unsavedChangesCount >= 15;
 
@@ -1759,6 +2670,36 @@
           ? `آخر نسخة احتياطية / تصدير تم في: ${lastBackupAt}`
           : 'لم يتم تسجيل نسخة احتياطية بعد على هذا الجهاز.';
         el.innerHTML = `${backupText}<br>عدد التغييرات منذ آخر نسخة احتياطية: <strong>${unsavedChangesCount}</strong>`;
+      }
+
+      if (autoJsonEl) {
+        const hasDraft = Boolean(localStorage.getItem('pharma_auto_json_draft'));
+        const statusLabel = backupPrefs.autoJsonEnabled
+          ? `الحفظ التلقائي مفعّل (كل ${backupPrefs.autoJsonEveryChanges || 5} تعديلات — ${backupPrefs.autoJsonSaveMode === 'download' ? 'تنزيل JSON تلقائي على التليفون' : 'مسودة داخل المتصفح'})`
+          : 'الحفظ التلقائي متوقف حاليًا.';
+        const lastAutoText = backupPrefs.lastAutoJsonAt
+          ? `آخر حفظ تلقائي: <strong>${backupPrefs.lastAutoJsonAt}</strong>`
+          : (hasDraft ? 'توجد مسودة تلقائية محفوظة.' : 'لم يتم حفظ مسودة تلقائية بعد.');
+        autoJsonEl.innerHTML = `${statusLabel}<br>${lastAutoText}`;
+      }
+
+      if (driveBoxEl) {
+        const hasClient = Boolean((backupPrefs.gdriveClientId || '').trim());
+        const isConnected = Boolean(gdriveAccessToken && Date.now() < gdriveTokenExpiresAt);
+        const connText = !hasClient
+          ? 'غير مهيأ: أدخل Google OAuth Client ID أولًا.'
+          : (isConnected ? 'متصل بحساب Google Drive حاليًا.' : 'Client ID محفوظ (اضغط «ربط Google Drive» لتجديد/بدء الجلسة).');
+        const folderInfo = backupPrefs.gdriveFolderName
+          ? ` · المجلد: <strong>${backupPrefs.gdriveFolderName}</strong>`
+          : (backupPrefs.gdriveFolderId ? ` · Folder ID محفوظ` : '');
+        const autoDriveText = backupPrefs.gdriveAutoUploadEnabled
+          ? `الرفع التلقائي إلى Drive: <strong>مفعّل</strong> (${backupPrefs.gdriveFileMode === 'overwrite' ? 'تحديث نفس الملف' : 'ملف جديد بكل رفع'})${folderInfo}`
+          : `الرفع التلقائي إلى Drive: <strong>متوقف</strong>${folderInfo}`;
+        const lastDriveText = backupPrefs.lastDriveUploadAt
+          ? ` · آخر رفع: <strong>${backupPrefs.lastDriveUploadAt}</strong>`
+          : '';
+        driveBoxEl.classList.toggle('success-box', isConnected);
+        driveBoxEl.innerHTML = `${connText}<br>${autoDriveText}${lastDriveText}`;
       }
 
       if (snapEl) {
@@ -1796,6 +2737,11 @@
       if (tabId === 'settings') {
         renderSettingsSection();
       }
+      if (tabId === 'backup') {
+        syncBackupPrefsUI();
+        renderBackupInfo();
+        renderNetworkAndPwaStatus();
+      }
     }
 
     function goToExpiryFilter(filterVal) {
@@ -1814,11 +2760,12 @@
         hintEl.textContent = '';
         return;
       }
-      const actualTotal = batches
-        .filter(b => b.barcode === code && !(getDaysUntilExpiry(b.expiryMonth) < 0 && b.expiredDisposed))
+      const sameBatches = batches.filter(b => b.barcode === code);
+      const actualTotal = sameBatches
+        .filter(b => !(getDaysUntilExpiry(b.expiryMonth) < 0 && b.expiredDisposed))
         .reduce((sum, b) => sum + (parseInt(b.quantity, 10) || 0), 0);
       const sysItem = systemStock.find(s => s.barcode === code);
-      const hasAny = batches.some(b => b.barcode === code) || Boolean(sysItem);
+      const hasAny = sameBatches.length > 0 || Boolean(sysItem);
 
       if (!hasAny) {
         hintEl.style.display = 'none';
@@ -1826,7 +2773,8 @@
       }
 
       const sysText = sysItem ? `رصيد السيستم: <strong>${sysItem.systemQty}</strong>` : `غير مسجل في السيستم`;
-      hintEl.innerHTML = `الرصيد الفعلي الحالي لهذا الباركود: <strong>${actualTotal}</strong> | ${sysText}`;
+      const batchCountText = sameBatches.length > 0 ? ` (${sameBatches.length} دفعة)` : '';
+      hintEl.innerHTML = `الرصيد الفعلي الحالي لهذا الباركود${batchCountText}: <strong>${actualTotal}</strong> | ${sysText}`;
       hintEl.style.display = 'block';
     }
 
@@ -1960,10 +2908,10 @@
       const sameCodeBatches = batches.filter(b => b.barcode === barcode);
       if (sameCodeBatches.length <= 1) return '';
       const totalQty = sameCodeBatches.reduce((sum, b) => sum + (parseInt(b.quantity, 10) || 0), 0);
-      return `إجمالي الباركود (${sameCodeBatches.length} دفعات): <strong>${totalQty}</strong>`;
+      return `<span class="badge badge-info">متعدد الدفعات (${sameCodeBatches.length} دفعات)</span> إجمالي الباركود: <strong>${totalQty}</strong>`;
     }
 
-    // تعديل سريع للكمية (+1 / -1 / إضافة كمية جديدة على نفس الدفعة)
+    // تعديل سريع للكمية (+1 / -1 / + إضافة كمية / تعيين كمية مباشرة)
     function quickAdjustQty(id, delta) {
       const batch = batches.find(b => b.id === id);
       if (!batch) return;
@@ -1985,6 +2933,21 @@
         return;
       }
       batch.quantity = (parseInt(batch.quantity, 10) || 0) + addVal;
+      batch.updatedAt = new Date().toLocaleDateString('ar-EG');
+      persistData();
+    }
+
+    function quickSetExactQty(id) {
+      const batch = batches.find(b => b.id === id);
+      if (!batch) return;
+      const input = prompt(`أدخل الكمية الفعلية الجديدة لهذه الدفعة (الحالية: ${batch.quantity} ${batch.unit}):`, String(batch.quantity ?? 0));
+      if (input === null) return;
+      const exactVal = parseInt(input, 10);
+      if (Number.isNaN(exactVal) || exactVal < 0) {
+        alert('من فضلك أدخل رقمًا صحيحًا (صفر أو أكبر).');
+        return;
+      }
+      batch.quantity = exactVal;
       batch.updatedAt = new Date().toLocaleDateString('ar-EG');
       persistData();
     }
@@ -2420,7 +3383,7 @@
       }
     }
 
-    // تحديث لوحة التحكم + إجمالي الوحدات لكل شريحة
+    // تحديث لوحة التحكم + ملخص المخاطر القريبة + إجمالي الوحدات لكل شريحة
     function renderDashboard() {
       const counts = {
         expired: 0,
@@ -2458,6 +3421,18 @@
           units[bucket] += qty;
         }
       });
+
+      document.getElementById('risk-30-summary').textContent = `${counts['1m']} دفعة`;
+      document.getElementById('risk-30-units').textContent = `${units['1m']} وحدة`;
+      document.getElementById('risk-60-summary').textContent = `${counts['2m']} دفعة`;
+      document.getElementById('risk-60-units').textContent = `${units['2m']} وحدة`;
+      document.getElementById('risk-90-summary').textContent = `${counts['3m']} دفعة`;
+      document.getElementById('risk-90-units').textContent = `${units['3m']} وحدة`;
+
+      const total90Batches = counts['1m'] + counts['2m'] + counts['3m'];
+      const total90Units = units['1m'] + units['2m'] + units['3m'];
+      document.getElementById('risk-total-90-line').innerHTML =
+        `الإجمالي التراكمي حتى 90 يومًا: <strong>${total90Batches} دفعة</strong> بإجمالي <strong>${total90Units} وحدة</strong>.`;
 
       document.getElementById('kpi-items').textContent = batches.length;
       document.getElementById('kpi-items-units').textContent = `إجمالي الوحدات: ${units.all}`;
@@ -2510,9 +3485,10 @@
       }).join('');
     }
 
-    // تحديث خيارات فلتر التصنيفات وملخص التوزيع في الرصيد الفعلي
+    // تحديث خيارات فلتر التصنيفات وملخص التوزيع في الرصيد الفعلي والصلاحية
     function syncItemsCategoryFilter() {
       const select = document.getElementById('itemsCategoryFilter');
+      const expirySelect = document.getElementById('expiryCategoryFilter');
       const summaryEl = document.getElementById('items-category-summary');
       const catCounts = new Map();
 
@@ -2527,16 +3503,16 @@
           : '';
       }
 
-      if (!select) return;
-      const prev = select.value || 'all';
       const usedCats = Array.from(new Set(batches.map(b => (b.mainCategory || '').trim()).filter(Boolean)));
-      select.innerHTML = `<option value="all">كل التصنيفات</option>` +
+      const optionsHtml = `<option value="all">كل التصنيفات</option>` +
         usedCats.map(cat => `<option value="${cat}">${cat}</option>`).join('');
-      if (Array.from(select.options).some(o => o.value === prev)) {
-        select.value = prev;
-      } else {
-        select.value = 'all';
-      }
+
+      [select, expirySelect].forEach(sel => {
+        if (!sel) return;
+        const prev = sel.value || 'all';
+        sel.innerHTML = optionsHtml;
+        sel.value = Array.from(sel.options).some(o => o.value === prev) ? prev : 'all';
+      });
     }
 
     // تحديث قائمة الرصيد الفعلي مع الفلاتر والأزرار السريعة للكمية
@@ -2569,6 +3545,14 @@
         return matchesQuery && matchesCategory && matchesStatus;
       });
 
+      const filteredTotalsEl = document.getElementById('items-filtered-totals');
+      if (filteredTotalsEl) {
+        const totalFilteredUnits = filtered.reduce((sum, b) => sum + (parseInt(b.quantity, 10) || 0), 0);
+        filteredTotalsEl.innerHTML = filtered.length > 0
+          ? `<span class="summary-pill">الدفعات المعروضة: <strong>${filtered.length}</strong></span><span class="summary-pill">إجمالي الوحدات المعروضة: <strong>${totalFilteredUnits}</strong></span>`
+          : '';
+      }
+
       const listEl = document.getElementById('items-list');
       if (filtered.length === 0) {
         listEl.innerHTML = '<div class="empty-msg">لا توجد أصناف مطابقة.</div>';
@@ -2582,6 +3566,7 @@
         const endISO = formatMonthEndISO(b.expiryMonth);
         const catText = [b.mainCategory, b.subCategory].filter(Boolean).join(' ← ');
         const multiSummary = getBarcodeSummary(b.barcode);
+        const isMulti = Boolean(multiSummary);
         const disposeBtn = isExpired
           ? (b.expiredDisposed
               ? `<button class="btn btn-secondary" style="padding:6px 10px; font-size:0.8rem;" onclick="unmarkExpiredDisposed('${b.id}')">تراجع عن التصرف</button>`
@@ -2589,7 +3574,7 @@
           : '';
 
         return `
-          <div class="item-row ${isCriticalSoon ? 'critical-soon' : ''}">
+          <div class="item-row ${isCriticalSoon ? 'critical-soon' : ''} ${isMulti ? 'multi-batch-row' : ''}">
             <div class="item-header">
               <div>
                 <div class="item-title">${b.tradeName || 'بدون اسم تجاري'}</div>
@@ -2613,6 +3598,7 @@
               <button type="button" class="btn btn-secondary" style="padding:5px 10px; font-size:0.78rem;" onclick="quickAdjustQty('${b.id}', 1)">+1</button>
               <button type="button" class="btn btn-secondary" style="padding:5px 10px; font-size:0.78rem;" onclick="quickAdjustQty('${b.id}', -1)">-1</button>
               <button type="button" class="btn btn-edit" style="padding:5px 10px; font-size:0.78rem;" onclick="quickAddBatchQty('${b.id}')">+ إضافة كمية</button>
+              <button type="button" class="btn btn-resolve" style="padding:5px 10px; font-size:0.78rem;" onclick="quickSetExactQty('${b.id}')">تعيين كمية</button>
             </div>
           </div>
         `;
@@ -2790,22 +3776,35 @@
       batches.forEach(b => {
         const code = (b.barcode || '').trim();
         if (!code) return;
-        const isExpired = getDaysUntilExpiry(b.expiryMonth) < 0;
-        if (isExpired && b.expiredDisposed) {
-          return;
-        }
+        const days = getDaysUntilExpiry(b.expiryMonth);
+        const isExpired = days < 0;
 
         if (!barcodeMap.has(code)) {
           barcodeMap.set(code, {
             barcode: code,
             name: b.tradeName || '',
             actualQty: 0,
-            systemQty: 0
+            systemQty: 0,
+            unhandledExpiredUnits: 0,
+            disposedExpiredUnits: 0,
+            near90Units: 0
           });
         }
         const rec = barcodeMap.get(code);
-        rec.actualQty += (parseInt(b.quantity, 10) || 0);
+        const qty = parseInt(b.quantity, 10) || 0;
         if (!rec.name && b.tradeName) rec.name = b.tradeName;
+
+        if (isExpired && b.expiredDisposed) {
+          rec.disposedExpiredUnits += qty;
+          return;
+        }
+        if (isExpired && !b.expiredDisposed) {
+          rec.unhandledExpiredUnits += qty;
+        } else if (days >= 0 && days <= 90) {
+          rec.near90Units += qty;
+        }
+
+        rec.actualQty += qty;
       });
 
       systemStock.forEach(s => {
@@ -2816,7 +3815,10 @@
             barcode: code,
             name: s.name || '',
             actualQty: 0,
-            systemQty: 0
+            systemQty: 0,
+            unhandledExpiredUnits: 0,
+            disposedExpiredUnits: 0,
+            near90Units: 0
           });
         }
         const rec = barcodeMap.get(code);
@@ -2826,9 +3828,11 @@
 
       return Array.from(barcodeMap.values()).map(rec => {
         const diff = rec.actualQty - rec.systemQty;
+        const hasExpiryLink = rec.unhandledExpiredUnits > 0 || rec.disposedExpiredUnits > 0 || rec.near90Units > 0;
         return {
           ...rec,
           diff,
+          hasExpiryLink,
           note: varianceNotes[rec.barcode] || '',
           reviewed: reviewedBarcodes.includes(rec.barcode),
           status: diff > 0 ? 'surplus' : (diff < 0 ? 'deficit' : 'match')
@@ -2899,6 +3903,7 @@
           filter === 'all' ||
           (filter === 'surplus' && r.status === 'surplus') ||
           (filter === 'deficit' && r.status === 'deficit') ||
+          (filter === 'deficit_with_expiry' && r.status === 'deficit' && r.hasExpiryLink) ||
           (filter === 'diff_only' && r.status !== 'match') ||
           (filter === 'system_only' && r.actualQty === 0 && r.systemQty > 0) ||
           (filter === 'actual_only' && r.systemQty === 0 && r.actualQty > 0) ||
@@ -2918,6 +3923,17 @@
         filtered.sort((a, b) => b.diff - a.diff);
       }
 
+      const filteredSummaryEl = document.getElementById('variance-filtered-summary');
+      if (filteredSummaryEl) {
+        const filtSurplus = filtered.filter(r => r.diff > 0).reduce((s, r) => s + r.diff, 0);
+        const filtDeficit = filtered.filter(r => r.diff < 0).reduce((s, r) => s + Math.abs(r.diff), 0);
+        filteredSummaryEl.innerHTML = filtered.length > 0
+          ? `<span class="summary-pill">نتائج الفلتر: <strong>${filtered.length}</strong></span>` +
+            `<span class="summary-pill warning-pill">الزيادة المعروضة: <strong>+${filtSurplus}</strong></span>` +
+            `<span class="summary-pill danger-pill">العجز المعروض: <strong>-${filtDeficit}</strong></span>`
+          : '';
+      }
+
       const listEl = document.getElementById('variance-list');
       if (filtered.length === 0) {
         listEl.innerHTML = '<div class="empty-msg">لا توجد أصناف مطابقة لخيارات العرض الحالية.</div>';
@@ -2930,6 +3946,11 @@
           (r.status === 'deficit' ? 'badge-danger' : 'badge-success');
 
         const safeName = (r.name || '').replace(/'/g, "\\'");
+
+        const expiryHints = [];
+        if (r.unhandledExpiredUnits > 0) expiryHints.push(`منتهي غير مصرف: ${r.unhandledExpiredUnits}`);
+        if (r.disposedExpiredUnits > 0) expiryHints.push(`إكسبير مُصرَف: ${r.disposedExpiredUnits}`);
+        if (r.near90Units > 0) expiryHints.push(`قريب انتهاء (≤90 يوم): ${r.near90Units}`);
 
         return `
           <div class="item-row">
@@ -2948,6 +3969,7 @@
             </div>
             <div class="item-meta">
               الرصيد الفعلي: <strong>${r.actualQty}</strong> | رصيد السيستم: <strong>${r.systemQty}</strong> | الفرق: <strong>${r.diff > 0 ? `+${r.diff}` : r.diff}</strong>
+              ${expiryHints.length ? `<br><span style="color:var(--warning); font-weight:600;">⏰ تنبيه صلاحية مرتبط: ${expiryHints.join(' · ')}</span>` : ''}
               ${r.note ? `<br>سبب الفرق: <strong>${r.note}</strong>` : ''}
             </div>
           </div>
@@ -2955,34 +3977,49 @@
       }).join('');
     }
 
-    function buildComparisonRows() {
-      return buildVarianceRecords().map(r => ({
+    function buildComparisonRows(subset = 'all') {
+      let records = buildVarianceRecords();
+      if (subset === 'deficit') records = records.filter(r => r.diff < 0);
+      else if (subset === 'surplus') records = records.filter(r => r.diff > 0);
+
+      return records.map(r => ({
         'الباركود': r.barcode,
         'اسم الصنف': r.name || '',
         'الرصيد الفعلي': r.actualQty,
         'رصيد السيستم': r.systemQty,
         'الفرق (الفعلي - السيستم)': r.diff,
         'الحالة': r.status === 'surplus' ? 'زيادة (+)' : (r.status === 'deficit' ? 'عجز / نقص (-)' : 'مطابق (0)'),
+        'وحدات منتهية / قريبة مرتبطة': (r.unhandledExpiredUnits + r.disposedExpiredUnits + r.near90Units) || 0,
         'تمت المراجعة': r.reviewed ? 'نعم' : 'لا',
         'ملاحظة سبب الفرق': r.note || ''
       }));
     }
 
-    function exportComparisonExcel() {
-      const rows = buildComparisonRows();
-      if (rows.length === 0) return alert('لا توجد بيانات للمقارنة لتصديرها');
+    function exportComparisonExcel(subset = 'all') {
+      const rows = buildComparisonRows(subset);
+      if (rows.length === 0) {
+        const msg = subset === 'deficit'
+          ? 'لا توجد أصناف بها عجز لتصديرها.'
+          : (subset === 'surplus' ? 'لا توجد أصناف بها زيادة لتصديرها.' : 'لا توجد بيانات للمقارنة لتصديرها');
+        return alert(msg);
+      }
+
+      const sheetTitle = subset === 'deficit' ? 'العجز_فقط' : (subset === 'surplus' ? 'الزيادة_فقط' : 'العجز_والزيادة');
+      const filePrefix = subset === 'deficit' ? 'pharmacy-deficit' : (subset === 'surplus' ? 'pharmacy-surplus' : 'pharmacy-variance');
 
       const ws = XLSX.utils.json_to_sheet(rows);
       ws['!dir'] = 'rtl';
       const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'العجز_والزيادة');
-      XLSX.writeFile(wb, `pharmacy-variance-${new Date().toISOString().slice(0, 10)}.xlsx`);
+      XLSX.utils.book_append_sheet(wb, ws, sheetTitle);
+      XLSX.writeFile(wb, `${filePrefix}-${new Date().toISOString().slice(0, 10)}.xlsx`);
       recordBackupTimestamp();
     }
 
     // تحديث قسم الصلاحية
     function renderExpiryList() {
+      syncItemsCategoryFilter();
       const filter = document.getElementById('expiryFilter').value;
+      const catFilter = document.getElementById('expiryCategoryFilter')?.value || 'all';
       const sortOrder = document.getElementById('expirySortOrder')?.value || 'priority_unhandled';
       let sorted = [...batches];
 
@@ -2999,12 +4036,24 @@
         sorted.sort((a, b) => getMonthEndDate(a.expiryMonth) - getMonthEndDate(b.expiryMonth));
       }
 
+      if (catFilter !== 'all') {
+        sorted = sorted.filter(b => (b.mainCategory || '').trim() === catFilter);
+      }
+
       if (filter === 'disposed_expired') {
         sorted = sorted.filter(b => getDaysUntilExpiry(b.expiryMonth) < 0 && b.expiredDisposed);
       } else if (filter === 'expired') {
         sorted = sorted.filter(b => getDaysUntilExpiry(b.expiryMonth) < 0 && !b.expiredDisposed);
       } else if (filter !== 'all') {
         sorted = sorted.filter(b => getExpiryBucket(getDaysUntilExpiry(b.expiryMonth)) === filter);
+      }
+
+      const expSummaryEl = document.getElementById('expiry-filtered-summary');
+      if (expSummaryEl) {
+        const expUnits = sorted.reduce((sum, b) => sum + (parseInt(b.quantity, 10) || 0), 0);
+        expSummaryEl.innerHTML = sorted.length > 0
+          ? `<span class="summary-pill">الدفعات المطابقة: <strong>${sorted.length}</strong></span><span class="summary-pill">إجمالي الوحدات: <strong>${expUnits}</strong></span>`
+          : '';
       }
 
       const listEl = document.getElementById('expiry-list');
@@ -3042,6 +4091,7 @@
               الصلاحية: <strong>${b.expiryMonth}</strong> (نهاية الشهر: <strong>${endISO}</strong>) | <strong>${urgentText}</strong> | الكمية: ${b.quantity} ${b.unit}
               ${b.batchNumber ? ` | التشغيلة: ${b.batchNumber}` : ''}
               ${b.shelfNote ? ` | المكان: ${b.shelfNote}` : ''}
+              ${b.mainCategory ? ` | Category: ${b.mainCategory}` : ''}
               ${b.usageNote ? `<br>Usage: ${b.usageNote}` : ''}
               ${b.expiredDisposed && b.disposeReason ? `<br>التصرف: <strong>${b.disposeReason}</strong>` : ''}
             </div>
@@ -3079,23 +4129,12 @@
     }
 
     // النسخ الاحتياطي وتصدير Excel / CSV / JSON / Full Workbook
-    function exportJSON() {
-      const data = {
-        batches,
-        systemStock,
-        varianceNotes,
-        reviewedBarcodes,
-        categorySettings,
-        unitOptions,
-        locationOptions,
-        exportedAt: new Date().toISOString()
-      };
-      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `pharmacy-backup-${new Date().toISOString().slice(0, 10)}.json`;
-      a.click();
+    function exportJSON(isAuto = false) {
+      const jsonString = JSON.stringify(buildBackupPayloadObject(), null, 2);
+      localStorage.setItem('pharma_auto_json_draft', jsonString);
+      backupPrefs.lastAutoJsonAt = new Date().toLocaleString('ar-EG');
+      localStorage.setItem('pharma_backup_prefs', JSON.stringify(backupPrefs));
+      triggerJSONFileDownload(jsonString, isAuto);
       recordBackupTimestamp();
     }
 
@@ -3140,7 +4179,7 @@
         XLSX.utils.book_append_sheet(wb, ws1, 'الرصيد_الفعلي');
       }
 
-      const compRows = buildComparisonRows();
+      const compRows = buildComparisonRows('all');
       if (compRows.length > 0) {
         const ws2 = XLSX.utils.json_to_sheet(compRows);
         ws2['!dir'] = 'rtl';
@@ -3186,6 +4225,25 @@
       recordBackupTimestamp();
     }
 
+    function applyBackupObject(parsed) {
+      batches = parsed.batches;
+      systemStock = Array.isArray(parsed.systemStock) ? parsed.systemStock : [];
+      varianceNotes = parsed.varianceNotes && typeof parsed.varianceNotes === 'object' ? parsed.varianceNotes : {};
+      reviewedBarcodes = Array.isArray(parsed.reviewedBarcodes) ? parsed.reviewedBarcodes : [];
+      if (parsed.categorySettings && parsed.categorySettings.categories) {
+        categorySettings = parsed.categorySettings;
+        localStorage.setItem('pharma_category_settings', JSON.stringify(categorySettings));
+      }
+      if (Array.isArray(parsed.unitOptions) && parsed.unitOptions.length > 0) {
+        unitOptions = parsed.unitOptions;
+        localStorage.setItem('pharma_unit_options', JSON.stringify(unitOptions));
+      }
+      if (Array.isArray(parsed.locationOptions)) {
+        locationOptions = parsed.locationOptions;
+        localStorage.setItem('pharma_location_options', JSON.stringify(locationOptions));
+      }
+    }
+
     function importJSON(e) {
       const file = e.target.files[0];
       if (!file) return;
@@ -3197,29 +4255,17 @@
             const sysCount = Array.isArray(parsed.systemStock) ? parsed.systemStock.length : 0;
             const dateText = parsed.exportedAt ? new Date(parsed.exportedAt).toLocaleString('ar-EG') : 'غير محدد';
             const proceed = confirm(
-              `معاينة ملف النسخة الاحتياطية:\n• عدد دفعات الرصيد الفعلي: ${parsed.batches.length}\n• عدد أصناف السيستم: ${sysCount}\n• تاريخ التصدير: ${dateText}\n\nسيتم حفظ لقطة داخلية تلقائية قبل الاستبدال. هل تريد المتابعة؟`
+              `مقارنة قبل الاستعادة:\n` +
+              `• الوضع الحالي: ${batches.length} دفعة فعلية، ${systemStock.length} صنف سيستم\n` +
+              `• الملف المختار (${dateText}): ${parsed.batches.length} دفعة فعلية، ${sysCount} صنف سيستم\n\n` +
+              `سيتم حفظ لقطة داخلية تلقائية قبل الاستبدال. هل تريد المتابعة؟`
             );
             if (!proceed) {
               e.target.value = '';
               return;
             }
             saveInternalSnapshot('قبل استعادة نسخة JSON');
-            batches = parsed.batches;
-            systemStock = Array.isArray(parsed.systemStock) ? parsed.systemStock : [];
-            varianceNotes = parsed.varianceNotes && typeof parsed.varianceNotes === 'object' ? parsed.varianceNotes : {};
-            reviewedBarcodes = Array.isArray(parsed.reviewedBarcodes) ? parsed.reviewedBarcodes : [];
-            if (parsed.categorySettings && parsed.categorySettings.categories) {
-              categorySettings = parsed.categorySettings;
-              localStorage.setItem('pharma_category_settings', JSON.stringify(categorySettings));
-            }
-            if (Array.isArray(parsed.unitOptions) && parsed.unitOptions.length > 0) {
-              unitOptions = parsed.unitOptions;
-              localStorage.setItem('pharma_unit_options', JSON.stringify(unitOptions));
-            }
-            if (Array.isArray(parsed.locationOptions)) {
-              locationOptions = parsed.locationOptions;
-              localStorage.setItem('pharma_location_options', JSON.stringify(locationOptions));
-            }
+            applyBackupObject(parsed);
             persistData();
             alert('تمت استعادة النسخة الاحتياطية بنجاح!');
           } else {
@@ -3239,6 +4285,7 @@
       syncMainCategoryDatalist();
       syncCategorySuggestions();
       updateExpiryMonthEndPreview();
+      syncBackupPrefsUI();
       renderDashboard();
       renderItemsList();
       renderSystemSection();
@@ -3246,9 +4293,11 @@
       renderExpiryList();
       renderSettingsSection();
       renderBackupInfo();
+      renderNetworkAndPwaStatus();
     }
 
     // تشغيل مبدئي
+    setupDynamicManifestAndSw();
     refreshAll();
   </script>
 </body>
