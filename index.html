@@ -4,8 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>إدارة مخزون الصيدلية - V1</title>
-  <!-- مكتبة مسح الباركود بالكاميرا -->
-  <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
   <!-- مكتبة قراءة وتصدير ملفات Excel (.xlsx / .csv) -->
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
   <!-- مكتبة الرسم البياني (Chart.js) -->
@@ -320,6 +318,13 @@
       flex-wrap: wrap;
     }
 
+    .quick-qty-bar {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
     .btn-row {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -332,15 +337,6 @@
       grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
       gap: 8px;
       margin-bottom: 16px;
-    }
-
-    /* قارئ الكاميرا */
-    #reader {
-      width: 100%;
-      margin-top: 10px;
-      border-radius: 10px;
-      overflow: hidden;
-      display: none;
     }
 
     /* قوائم الأصناف والسيستم والفروق */
@@ -407,7 +403,7 @@
   </header>
 
   <div class="container">
-    <div class="notice-box">
+    <div class="notice-box" id="top-status-notice">
       بياناتك محفوظة على هذا الجهاز والمتصفح. استخدم «النسخ الاحتياطي» بانتظام، خصوصًا قبل تغيير الجهاز أو مسح بيانات المتصفح.
     </div>
 
@@ -493,6 +489,24 @@
     <!-- 2. الرصيد الفعلي -->
     <section id="items" class="section">
       <div class="card">
+        <h2>تحميل ملف الرصيد الفعلي تلقائيًا</h2>
+        <p style="font-size: 0.85rem; color: var(--muted); margin-bottom: 12px;">
+          ارفع ملف <strong>Excel (.xlsx / .xls)</strong> أو <strong>CSV</strong>؛ سيقرأ التطبيق تلقائيًا الأعمدة الإجبارية (<strong>الباركود</strong>، <strong>تاريخ الصلاحية</strong>، <strong>الكمية</strong>) وأي أعمدة اختيارية متاحة.
+        </p>
+        <div class="form-group">
+          <label>طريقة تحميل الملف</label>
+          <select id="physicalImportMode">
+            <option value="append">إضافة الدفعات من الملف إلى الرصيد الفعلي الحالي</option>
+            <option value="replace">استبدال الرصيد الفعلي الحالي بالكامل بالملف</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>اختيار ملف الرصيد الفعلي</label>
+          <input type="file" id="physicalFileInput" accept=".xlsx,.xls,.csv" onchange="importPhysicalFile(event)" />
+        </div>
+      </div>
+
+      <div class="card">
         <h2 id="form-heading">الرصيد الفعلي — إضافة صنف أو دفعة جديدة</h2>
         <form id="item-form" onsubmit="saveItem(event)">
           <input type="hidden" id="editId" value="" />
@@ -500,8 +514,7 @@
           <!-- 1. الباركود (إجباري + تعبئة تلقائية إذا كان معروفًا) -->
           <div class="form-group">
             <label>الباركود *</label>
-            <input type="text" id="barcode" oninput="autoFillByBarcode()" onchange="autoFillByBarcode()" placeholder="امسح أو اكتب الباركود" required />
-            <div id="reader"></div>
+            <input type="text" id="barcode" oninput="autoFillByBarcode()" onchange="autoFillByBarcode()" placeholder="اكتب الباركود" required />
           </div>
 
           <!-- 2. الاسم التجاري (اختياري) -->
@@ -580,9 +593,8 @@
           </label>
 
           <button type="submit" id="submit-btn" class="btn btn-primary">حفظ الصنف والدفعة</button>
-          <div class="btn-row">
-            <button type="button" class="btn btn-secondary" onclick="toggleScanner()">📷 قراءة باركود بالكاميرا</button>
-            <button type="button" id="cancel-reset-btn" class="btn btn-secondary" onclick="resetForm()">تفريغ الحقول</button>
+          <div style="margin-top: 10px;">
+            <button type="button" id="cancel-reset-btn" class="btn btn-secondary" style="width:100%;" onclick="resetForm()">تفريغ الحقول</button>
           </div>
         </form>
       </div>
@@ -591,6 +603,24 @@
         <h2>قائمة الرصيد الفعلي</h2>
         <div class="form-group">
           <input type="text" id="searchInput" oninput="renderItemsList()" placeholder="ابحث بالباركود أو الاسم أو التشغيلة أو التصنيف أو الاستخدام..." />
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label>فلترة حسب التصنيف الرئيسي</label>
+            <select id="itemsCategoryFilter" onchange="renderItemsList()">
+              <option value="all">كل التصنيفات</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>فلترة حسب الحالة</label>
+            <select id="itemsStatusFilter" onchange="renderItemsList()">
+              <option value="all">كل الحالات</option>
+              <option value="valid">صالح (أكثر من ٩٠ يومًا)</option>
+              <option value="near">قريب الانتهاء (حتى ٩٠ يومًا)</option>
+              <option value="expired_unhandled">منتهي — غير مصرف</option>
+              <option value="expired_disposed">منتهي — تم التصرف فيه</option>
+            </select>
+          </div>
         </div>
         <div id="items-list"></div>
       </div>
@@ -688,11 +718,13 @@
               <option value="surplus">زيادة فقط (+)</option>
               <option value="deficit">عجز / نقص فقط (-)</option>
               <option value="diff_only">كل الفروق (زيادة أو عجز)</option>
+              <option value="system_only">موجودة في السيستم فقط (الفعلي = 0)</option>
+              <option value="actual_only">موجودة في الفعلي فقط (السيستم = 0)</option>
               <option value="match">مطابق فقط (0)</option>
             </select>
           </div>
           <div class="form-group">
-            <label>بحث بالباركود أو الاسم</label>
+            <label>بحث بالباركود أو الاسم أو الملاحظة</label>
             <input type="text" id="varianceSearch" oninput="renderVarianceSection()" placeholder="ابحث هنا..." />
           </div>
         </div>
@@ -738,8 +770,11 @@
     <section id="backup" class="section">
       <div class="card">
         <h2>النسخ الاحتياطي ونقل البيانات</h2>
-        <div class="notice-box" id="last-backup-info" style="margin-bottom: 12px;">
+        <div class="notice-box" id="last-backup-info" style="margin-bottom: 10px;">
           لم يتم تسجيل نسخة احتياطية بعد على هذا الجهاز.
+        </div>
+        <div class="notice-box" id="snapshot-info" style="margin-bottom: 12px;">
+          لا توجد لقطة احتياطية داخلية محفوظة حاليًا.
         </div>
         <p style="font-size: 0.88rem; color: var(--muted); margin-bottom: 14px;">
           احتفظ بنسخة JSON لاستعادة كل الأصناف والدفعات ورصيد السيستم لاحقًا، أو صدّر ملف Excel (.xlsx) أو CSV.
@@ -750,12 +785,16 @@
           <button class="btn btn-secondary" onclick="exportCSV()">تنزيل CSV</button>
         </div>
 
+        <div style="margin-bottom: 14px;">
+          <button type="button" class="btn btn-secondary" style="width:100%;" onclick="restoreInternalSnapshot()">↩ استرجاع اللقطة الداخلية التلقائية السابقة</button>
+        </div>
+
         <div class="form-group">
           <label>استعادة نسخة JSON</label>
           <input type="file" id="restoreFile" accept=".json" onchange="importJSON(event)" />
         </div>
         <p style="font-size: 0.8rem; color: var(--danger);">
-          * الاستعادة تستبدل البيانات الحالية بالكامل. صدّر نسخة من بياناتك الحالية أولًا.
+          * الاستعادة تستبدل البيانات الحالية بالكامل (ويتم حفظ لقطة احتياطية تلقائية قبل الاستبدال). صدّر نسخة من بياناتك الحالية أولًا.
         </p>
       </div>
     </section>
@@ -998,33 +1037,95 @@
       }
     }
 
-    // إدارة البيانات المحلية
+    // إدارة البيانات المحلية واللقطات الاحتياطية وعداد التغييرات
     let batches = JSON.parse(localStorage.getItem('pharma_batches') || '[]');
     let systemStock = JSON.parse(localStorage.getItem('pharma_system_stock') || '[]');
+    let varianceNotes = JSON.parse(localStorage.getItem('pharma_variance_notes') || '{}');
     let lastBackupAt = localStorage.getItem('pharma_last_backup') || '';
-    let html5QrCode = null;
-    let isScanning = false;
+    let unsavedChangesCount = parseInt(localStorage.getItem('pharma_unsaved_changes') || '0', 10) || 0;
     let dashboardChart = null;
 
-    function persistData() {
+    function saveInternalSnapshot(reasonLabel = 'لقطة تلقائية') {
+      const snapshot = {
+        batches,
+        systemStock,
+        varianceNotes,
+        reason: reasonLabel,
+        savedAt: new Date().toLocaleString('ar-EG')
+      };
+      localStorage.setItem('pharma_internal_snapshot', JSON.stringify(snapshot));
+    }
+
+    function restoreInternalSnapshot() {
+      const raw = localStorage.getItem('pharma_internal_snapshot');
+      if (!raw) {
+        alert('لا توجد لقطة احتياطية داخلية محفوظة.');
+        return;
+      }
+      try {
+        const snap = JSON.parse(raw);
+        if (!Array.isArray(snap.batches)) {
+          alert('اللقطة الداخلية غير صالحة.');
+          return;
+        }
+        if (!confirm(`هل تريد استرجاع اللقطة الداخلية المحفوظة (${snap.reason || 'لقطة'} — ${snap.savedAt})؟`)) return;
+        batches = snap.batches;
+        systemStock = Array.isArray(snap.systemStock) ? snap.systemStock : [];
+        varianceNotes = snap.varianceNotes && typeof snap.varianceNotes === 'object' ? snap.varianceNotes : {};
+        persistData(true);
+        alert('تم استرجاع اللقطة الداخلية بنجاح.');
+      } catch (err) {
+        alert('تعذر استرجاع اللقطة الداخلية.');
+      }
+    }
+
+    function persistData(skipChangeIncrement = false) {
       localStorage.setItem('pharma_batches', JSON.stringify(batches));
       localStorage.setItem('pharma_system_stock', JSON.stringify(systemStock));
+      localStorage.setItem('pharma_variance_notes', JSON.stringify(varianceNotes));
+      if (!skipChangeIncrement) {
+        unsavedChangesCount += 1;
+        localStorage.setItem('pharma_unsaved_changes', String(unsavedChangesCount));
+      }
       refreshAll();
     }
 
     function recordBackupTimestamp() {
       lastBackupAt = new Date().toLocaleString('ar-EG');
+      unsavedChangesCount = 0;
       localStorage.setItem('pharma_last_backup', lastBackupAt);
+      localStorage.setItem('pharma_unsaved_changes', '0');
       renderBackupInfo();
     }
 
     function renderBackupInfo() {
       const el = document.getElementById('last-backup-info');
-      if (!el) return;
-      if (lastBackupAt) {
-        el.textContent = `آخر نسخة احتياطية / تصدير تم في: ${lastBackupAt}`;
-      } else {
-        el.textContent = 'لم يتم تسجيل نسخة احتياطية بعد على هذا الجهاز.';
+      const snapEl = document.getElementById('snapshot-info');
+      const topNotice = document.getElementById('top-status-notice');
+
+      if (el) {
+        const backupText = lastBackupAt
+          ? `آخر نسخة احتياطية / تصدير تم في: ${lastBackupAt}`
+          : 'لم يتم تسجيل نسخة احتياطية بعد على هذا الجهاز.';
+        el.innerHTML = `${backupText}<br>عدد التغييرات منذ آخر نسخة احتياطية: <strong>${unsavedChangesCount}</strong>`;
+      }
+
+      if (snapEl) {
+        const rawSnap = localStorage.getItem('pharma_internal_snapshot');
+        if (rawSnap) {
+          try {
+            const snap = JSON.parse(rawSnap);
+            snapEl.textContent = `لقطة داخلية جاهزة للاسترجاع (${snap.reason || 'لقطة'}) — ${snap.savedAt}`;
+          } catch (e) {
+            snapEl.textContent = 'توجد لقطة احتياطية داخلية محفوظة.';
+          }
+        } else {
+          snapEl.textContent = 'لا توجد لقطة احتياطية داخلية محفوظة حاليًا.';
+        }
+      }
+
+      if (topNotice) {
+        topNotice.innerHTML = `بياناتك محفوظة على هذا الجهاز والمتصفح. التغييرات غير المُصدَّرة: <strong>${unsavedChangesCount}</strong> — استخدم «النسخ الاحتياطي» بانتظام.`;
       }
     }
 
@@ -1034,7 +1135,6 @@
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
       document.getElementById(tabId).classList.add('active');
       if (btn) btn.classList.add('active');
-      if (isScanning) stopScanner();
       if (tabId === 'dashboard' && dashboardChart) {
         dashboardChart.resize();
       }
@@ -1047,7 +1147,7 @@
       renderExpiryList();
     }
 
-    // تعبئة تلقائية للبيانات المعروفة عند كتابة أو مسح الباركود
+    // تعبئة تلقائية للبيانات المعروفة عند كتابة الباركود
     function autoFillByBarcode() {
       const code = (document.getElementById('barcode')?.value || '').trim();
       if (!code) return;
@@ -1151,6 +1251,32 @@
       return `إجمالي الباركود (${sameCodeBatches.length} دفعات): <strong>${totalQty}</strong>`;
     }
 
+    // تعديل سريع للكمية (+1 / -1 / إضافة كمية جديدة على نفس الدفعة)
+    function quickAdjustQty(id, delta) {
+      const batch = batches.find(b => b.id === id);
+      if (!batch) return;
+      const currentQty = parseInt(batch.quantity, 10) || 0;
+      const nextQty = Math.max(0, currentQty + delta);
+      batch.quantity = nextQty;
+      batch.updatedAt = new Date().toLocaleDateString('ar-EG');
+      persistData();
+    }
+
+    function quickAddBatchQty(id) {
+      const batch = batches.find(b => b.id === id);
+      if (!batch) return;
+      const input = prompt(`أدخل الكمية المراد إضافتها على الدفعة الحالية (${batch.quantity} ${batch.unit}):`, '1');
+      if (input === null) return;
+      const addVal = parseInt(input, 10);
+      if (Number.isNaN(addVal) || addVal <= 0) {
+        alert('من فضلك أدخل رقمًا صحيحًا أكبر من صفر.');
+        return;
+      }
+      batch.quantity = (parseInt(batch.quantity, 10) || 0) + addVal;
+      batch.updatedAt = new Date().toLocaleDateString('ar-EG');
+      persistData();
+    }
+
     // تسجيل أن الصنف الإكسبير تم التصرف فيه (بيع / إرجاع للمخزن) فلا يُحسب عجزًا ولا يُخصم ثمنه
     function markExpiredDisposed(id) {
       const batch = batches.find(b => b.id === id);
@@ -1172,7 +1298,143 @@
       persistData();
     }
 
-    // إضافة أو تعديل صنف/دفعة في الرصيد الفعلي
+    // تحويل قيمة الصلاحية من الملف إلى صيغة YYYY-MM إن أمكن
+    function normalizeExpiryMonth(rawVal) {
+      if (rawVal === null || rawVal === undefined || rawVal === '') return '';
+      if (rawVal instanceof Date && !Number.isNaN(rawVal.getTime())) {
+        const y = rawVal.getFullYear();
+        const m = String(rawVal.getMonth() + 1).padStart(2, '0');
+        return `${y}-${m}`;
+      }
+      if (typeof rawVal === 'number' && rawVal > 20000) {
+        const excelEpoch = new Date(Date.UTC(1899, 11, 30));
+        const dt = new Date(excelEpoch.getTime() + rawVal * 86400000);
+        if (!Number.isNaN(dt.getTime())) {
+          return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}`;
+        }
+      }
+      const str = String(rawVal).trim();
+      const ymMatch = str.match(/^(\d{4})[-/](\d{1,2})(?:[-/]\d{1,2})?$/);
+      if (ymMatch) {
+        return `${ymMatch[1]}-${String(parseInt(ymMatch[2], 10)).padStart(2, '0')}`;
+      }
+      const myMatch = str.match(/^(\d{1,2})[-/](\d{4})$/);
+      if (myMatch) {
+        return `${myMatch[2]}-${String(parseInt(myMatch[1], 10)).padStart(2, '0')}`;
+      }
+      const parsedDate = new Date(str);
+      if (!Number.isNaN(parsedDate.getTime())) {
+        return `${parsedDate.getFullYear()}-${String(parsedDate.getMonth() + 1).padStart(2, '0')}`;
+      }
+      return '';
+    }
+
+    // استيراد الرصيد الفعلي تلقائيًا من ملف Excel أو CSV بقراءة الأعمدة الإجبارية
+    function importPhysicalFile(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const mode = document.getElementById('physicalImportMode')?.value || 'append';
+
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        try {
+          const data = new Uint8Array(evt.target.result);
+          const workbook = XLSX.read(data, { type: 'array', cellDates: true });
+          const firstSheetName = workbook.SheetNames[0];
+          const worksheet = workbook.Sheets[firstSheetName];
+          const rows = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: '' });
+
+          if (!rows || rows.length === 0) {
+            alert('الملف فارغ.');
+            return;
+          }
+
+          const firstRow = rows[0].map(c => String(c).trim().toLowerCase());
+          const barcodeKeys = ['باركود', 'الباركود', 'barcode', 'code', 'الكود', 'item code'];
+          const expiryKeys = ['تاريخ الصلاحية', 'الصلاحية', 'expiry', 'expiry month', 'expiration', 'exp', 'exp date', 'month'];
+          const qtyKeys = ['الكمية', 'كمية', 'الرصيد', 'رصيد', 'qty', 'quantity', 'stock', 'balance', 'count'];
+          const nameKeys = ['الاسم', 'الاسم التجاري', 'اسم الصنف', 'trade name', 'name', 'item', 'description'];
+          const unitKeys = ['وحدة القياس', 'الوحدة', 'unit', 'uom'];
+          const batchKeys = ['رقم التشغيلة', 'التشغيلة', 'batch', 'batch number', 'lot'];
+          const mainCatKeys = ['التصنيف الرئيسي', 'main category', 'category'];
+          const subCatKeys = ['التصنيف الفرعي', 'الشكل الدوائي', 'sub category', 'dosage form', 'form'];
+          const usageKeys = ['الاستخدام', 'usage'];
+
+          const barcodeCol = firstRow.findIndex(h => barcodeKeys.some(k => h.includes(k)));
+          const expiryCol = firstRow.findIndex(h => expiryKeys.some(k => h.includes(k)));
+          const qtyCol = firstRow.findIndex(h => qtyKeys.some(k => h.includes(k)));
+
+          if (barcodeCol === -1 || expiryCol === -1 || qtyCol === -1) {
+            alert('يجب أن يحتوي الملف على الأعمدة الإجبارية الثلاثة: الباركود، تاريخ الصلاحية، والكمية.');
+            e.target.value = '';
+            return;
+          }
+
+          const nameCol = firstRow.findIndex(h => nameKeys.some(k => h.includes(k)));
+          const unitCol = firstRow.findIndex(h => unitKeys.some(k => h.includes(k)));
+          const batchCol = firstRow.findIndex(h => batchKeys.some(k => h.includes(k)));
+          const mainCatCol = firstRow.findIndex(h => mainCatKeys.some(k => h.includes(k)));
+          const subCatCol = firstRow.findIndex(h => subCatKeys.some(k => h.includes(k)));
+          const usageCol = firstRow.findIndex(h => usageKeys.some(k => h.includes(k)));
+
+          const importedItems = [];
+          let skippedCount = 0;
+
+          for (let i = 1; i < rows.length; i++) {
+            const row = rows[i];
+            if (!row || row.length === 0) continue;
+
+            const bVal = String(row[barcodeCol] ?? '').trim();
+            const expVal = normalizeExpiryMonth(row[expiryCol]);
+            const qRaw = String(row[qtyCol] ?? '').replace(/,/g, '').trim();
+            const qVal = parseInt(qRaw, 10);
+
+            if (!bVal || !expVal || Number.isNaN(qVal) || qVal < 0) {
+              if (bVal || String(row[expiryCol] ?? '').trim() || qRaw) skippedCount++;
+              continue;
+            }
+
+            importedItems.push({
+              id: `${Date.now()}_${i}`,
+              barcode: bVal,
+              tradeName: nameCol !== -1 ? String(row[nameCol] ?? '').trim() : '',
+              expiryMonth: expVal,
+              quantity: qVal,
+              unit: unitCol !== -1 && String(row[unitCol] ?? '').trim() ? String(row[unitCol]).trim() : 'علبة',
+              batchNumber: batchCol !== -1 ? String(row[batchCol] ?? '').trim() : '',
+              mainCategory: mainCatCol !== -1 ? String(row[mainCatCol] ?? '').trim() : '',
+              subCategory: subCatCol !== -1 ? String(row[subCatCol] ?? '').trim() : '',
+              usageNote: usageCol !== -1 ? String(row[usageCol] ?? '').trim() : '',
+              expiredDisposed: false,
+              disposeReason: '',
+              createdAt: new Date().toLocaleDateString('ar-EG')
+            });
+          }
+
+          if (importedItems.length === 0) {
+            alert('لم يتم العثور على صفوف صالحة تحتوي على الباركود وتاريخ الصلاحية والكمية.');
+            e.target.value = '';
+            return;
+          }
+
+          if (mode === 'replace') {
+            saveInternalSnapshot('قبل استبدال الرصيد الفعلي من ملف');
+            batches = importedItems;
+          } else {
+            batches = [...importedItems, ...batches];
+          }
+
+          persistData();
+          e.target.value = '';
+          alert(`تم تحميل ${importedItems.length} دفعة إلى الرصيد الفعلي${skippedCount ? ` (وتم تجاوز ${skippedCount} صف ناقص البيانات الإجبارية)` : ''}.`);
+        } catch (err) {
+          alert('تعذر قراءة الملف. تأكد أن الملف بصيغة Excel أو CSV صحيحة.');
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    // إضافة أو تعديل صنف/دفعة في الرصيد الفعلي + تنبيه التكرار بنفس الشهر والتشغيلة
     function saveItem(e) {
       e.preventDefault();
       const editId = document.getElementById('editId').value;
@@ -1204,6 +1466,34 @@
           persistData();
           resetForm();
           alert('تم تحديث بيانات الصنف بنجاح');
+          return;
+        }
+      }
+
+      const duplicateBatch = batches.find(b =>
+        b.barcode === itemData.barcode &&
+        b.expiryMonth === itemData.expiryMonth &&
+        (
+          (!itemData.batchNumber && !b.batchNumber) ||
+          (itemData.batchNumber && b.batchNumber && itemData.batchNumber.toLowerCase() === b.batchNumber.toLowerCase())
+        )
+      );
+
+      if (duplicateBatch) {
+        const mergeChoice = confirm(
+          `توجد دفعة سابقة بنفس الباركود (${itemData.barcode}) ونفس شهر الصلاحية (${itemData.expiryMonth})${itemData.batchNumber ? ` والتشغيلة (${itemData.batchNumber})` : ''}.\n\nهل تريد تجميع الكمية (+${itemData.quantity}) على الدفعة الموجودة بدل إضافة سطر جديد؟\n(اضغط "موافق" للتجميع، أو "إلغاء" لإضافتها كدفعة منفصلة)`
+        );
+
+        if (mergeChoice) {
+          duplicateBatch.quantity = (parseInt(duplicateBatch.quantity, 10) || 0) + itemData.quantity;
+          if (!duplicateBatch.tradeName && itemData.tradeName) duplicateBatch.tradeName = itemData.tradeName;
+          if (!duplicateBatch.mainCategory && itemData.mainCategory) duplicateBatch.mainCategory = itemData.mainCategory;
+          if (!duplicateBatch.subCategory && itemData.subCategory) duplicateBatch.subCategory = itemData.subCategory;
+          if (!duplicateBatch.usageNote && itemData.usageNote) duplicateBatch.usageNote = itemData.usageNote;
+          duplicateBatch.updatedAt = new Date().toLocaleDateString('ar-EG');
+          persistData();
+          resetForm();
+          alert('تم تجميع الكمية على الدفعة الموجودة بنجاح');
           return;
         }
       }
@@ -1273,45 +1563,6 @@
       document.getElementById('form-heading').textContent = 'الرصيد الفعلي — إضافة صنف أو دفعة جديدة';
       document.getElementById('submit-btn').textContent = 'حفظ الصنف والدفعة';
       document.getElementById('cancel-reset-btn').textContent = 'تفريغ الحقول';
-      if (isScanning) stopScanner();
-    }
-
-    // قارئ الباركود بالكاميرا
-    function toggleScanner() {
-      if (isScanning) {
-        stopScanner();
-      } else {
-        startScanner();
-      }
-    }
-
-    function startScanner() {
-      const readerEl = document.getElementById('reader');
-      readerEl.style.display = 'block';
-      html5QrCode = new Html5Qrcode("reader");
-      html5QrCode.start(
-        { facingMode: "environment" },
-        { fps: 10, qrbox: { width: 250, height: 120 } },
-        (decodedText) => {
-          document.getElementById('barcode').value = decodedText;
-          autoFillByBarcode();
-          stopScanner();
-        }
-      ).then(() => {
-        isScanning = true;
-      }).catch(() => {
-        alert('تعذر فتح الكاميرا. تأكد من إعطاء صلاحية الكاميرا للمتصفح.');
-        readerEl.style.display = 'none';
-      });
-    }
-
-    function stopScanner() {
-      if (html5QrCode && isScanning) {
-        html5QrCode.stop().then(() => {
-          document.getElementById('reader').style.display = 'none';
-          isScanning = false;
-        });
-      }
     }
 
     // تحديث الرسم البياني للوحة التحكم
@@ -1467,17 +1718,48 @@
       }).join('');
     }
 
-    // تحديث قائمة الرصيد الفعلي
+    // تحديث خيارات فلتر التصنيفات في الرصيد الفعلي
+    function syncItemsCategoryFilter() {
+      const select = document.getElementById('itemsCategoryFilter');
+      if (!select) return;
+      const prev = select.value || 'all';
+      const usedCats = Array.from(new Set(batches.map(b => (b.mainCategory || '').trim()).filter(Boolean)));
+      select.innerHTML = `<option value="all">كل التصنيفات</option>` +
+        usedCats.map(cat => `<option value="${cat}">${cat}</option>`).join('');
+      if (Array.from(select.options).some(o => o.value === prev)) {
+        select.value = prev;
+      } else {
+        select.value = 'all';
+      }
+    }
+
+    // تحديث قائمة الرصيد الفعلي مع الفلاتر والأزرار السريعة للكمية
     function renderItemsList() {
-      const q = document.getElementById('searchInput').value.toLowerCase();
-      const filtered = batches.filter(b =>
-        (b.barcode || '').toLowerCase().includes(q) ||
-        (b.tradeName || '').toLowerCase().includes(q) ||
-        (b.batchNumber || '').toLowerCase().includes(q) ||
-        (b.mainCategory || '').toLowerCase().includes(q) ||
-        (b.subCategory || '').toLowerCase().includes(q) ||
-        (b.usageNote || '').toLowerCase().includes(q)
-      );
+      syncItemsCategoryFilter();
+      const q = (document.getElementById('searchInput')?.value || '').toLowerCase();
+      const catFilter = document.getElementById('itemsCategoryFilter')?.value || 'all';
+      const statusFilter = document.getElementById('itemsStatusFilter')?.value || 'all';
+
+      const filtered = batches.filter(b => {
+        const matchesQuery =
+          (b.barcode || '').toLowerCase().includes(q) ||
+          (b.tradeName || '').toLowerCase().includes(q) ||
+          (b.batchNumber || '').toLowerCase().includes(q) ||
+          (b.mainCategory || '').toLowerCase().includes(q) ||
+          (b.subCategory || '').toLowerCase().includes(q) ||
+          (b.usageNote || '').toLowerCase().includes(q);
+
+        const matchesCategory = catFilter === 'all' || (b.mainCategory || '').trim() === catFilter;
+
+        const days = getDaysUntilExpiry(b.expiryMonth);
+        let matchesStatus = true;
+        if (statusFilter === 'valid') matchesStatus = days > 90;
+        else if (statusFilter === 'near') matchesStatus = days >= 0 && days <= 90;
+        else if (statusFilter === 'expired_unhandled') matchesStatus = days < 0 && !b.expiredDisposed;
+        else if (statusFilter === 'expired_disposed') matchesStatus = days < 0 && Boolean(b.expiredDisposed);
+
+        return matchesQuery && matchesCategory && matchesStatus;
+      });
 
       const listEl = document.getElementById('items-list');
       if (filtered.length === 0) {
@@ -1514,6 +1796,11 @@
               ${b.batchNumber ? `رقم التشغيلة: ${b.batchNumber} | ` : ''}${catText ? `Category / Form: ${catText}` : ''}
               ${b.usageNote ? `<br>Usage: <strong>${b.usageNote}</strong>` : ''}
               ${b.expiredDisposed && b.disposeReason ? `<br>ملاحظة التصرف: <strong>${b.disposeReason}</strong>` : ''}
+            </div>
+            <div class="quick-qty-bar">
+              <button type="button" class="btn btn-secondary" style="padding:5px 10px; font-size:0.78rem;" onclick="quickAdjustQty('${b.id}', 1)">+1</button>
+              <button type="button" class="btn btn-secondary" style="padding:5px 10px; font-size:0.78rem;" onclick="quickAdjustQty('${b.id}', -1)">-1</button>
+              <button type="button" class="btn btn-edit" style="padding:5px 10px; font-size:0.78rem;" onclick="quickAddBatchQty('${b.id}')">+ إضافة كمية</button>
             </div>
           </div>
         `;
@@ -1598,6 +1885,7 @@
           }
 
           if (mode === 'replace') {
+            saveInternalSnapshot('قبل استبدال رصيد السيستم من ملف');
             systemStock = [];
           }
 
@@ -1636,6 +1924,7 @@
     function clearSystemStock() {
       if (systemStock.length === 0) return;
       if (!confirm('هل أنت متأكد من مسح جميع بيانات رصيد السيستم؟')) return;
+      saveInternalSnapshot('قبل مسح رصيد السيستم');
       systemStock = [];
       persistData();
     }
@@ -1728,9 +2017,23 @@
         return {
           ...rec,
           diff,
+          note: varianceNotes[rec.barcode] || '',
           status: diff > 0 ? 'surplus' : (diff < 0 ? 'deficit' : 'match')
         };
       });
+    }
+
+    function editVarianceNote(barcode) {
+      const current = varianceNotes[barcode] || '';
+      const updated = prompt('ملاحظة سبب العجز أو الزيادة (مثال: تحت الفحص / لم يُرحَّل على السيستم / صرف بدون باركود):', current);
+      if (updated === null) return;
+      const trimmed = updated.trim();
+      if (trimmed) {
+        varianceNotes[barcode] = trimmed;
+      } else {
+        delete varianceNotes[barcode];
+      }
+      persistData();
     }
 
     function formatSignedDiff(diff) {
@@ -1764,11 +2067,14 @@
           (filter === 'surplus' && r.status === 'surplus') ||
           (filter === 'deficit' && r.status === 'deficit') ||
           (filter === 'diff_only' && r.status !== 'match') ||
+          (filter === 'system_only' && r.actualQty === 0 && r.systemQty > 0) ||
+          (filter === 'actual_only' && r.systemQty === 0 && r.actualQty > 0) ||
           (filter === 'match' && r.status === 'match');
 
         const matchesQuery =
           r.barcode.toLowerCase().includes(q) ||
-          (r.name || '').toLowerCase().includes(q);
+          (r.name || '').toLowerCase().includes(q) ||
+          (r.note || '').toLowerCase().includes(q);
 
         return matchesFilter && matchesQuery;
       });
@@ -1796,10 +2102,12 @@
               <div class="action-btns">
                 <span class="badge ${badgeClass}">${formatSignedDiff(r.diff)}</span>
                 <button class="btn btn-edit" onclick="quickCountFromVariance('${r.barcode}', '${safeName}', ${r.actualQty})">جرد / تعديل</button>
+                <button class="btn btn-secondary" style="padding:6px 10px; font-size:0.8rem;" onclick="editVarianceNote('${r.barcode}')">ملاحظة السبب</button>
               </div>
             </div>
             <div class="item-meta">
               الرصيد الفعلي: <strong>${r.actualQty}</strong> | رصيد السيستم: <strong>${r.systemQty}</strong> | الفرق: <strong>${r.diff > 0 ? `+${r.diff}` : r.diff}</strong>
+              ${r.note ? `<br>سبب الفرق: <strong>${r.note}</strong>` : ''}
             </div>
           </div>
         `;
@@ -1816,7 +2124,8 @@
         'الرصيد الفعلي': r.actualQty,
         'رصيد السيستم': r.systemQty,
         'الفرق (الفعلي - السيستم)': r.diff,
-        'الحالة': r.status === 'surplus' ? 'زيادة (+)' : (r.status === 'deficit' ? 'عجز / نقص (-)' : 'مطابق (0)')
+        'الحالة': r.status === 'surplus' ? 'زيادة (+)' : (r.status === 'deficit' ? 'عجز / نقص (-)' : 'مطابق (0)'),
+        'ملاحظة سبب الفرق': r.note || ''
       }));
 
       const ws = XLSX.utils.json_to_sheet(rows);
@@ -1847,7 +2156,12 @@
       }
 
       listEl.innerHTML = sorted.map(b => {
-        const isExpired = getDaysUntilExpiry(b.expiryMonth) < 0;
+        const days = getDaysUntilExpiry(b.expiryMonth);
+        const isExpired = days < 0;
+        const urgentText = isExpired
+          ? `منتهي منذ ${Math.abs(days)} يوم`
+          : `متبقي ${days} يوم`;
+
         const disposeBtn = isExpired
           ? (b.expiredDisposed
               ? `<button class="btn btn-secondary" style="padding:6px 10px; font-size:0.8rem;" onclick="unmarkExpiredDisposed('${b.id}')">تراجع عن التصرف</button>`
@@ -1865,7 +2179,7 @@
               </div>
             </div>
             <div class="item-meta">
-              الصلاحية: <strong>${b.expiryMonth}</strong> | الكمية: ${b.quantity} ${b.unit}
+              الصلاحية: <strong>${b.expiryMonth}</strong> | <strong>${urgentText}</strong> | الكمية: ${b.quantity} ${b.unit}
               ${b.batchNumber ? ` | التشغيلة: ${b.batchNumber}` : ''}
               ${b.usageNote ? `<br>Usage: ${b.usageNote}` : ''}
               ${b.expiredDisposed && b.disposeReason ? `<br>التصرف: <strong>${b.disposeReason}</strong>` : ''}
@@ -1900,7 +2214,7 @@
 
     // النسخ الاحتياطي وتصدير Excel / CSV / JSON
     function exportJSON() {
-      const data = { batches, systemStock, exportedAt: new Date().toISOString() };
+      const data = { batches, systemStock, varianceNotes, exportedAt: new Date().toISOString() };
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -1959,8 +2273,10 @@
         try {
           const parsed = JSON.parse(evt.target.result);
           if (Array.isArray(parsed.batches)) {
+            saveInternalSnapshot('قبل استعادة نسخة JSON');
             batches = parsed.batches;
             systemStock = Array.isArray(parsed.systemStock) ? parsed.systemStock : [];
+            varianceNotes = parsed.varianceNotes && typeof parsed.varianceNotes === 'object' ? parsed.varianceNotes : {};
             persistData();
             alert('تمت استعادة النسخة الاحتياطية بنجاح!');
           } else {
