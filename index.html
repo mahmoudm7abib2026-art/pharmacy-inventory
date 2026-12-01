@@ -171,6 +171,16 @@
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
     }
 
+    .kpi-card.clickable {
+      cursor: pointer;
+      transition: transform 0.15s, border-color 0.15s;
+    }
+
+    .kpi-card.clickable:hover {
+      transform: translateY(-2px);
+      border-color: var(--primary);
+    }
+
     .kpi-title {
       font-size: 0.85rem;
       color: var(--muted);
@@ -181,6 +191,12 @@
       font-size: 1.55rem;
       font-weight: 700;
       color: var(--text);
+    }
+
+    .kpi-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 4px;
     }
 
     .kpi-value.danger { color: var(--danger); }
@@ -202,6 +218,21 @@
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 10px;
+    }
+
+    .inline-check {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+      color: var(--text);
+      margin-bottom: 12px;
+      cursor: pointer;
+    }
+
+    .inline-check input[type="checkbox"] {
+      width: auto;
+      cursor: pointer;
     }
 
     label {
@@ -382,56 +413,66 @@
 
     <!-- شريط التبويبات -->
     <nav class="tabs">
-      <button class="tab-btn active" onclick="switchTab('dashboard', this)">لوحة التحكم</button>
-      <button class="tab-btn" onclick="switchTab('items', this)">الرصيد الفعلي</button>
-      <button class="tab-btn" onclick="switchTab('stocktake', this)">رصيد السيستم</button>
-      <button class="tab-btn" onclick="switchTab('variance', this)">العجز / الزيادة</button>
-      <button class="tab-btn" onclick="switchTab('expiry', this)">الصلاحية</button>
-      <button class="tab-btn" onclick="switchTab('backup', this)">النسخ الاحتياطي</button>
+      <button id="tab-dashboard" class="tab-btn active" onclick="switchTab('dashboard', this)">لوحة التحكم</button>
+      <button id="tab-items" class="tab-btn" onclick="switchTab('items', this)">الرصيد الفعلي</button>
+      <button id="tab-stocktake" class="tab-btn" onclick="switchTab('stocktake', this)">رصيد السيستم</button>
+      <button id="tab-variance" class="tab-btn" onclick="switchTab('variance', this)">العجز / الزيادة</button>
+      <button id="tab-expiry" class="tab-btn" onclick="switchTab('expiry', this)">الصلاحية</button>
+      <button id="tab-backup" class="tab-btn" onclick="switchTab('backup', this)">النسخ الاحتياطي</button>
     </nav>
 
     <!-- 1. لوحة التحكم -->
     <section id="dashboard" class="section active">
       <div class="kpi-grid">
-        <div class="kpi-card">
+        <div class="kpi-card clickable" onclick="goToExpiryFilter('all')">
           <div class="kpi-title">الرصيد الفعلي</div>
           <div class="kpi-value" id="kpi-items">0</div>
+          <div class="kpi-sub">اضغط لعرض كل الدفعات</div>
         </div>
-        <div class="kpi-card">
+        <div class="kpi-card clickable" onclick="goToExpiryFilter('expired')">
           <div class="kpi-title">دفعات منتهية (غير مصروفة)</div>
           <div class="kpi-value danger" id="kpi-expired">0</div>
+          <div class="kpi-sub">اضغط لعرض المنتهية</div>
         </div>
-        <div class="kpi-card">
+        <div class="kpi-card clickable" onclick="goToExpiryFilter('1m')">
           <div class="kpi-title">تنتهي خلال شهر</div>
           <div class="kpi-value danger" id="kpi-1m">0</div>
+          <div class="kpi-sub">0 - 30 يومًا</div>
         </div>
-        <div class="kpi-card">
+        <div class="kpi-card clickable" onclick="goToExpiryFilter('2m')">
           <div class="kpi-title">تنتهي خلال شهرين</div>
           <div class="kpi-value warning" id="kpi-2m">0</div>
+          <div class="kpi-sub">31 - 60 يومًا</div>
         </div>
-        <div class="kpi-card">
+        <div class="kpi-card clickable" onclick="goToExpiryFilter('3m')">
           <div class="kpi-title">تنتهي خلال ٣ شهور</div>
           <div class="kpi-value warning" id="kpi-3m">0</div>
+          <div class="kpi-sub">61 - 90 يومًا</div>
         </div>
-        <div class="kpi-card">
+        <div class="kpi-card clickable" onclick="goToExpiryFilter('6m')">
           <div class="kpi-title">تنتهي خلال ٦ شهور</div>
           <div class="kpi-value" id="kpi-6m">0</div>
+          <div class="kpi-sub">91 - 180 يومًا</div>
         </div>
-        <div class="kpi-card">
+        <div class="kpi-card clickable" onclick="goToExpiryFilter('9m')">
           <div class="kpi-title">تنتهي خلال ٩ شهور</div>
           <div class="kpi-value" id="kpi-9m">0</div>
+          <div class="kpi-sub">181 - 270 يومًا</div>
         </div>
-        <div class="kpi-card">
+        <div class="kpi-card clickable" onclick="goToExpiryFilter('12m')">
           <div class="kpi-title">تنتهي خلال سنة</div>
           <div class="kpi-value success" id="kpi-12m">0</div>
+          <div class="kpi-sub">271 - 365 يومًا</div>
         </div>
-        <div class="kpi-card">
+        <div class="kpi-card clickable" onclick="goToExpiryFilter('24m')">
           <div class="kpi-title">تنتهي خلال سنتين</div>
           <div class="kpi-value success" id="kpi-24m">0</div>
+          <div class="kpi-sub">366 - 730 يومًا</div>
         </div>
-        <div class="kpi-card">
+        <div class="kpi-card clickable" onclick="goToExpiryFilter('over24m')">
           <div class="kpi-title">تنتهي أكثر من سنتين</div>
           <div class="kpi-value success" id="kpi-over24m">0</div>
+          <div class="kpi-sub">أكثر من 730 يومًا</div>
         </div>
       </div>
 
@@ -456,10 +497,10 @@
         <form id="item-form" onsubmit="saveItem(event)">
           <input type="hidden" id="editId" value="" />
 
-          <!-- 1. الباركود (إجباري) -->
+          <!-- 1. الباركود (إجباري + تعبئة تلقائية إذا كان معروفًا) -->
           <div class="form-group">
             <label>الباركود *</label>
-            <input type="text" id="barcode" placeholder="امسح أو اكتب الباركود" required />
+            <input type="text" id="barcode" oninput="autoFillByBarcode()" onchange="autoFillByBarcode()" placeholder="امسح أو اكتب الباركود" required />
             <div id="reader"></div>
           </div>
 
@@ -533,6 +574,11 @@
             <datalist id="usageList"></datalist>
           </div>
 
+          <label class="inline-check">
+            <input type="checkbox" id="keepShelfDefaults" checked />
+            تثبيت وحدة القياس والتصنيف والاستخدام للدفعة التالية أثناء جرد نفس الرف
+          </label>
+
           <button type="submit" id="submit-btn" class="btn btn-primary">حفظ الصنف والدفعة</button>
           <div class="btn-row">
             <button type="button" class="btn btn-secondary" onclick="toggleScanner()">📷 قراءة باركود بالكاميرا</button>
@@ -582,6 +628,13 @@
           ارفع ملف <strong>Excel (.xlsx / .xls)</strong> أو <strong>CSV</strong> من سيستم الصيدلية؛ سيقرأ التطبيق تلقائيًا عمود <strong>الباركود</strong> وعمود <strong>الكمية</strong>.
         </p>
         <div class="form-group">
+          <label>طريقة تحميل الملف</label>
+          <select id="systemImportMode">
+            <option value="merge">تحديث وإضافة الأصناف الواردة في الملف</option>
+            <option value="replace">استبدال رصيد السيستم الحالي بالكامل بالملف</option>
+          </select>
+        </div>
+        <div class="form-group">
           <label>اختيار ملف السيستم</label>
           <input type="file" id="systemFileInput" accept=".xlsx,.xls,.csv" onchange="importSystemFile(event)" />
         </div>
@@ -606,14 +659,17 @@
         <div class="kpi-card">
           <div class="kpi-title">زيادة (+)</div>
           <div class="kpi-value warning" id="var-surplus-count">0</div>
+          <div class="kpi-sub" id="var-surplus-units">إجمالي الوحدات: 0</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-title">عجز / نقص (-)</div>
           <div class="kpi-value danger" id="var-deficit-count">0</div>
+          <div class="kpi-sub" id="var-deficit-units">إجمالي الوحدات: 0</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-title">مطابق (0)</div>
           <div class="kpi-value success" id="var-match-count">0</div>
+          <div class="kpi-sub">أصناف متطابقة</div>
         </div>
       </div>
 
@@ -659,7 +715,8 @@
         <div class="form-group">
           <select id="expiryFilter" onchange="renderExpiryList()">
             <option value="all">جميع الدفعات (مرتبة بالأقرب انتهاءً)</option>
-            <option value="expired">منتهية الصلاحية فقط</option>
+            <option value="expired">منتهية — غير مصروفة فقط</option>
+            <option value="disposed_expired">منتهية — تم التصرف فيها (لا عجز)</option>
             <option value="1m">تنتهي خلال شهر (0 - 30 يومًا)</option>
             <option value="2m">تنتهي خلال شهرين (31 - 60 يومًا فقط)</option>
             <option value="3m">تنتهي خلال ٣ شهور (61 - 90 يومًا فقط)</option>
@@ -670,6 +727,9 @@
             <option value="over24m">تنتهي أكثر من سنتين (أكثر من 730 يومًا)</option>
           </select>
         </div>
+        <div style="margin-bottom: 12px;">
+          <button type="button" class="btn btn-excel" onclick="exportDisposedExpiredExcel()">📊 تصدير سجل الإكسبير المُصرَف Excel</button>
+        </div>
         <div id="expiry-list"></div>
       </div>
     </section>
@@ -678,6 +738,9 @@
     <section id="backup" class="section">
       <div class="card">
         <h2>النسخ الاحتياطي ونقل البيانات</h2>
+        <div class="notice-box" id="last-backup-info" style="margin-bottom: 12px;">
+          لم يتم تسجيل نسخة احتياطية بعد على هذا الجهاز.
+        </div>
         <p style="font-size: 0.88rem; color: var(--muted); margin-bottom: 14px;">
           احتفظ بنسخة JSON لاستعادة كل الأصناف والدفعات ورصيد السيستم لاحقًا، أو صدّر ملف Excel (.xlsx) أو CSV.
         </p>
@@ -938,6 +1001,7 @@
     // إدارة البيانات المحلية
     let batches = JSON.parse(localStorage.getItem('pharma_batches') || '[]');
     let systemStock = JSON.parse(localStorage.getItem('pharma_system_stock') || '[]');
+    let lastBackupAt = localStorage.getItem('pharma_last_backup') || '';
     let html5QrCode = null;
     let isScanning = false;
     let dashboardChart = null;
@@ -948,16 +1012,82 @@
       refreshAll();
     }
 
+    function recordBackupTimestamp() {
+      lastBackupAt = new Date().toLocaleString('ar-EG');
+      localStorage.setItem('pharma_last_backup', lastBackupAt);
+      renderBackupInfo();
+    }
+
+    function renderBackupInfo() {
+      const el = document.getElementById('last-backup-info');
+      if (!el) return;
+      if (lastBackupAt) {
+        el.textContent = `آخر نسخة احتياطية / تصدير تم في: ${lastBackupAt}`;
+      } else {
+        el.textContent = 'لم يتم تسجيل نسخة احتياطية بعد على هذا الجهاز.';
+      }
+    }
+
     // التنقل بين التبويبات
     function switchTab(tabId, btn) {
       document.querySelectorAll('.section').forEach(sec => sec.classList.remove('active'));
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
       document.getElementById(tabId).classList.add('active');
-      btn.classList.add('active');
+      if (btn) btn.classList.add('active');
       if (isScanning) stopScanner();
       if (tabId === 'dashboard' && dashboardChart) {
         dashboardChart.resize();
       }
+    }
+
+    function goToExpiryFilter(filterVal) {
+      const select = document.getElementById('expiryFilter');
+      if (select) select.value = filterVal;
+      switchTab('expiry', document.getElementById('tab-expiry'));
+      renderExpiryList();
+    }
+
+    // تعبئة تلقائية للبيانات المعروفة عند كتابة أو مسح الباركود
+    function autoFillByBarcode() {
+      const code = (document.getElementById('barcode')?.value || '').trim();
+      if (!code) return;
+
+      const existingBatch = batches.find(b => b.barcode === code);
+      const existingSys = systemStock.find(s => s.barcode === code);
+
+      const tradeEl = document.getElementById('tradeName');
+      const mainEl = document.getElementById('mainCategory');
+      const subEl = document.getElementById('subCategory');
+      const usageEl = document.getElementById('usageNote');
+
+      if (tradeEl && !tradeEl.value.trim()) {
+        tradeEl.value = existingBatch?.tradeName || existingSys?.name || '';
+      }
+      if (existingBatch) {
+        if (mainEl && !mainEl.value.trim() && existingBatch.mainCategory) {
+          mainEl.value = existingBatch.mainCategory;
+          syncCategorySuggestions();
+        }
+        if (subEl && !subEl.value.trim() && existingBatch.subCategory) {
+          subEl.value = existingBatch.subCategory;
+        }
+        if (usageEl && !usageEl.value.trim() && existingBatch.usageNote) {
+          usageEl.value = existingBatch.usageNote;
+        }
+      }
+    }
+
+    // فتح الرصيد الفعلي مسبقًا لصنف من شاشة العجز / الزيادة
+    function quickCountFromVariance(barcode, name, currentActualQty) {
+      switchTab('items', document.getElementById('tab-items'));
+      document.getElementById('editId').value = '';
+      document.getElementById('barcode').value = barcode || '';
+      document.getElementById('tradeName').value = name || '';
+      document.getElementById('quantity').value = currentActualQty ?? 0;
+      autoFillByBarcode();
+      document.getElementById('form-heading').textContent = 'الرصيد الفعلي — جرد / تعديل الصنف المحدد';
+      document.getElementById('submit-btn').textContent = 'حفظ الصنف والدفعة';
+      document.getElementById('item-form').scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
     // تحويل شهر وسنة (YYYY-MM) إلى تاريخ نهاية الشهر لحساب الأيام المتبقية بدقة
@@ -1012,6 +1142,13 @@
 
     function getDisplayLabel(item) {
       return item.tradeName ? `${item.tradeName} (${item.barcode})` : `باركود: ${item.barcode}`;
+    }
+
+    function getBarcodeSummary(barcode) {
+      const sameCodeBatches = batches.filter(b => b.barcode === barcode);
+      if (sameCodeBatches.length <= 1) return '';
+      const totalQty = sameCodeBatches.reduce((sum, b) => sum + (parseInt(b.quantity, 10) || 0), 0);
+      return `إجمالي الباركود (${sameCodeBatches.length} دفعات): <strong>${totalQty}</strong>`;
     }
 
     // تسجيل أن الصنف الإكسبير تم التصرف فيه (بيع / إرجاع للمخزن) فلا يُحسب عجزًا ولا يُخصم ثمنه
@@ -1117,9 +1254,22 @@
     }
 
     function resetForm() {
+      const keepDefaults = document.getElementById('keepShelfDefaults')?.checked;
+      const savedUnit = keepDefaults ? document.getElementById('unit').value : 'علبة';
+      const savedMain = keepDefaults ? document.getElementById('mainCategory').value : '';
+      const savedSub = keepDefaults ? document.getElementById('subCategory').value : '';
+      const savedUsage = keepDefaults ? document.getElementById('usageNote').value : '';
+
       document.getElementById('item-form').reset();
       document.getElementById('editId').value = '';
+      document.getElementById('keepShelfDefaults').checked = Boolean(keepDefaults);
+
+      document.getElementById('unit').value = savedUnit;
+      document.getElementById('mainCategory').value = savedMain;
       syncCategorySuggestions();
+      document.getElementById('subCategory').value = savedSub;
+      document.getElementById('usageNote').value = savedUsage;
+
       document.getElementById('form-heading').textContent = 'الرصيد الفعلي — إضافة صنف أو دفعة جديدة';
       document.getElementById('submit-btn').textContent = 'حفظ الصنف والدفعة';
       document.getElementById('cancel-reset-btn').textContent = 'تفريغ الحقول';
@@ -1144,6 +1294,7 @@
         { fps: 10, qrbox: { width: 250, height: 120 } },
         (decodedText) => {
           document.getElementById('barcode').value = decodedText;
+          autoFillByBarcode();
           stopScanner();
         }
       ).then(() => {
@@ -1337,6 +1488,7 @@
       listEl.innerHTML = filtered.map(b => {
         const isExpired = getDaysUntilExpiry(b.expiryMonth) < 0;
         const catText = [b.mainCategory, b.subCategory].filter(Boolean).join(' ← ');
+        const multiSummary = getBarcodeSummary(b.barcode);
         const disposeBtn = isExpired
           ? (b.expiredDisposed
               ? `<button class="btn btn-secondary" style="padding:6px 10px; font-size:0.8rem;" onclick="unmarkExpiredDisposed('${b.id}')">تراجع عن التصرف</button>`
@@ -1357,7 +1509,8 @@
               </div>
             </div>
             <div class="item-meta">
-              الكمية: <strong>${b.quantity} ${b.unit}</strong> | الصلاحية: <strong>${b.expiryMonth}</strong> ${getExpiryBadge(b)}<br>
+              الكمية: <strong>${b.quantity} ${b.unit}</strong> | الصلاحية: <strong>${b.expiryMonth}</strong> ${getExpiryBadge(b)}
+              ${multiSummary ? `<br>${multiSummary}` : ''}<br>
               ${b.batchNumber ? `رقم التشغيلة: ${b.batchNumber} | ` : ''}${catText ? `Category / Form: ${catText}` : ''}
               ${b.usageNote ? `<br>Usage: <strong>${b.usageNote}</strong>` : ''}
               ${b.expiredDisposed && b.disposeReason ? `<br>ملاحظة التصرف: <strong>${b.disposeReason}</strong>` : ''}
@@ -1407,6 +1560,7 @@
     function importSystemFile(e) {
       const file = e.target.files[0];
       if (!file) return;
+      const mode = document.getElementById('systemImportMode')?.value || 'merge';
 
       const reader = new FileReader();
       reader.onload = function(evt) {
@@ -1441,6 +1595,10 @@
             qtyCol = foundQtyIdx !== -1 ? foundQtyIdx : 1;
             nameCol = foundNameIdx;
             startRow = 1;
+          }
+
+          if (mode === 'replace') {
+            systemStock = [];
           }
 
           let importedCount = 0;
@@ -1584,13 +1742,18 @@
     function renderVarianceSection() {
       const records = buildVarianceRecords();
 
-      const surplusCount = records.filter(r => r.status === 'surplus').length;
-      const deficitCount = records.filter(r => r.status === 'deficit').length;
-      const matchCount = records.filter(r => r.status === 'match').length;
+      const surplusRecords = records.filter(r => r.status === 'surplus');
+      const deficitRecords = records.filter(r => r.status === 'deficit');
+      const matchRecords = records.filter(r => r.status === 'match');
 
-      document.getElementById('var-surplus-count').textContent = surplusCount;
-      document.getElementById('var-deficit-count').textContent = deficitCount;
-      document.getElementById('var-match-count').textContent = matchCount;
+      const surplusUnits = surplusRecords.reduce((sum, r) => sum + r.diff, 0);
+      const deficitUnits = deficitRecords.reduce((sum, r) => sum + Math.abs(r.diff), 0);
+
+      document.getElementById('var-surplus-count').textContent = surplusRecords.length;
+      document.getElementById('var-deficit-count').textContent = deficitRecords.length;
+      document.getElementById('var-match-count').textContent = matchRecords.length;
+      document.getElementById('var-surplus-units').textContent = `إجمالي الزيادة: +${surplusUnits}`;
+      document.getElementById('var-deficit-units').textContent = `إجمالي العجز: -${deficitUnits}`;
 
       const filter = document.getElementById('varianceFilter')?.value || 'all';
       const q = (document.getElementById('varianceSearch')?.value || '').toLowerCase();
@@ -1621,6 +1784,8 @@
           r.status === 'surplus' ? 'badge-warning' :
           (r.status === 'deficit' ? 'badge-danger' : 'badge-success');
 
+        const safeName = (r.name || '').replace(/'/g, "\\'");
+
         return `
           <div class="item-row">
             <div class="item-header">
@@ -1628,7 +1793,10 @@
                 <div class="item-title">${r.name || 'بدون اسم'}</div>
                 <div style="font-size:0.82rem; color:var(--text); font-weight:600;">باركود: ${r.barcode}</div>
               </div>
-              <span class="badge ${badgeClass}">${formatSignedDiff(r.diff)}</span>
+              <div class="action-btns">
+                <span class="badge ${badgeClass}">${formatSignedDiff(r.diff)}</span>
+                <button class="btn btn-edit" onclick="quickCountFromVariance('${r.barcode}', '${safeName}', ${r.actualQty})">جرد / تعديل</button>
+              </div>
             </div>
             <div class="item-meta">
               الرصيد الفعلي: <strong>${r.actualQty}</strong> | رصيد السيستم: <strong>${r.systemQty}</strong> | الفرق: <strong>${r.diff > 0 ? `+${r.diff}` : r.diff}</strong>
@@ -1656,6 +1824,7 @@
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, 'العجز_والزيادة');
       XLSX.writeFile(wb, `pharmacy-variance-${new Date().toISOString().slice(0, 10)}.xlsx`);
+      recordBackupTimestamp();
     }
 
     // تحديث قسم الصلاحية
@@ -1663,7 +1832,11 @@
       const filter = document.getElementById('expiryFilter').value;
       let sorted = [...batches].sort((a, b) => getMonthEndDate(a.expiryMonth) - getMonthEndDate(b.expiryMonth));
 
-      if (filter !== 'all') {
+      if (filter === 'disposed_expired') {
+        sorted = sorted.filter(b => getDaysUntilExpiry(b.expiryMonth) < 0 && b.expiredDisposed);
+      } else if (filter === 'expired') {
+        sorted = sorted.filter(b => getDaysUntilExpiry(b.expiryMonth) < 0 && !b.expiredDisposed);
+      } else if (filter !== 'all') {
         sorted = sorted.filter(b => getExpiryBucket(getDaysUntilExpiry(b.expiryMonth)) === filter);
       }
 
@@ -1702,6 +1875,29 @@
       }).join('');
     }
 
+    function exportDisposedExpiredExcel() {
+      const disposedItems = batches.filter(b => getDaysUntilExpiry(b.expiryMonth) < 0 && b.expiredDisposed);
+      if (disposedItems.length === 0) return alert('لا توجد أصناف منتهية تم التصرف فيها لتصديرها');
+
+      const rows = disposedItems.map(b => ({
+        'الباركود': b.barcode,
+        'الاسم التجاري': b.tradeName || '',
+        'تاريخ الصلاحية': b.expiryMonth,
+        'الكمية': b.quantity,
+        'وحدة القياس': b.unit,
+        'رقم التشغيلة': b.batchNumber || '',
+        'سبب / ملاحظة التصرف': b.disposeReason || 'تم التصرف فيه',
+        'الأثر على العجز': 'مستبعد (لا يُسجَّل عجز)'
+      }));
+
+      const ws = XLSX.utils.json_to_sheet(rows);
+      ws['!dir'] = 'rtl';
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'الإكسبير_المصرف');
+      XLSX.writeFile(wb, `pharmacy-disposed-expired-${new Date().toISOString().slice(0, 10)}.xlsx`);
+      recordBackupTimestamp();
+    }
+
     // النسخ الاحتياطي وتصدير Excel / CSV / JSON
     function exportJSON() {
       const data = { batches, systemStock, exportedAt: new Date().toISOString() };
@@ -1711,6 +1907,7 @@
       a.href = url;
       a.download = `pharmacy-backup-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
+      recordBackupTimestamp();
     }
 
     function exportExcel() {
@@ -1734,6 +1931,7 @@
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, 'المخزون');
       XLSX.writeFile(wb, `pharmacy-inventory-${new Date().toISOString().slice(0, 10)}.xlsx`);
+      recordBackupTimestamp();
     }
 
     function exportCSV() {
@@ -1750,6 +1948,7 @@
       a.href = url;
       a.download = `pharmacy-items-${new Date().toISOString().slice(0, 10)}.csv`;
       a.click();
+      recordBackupTimestamp();
     }
 
     function importJSON(e) {
@@ -1780,6 +1979,7 @@
       renderSystemSection();
       renderVarianceSection();
       renderExpiryList();
+      renderBackupInfo();
     }
 
     // تشغيل مبدئي
