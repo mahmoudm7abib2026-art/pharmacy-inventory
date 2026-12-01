@@ -25,6 +25,9 @@
       --success-bg: #dcfce7;
       --info-bg: #eff6ff;
       --info-text: #1e40af;
+      --warn-banner-bg: #fffbeb;
+      --warn-banner-text: #92400e;
+      --warn-banner-border: #fcd34d;
       --edit-bg: #e0f2fe;
       --edit-text: #0369a1;
     }
@@ -77,6 +80,39 @@
       padding: 12px 14px;
       font-size: 0.85rem;
       margin-bottom: 14px;
+    }
+
+    .notice-box.alert-reminder {
+      background-color: var(--warn-banner-bg);
+      color: var(--warn-banner-text);
+      border-color: var(--warn-banner-border);
+    }
+
+    .barcode-live-hint {
+      font-size: 0.8rem;
+      color: var(--primary);
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      border-radius: 8px;
+      padding: 6px 10px;
+      margin-top: 6px;
+      display: none;
+    }
+
+    .summary-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .summary-pill {
+      background: #f9fafb;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.76rem;
+      color: var(--text);
     }
 
     /* شريط التنقل */
@@ -348,6 +384,11 @@
       background: #fafafa;
     }
 
+    .item-row.critical-soon {
+      border-color: #fca5a5;
+      background: #fff5f5;
+    }
+
     .item-header {
       display: flex;
       justify-content: space-between;
@@ -365,6 +406,43 @@
       font-size: 0.82rem;
       color: var(--muted);
       line-height: 1.65;
+    }
+
+    .chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .chip-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #f3f4f6;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 0.8rem;
+      direction: ltr;
+    }
+
+    .chip-action-btn {
+      background: none;
+      border: none;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 0 2px;
+      font-size: 0.82rem;
+    }
+
+    .chip-rename {
+      color: var(--edit-text);
+    }
+
+    .chip-remove {
+      color: var(--danger);
+      font-size: 0.88rem;
     }
 
     .badge {
@@ -414,6 +492,7 @@
       <button id="tab-stocktake" class="tab-btn" onclick="switchTab('stocktake', this)">رصيد السيستم</button>
       <button id="tab-variance" class="tab-btn" onclick="switchTab('variance', this)">العجز / الزيادة</button>
       <button id="tab-expiry" class="tab-btn" onclick="switchTab('expiry', this)">الصلاحية</button>
+      <button id="tab-settings" class="tab-btn" onclick="switchTab('settings', this)">الإعدادات</button>
       <button id="tab-backup" class="tab-btn" onclick="switchTab('backup', this)">النسخ الاحتياطي</button>
     </nav>
 
@@ -423,52 +502,52 @@
         <div class="kpi-card clickable" onclick="goToExpiryFilter('all')">
           <div class="kpi-title">الرصيد الفعلي</div>
           <div class="kpi-value" id="kpi-items">0</div>
-          <div class="kpi-sub">اضغط لعرض كل الدفعات</div>
+          <div class="kpi-sub" id="kpi-items-units">إجمالي الوحدات: 0</div>
         </div>
         <div class="kpi-card clickable" onclick="goToExpiryFilter('expired')">
           <div class="kpi-title">دفعات منتهية (غير مصروفة)</div>
           <div class="kpi-value danger" id="kpi-expired">0</div>
-          <div class="kpi-sub">اضغط لعرض المنتهية</div>
+          <div class="kpi-sub" id="kpi-expired-units">إجمالي الوحدات: 0</div>
         </div>
         <div class="kpi-card clickable" onclick="goToExpiryFilter('1m')">
           <div class="kpi-title">تنتهي خلال شهر</div>
           <div class="kpi-value danger" id="kpi-1m">0</div>
-          <div class="kpi-sub">0 - 30 يومًا</div>
+          <div class="kpi-sub" id="kpi-1m-units">0 - 30 يومًا · وحدات: 0</div>
         </div>
         <div class="kpi-card clickable" onclick="goToExpiryFilter('2m')">
           <div class="kpi-title">تنتهي خلال شهرين</div>
           <div class="kpi-value warning" id="kpi-2m">0</div>
-          <div class="kpi-sub">31 - 60 يومًا</div>
+          <div class="kpi-sub" id="kpi-2m-units">31 - 60 يومًا · وحدات: 0</div>
         </div>
         <div class="kpi-card clickable" onclick="goToExpiryFilter('3m')">
           <div class="kpi-title">تنتهي خلال ٣ شهور</div>
           <div class="kpi-value warning" id="kpi-3m">0</div>
-          <div class="kpi-sub">61 - 90 يومًا</div>
+          <div class="kpi-sub" id="kpi-3m-units">61 - 90 يومًا · وحدات: 0</div>
         </div>
         <div class="kpi-card clickable" onclick="goToExpiryFilter('6m')">
           <div class="kpi-title">تنتهي خلال ٦ شهور</div>
           <div class="kpi-value" id="kpi-6m">0</div>
-          <div class="kpi-sub">91 - 180 يومًا</div>
+          <div class="kpi-sub" id="kpi-6m-units">91 - 180 يومًا · وحدات: 0</div>
         </div>
         <div class="kpi-card clickable" onclick="goToExpiryFilter('9m')">
           <div class="kpi-title">تنتهي خلال ٩ شهور</div>
           <div class="kpi-value" id="kpi-9m">0</div>
-          <div class="kpi-sub">181 - 270 يومًا</div>
+          <div class="kpi-sub" id="kpi-9m-units">181 - 270 يومًا · وحدات: 0</div>
         </div>
         <div class="kpi-card clickable" onclick="goToExpiryFilter('12m')">
           <div class="kpi-title">تنتهي خلال سنة</div>
           <div class="kpi-value success" id="kpi-12m">0</div>
-          <div class="kpi-sub">271 - 365 يومًا</div>
+          <div class="kpi-sub" id="kpi-12m-units">271 - 365 يومًا · وحدات: 0</div>
         </div>
         <div class="kpi-card clickable" onclick="goToExpiryFilter('24m')">
           <div class="kpi-title">تنتهي خلال سنتين</div>
           <div class="kpi-value success" id="kpi-24m">0</div>
-          <div class="kpi-sub">366 - 730 يومًا</div>
+          <div class="kpi-sub" id="kpi-24m-units">366 - 730 يومًا · وحدات: 0</div>
         </div>
         <div class="kpi-card clickable" onclick="goToExpiryFilter('over24m')">
           <div class="kpi-title">تنتهي أكثر من سنتين</div>
           <div class="kpi-value success" id="kpi-over24m">0</div>
-          <div class="kpi-sub">أكثر من 730 يومًا</div>
+          <div class="kpi-sub" id="kpi-over24m-units">> 730 يومًا · وحدات: 0</div>
         </div>
       </div>
 
@@ -488,24 +567,7 @@
 
     <!-- 2. الرصيد الفعلي -->
     <section id="items" class="section">
-      <div class="card">
-        <h2>تحميل ملف الرصيد الفعلي تلقائيًا</h2>
-        <p style="font-size: 0.85rem; color: var(--muted); margin-bottom: 12px;">
-          ارفع ملف <strong>Excel (.xlsx / .xls)</strong> أو <strong>CSV</strong>؛ سيقرأ التطبيق تلقائيًا الأعمدة الإجبارية (<strong>الباركود</strong>، <strong>تاريخ الصلاحية</strong>، <strong>الكمية</strong>) وأي أعمدة اختيارية متاحة.
-        </p>
-        <div class="form-group">
-          <label>طريقة تحميل الملف</label>
-          <select id="physicalImportMode">
-            <option value="append">إضافة الدفعات من الملف إلى الرصيد الفعلي الحالي</option>
-            <option value="replace">استبدال الرصيد الفعلي الحالي بالكامل بالملف</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label>اختيار ملف الرصيد الفعلي</label>
-          <input type="file" id="physicalFileInput" accept=".xlsx,.xls,.csv" onchange="importPhysicalFile(event)" />
-        </div>
-      </div>
-
+      <!-- أولًا: إضافة الصنف -->
       <div class="card">
         <h2 id="form-heading">الرصيد الفعلي — إضافة صنف أو دفعة جديدة</h2>
         <form id="item-form" onsubmit="saveItem(event)">
@@ -514,7 +576,8 @@
           <!-- 1. الباركود (إجباري + تعبئة تلقائية إذا كان معروفًا) -->
           <div class="form-group">
             <label>الباركود *</label>
-            <input type="text" id="barcode" oninput="autoFillByBarcode()" onchange="autoFillByBarcode()" placeholder="اكتب الباركود" required />
+            <input type="text" id="barcode" oninput="onBarcodeChange()" onchange="onBarcodeChange()" placeholder="اكتب الباركود" required />
+            <div class="barcode-live-hint" id="barcodeLiveHint"></div>
           </div>
 
           <!-- 2. الاسم التجاري (اختياري) -->
@@ -548,10 +611,16 @@
             </div>
           </div>
 
-          <!-- 6. رقم التشغيلة (اختياري) -->
-          <div class="form-group">
-            <label>رقم التشغيلة (اختياري)</label>
-            <input type="text" id="batchNumber" placeholder="رقم التشغيلة (Batch)" />
+          <!-- 6. رقم التشغيلة وملاحظة سريعة (اختياري) -->
+          <div class="form-row-2">
+            <div class="form-group">
+              <label>رقم التشغيلة (اختياري)</label>
+              <input type="text" id="batchNumber" placeholder="رقم التشغيلة (Batch)" />
+            </div>
+            <div class="form-group">
+              <label>ملاحظة مكان / حالة (اختياري)</label>
+              <input type="text" id="shelfNote" placeholder="مثال: ثلاجة / رف أمامي / تحت الفحص" />
+            </div>
           </div>
 
           <!-- 7. التصنيف (رئيسي وفرعي/شكل دوائي) + الاستخدام (الكل اختياري وبالإنجليزية) -->
@@ -560,19 +629,7 @@
             <div class="form-group">
               <label>Main Category (Optional)</label>
               <input type="text" id="mainCategory" list="mainCatList" oninput="syncCategorySuggestions()" onchange="syncCategorySuggestions()" placeholder="Select or type category" dir="ltr" />
-              <datalist id="mainCatList">
-                <option value="Pharmaceuticals (Rx / OTC)">
-                <option value="Skincare & Cosmetics">
-                <option value="Haircare">
-                <option value="Supplements & Vitamins">
-                <option value="Medical Devices">
-                <option value="Mother & Baby Care">
-                <option value="Oral & Dental Care">
-                <option value="Personal Care & Deodorants">
-                <option value="Sexual Health & Family Planning">
-                <option value="First Aid & Wound Care">
-                <option value="Seasonal, Cold & Allergy">
-              </datalist>
+              <datalist id="mainCatList"></datalist>
             </div>
             <div class="form-group">
               <label>Sub Category / Dosage Form (Optional)</label>
@@ -599,10 +656,12 @@
         </form>
       </div>
 
+      <!-- ثانيًا: قائمة الرصيد -->
       <div class="card">
         <h2>قائمة الرصيد الفعلي</h2>
+        <div class="summary-strip" id="items-category-summary"></div>
         <div class="form-group">
-          <input type="text" id="searchInput" oninput="renderItemsList()" placeholder="ابحث بالباركود أو الاسم أو التشغيلة أو التصنيف أو الاستخدام..." />
+          <input type="text" id="searchInput" oninput="renderItemsList()" placeholder="ابحث بالباركود أو الاسم أو التشغيلة أو الملاحظة أو التصنيف..." />
         </div>
         <div class="form-row-2">
           <div class="form-group">
@@ -617,12 +676,35 @@
               <option value="all">كل الحالات</option>
               <option value="valid">صالح (أكثر من ٩٠ يومًا)</option>
               <option value="near">قريب الانتهاء (حتى ٩٠ يومًا)</option>
+              <option value="critical_15">حرج جدًا (أقل من ١٥ يومًا)</option>
               <option value="expired_unhandled">منتهي — غير مصرف</option>
               <option value="expired_disposed">منتهي — تم التصرف فيه</option>
             </select>
           </div>
         </div>
         <div id="items-list"></div>
+      </div>
+
+      <!-- ثالثًا: تحميل ملف -->
+      <div class="card">
+        <h2>تحميل ملف الرصيد الفعلي تلقائيًا</h2>
+        <p style="font-size: 0.85rem; color: var(--muted); margin-bottom: 12px;">
+          ارفع ملف <strong>Excel (.xlsx / .xls)</strong> أو <strong>CSV</strong>؛ سيقرأ التطبيق تلقائيًا الأعمدة الإجبارية (<strong>الباركود</strong>، <strong>تاريخ الصلاحية</strong>، <strong>الكمية</strong>) وأي أعمدة اختيارية متاحة.
+        </p>
+        <div class="form-group">
+          <label>طريقة تحميل الملف</label>
+          <select id="physicalImportMode">
+            <option value="append">إضافة الدفعات من الملف إلى الرصيد الفعلي الحالي</option>
+            <option value="replace">استبدال الرصيد الفعلي الحالي بالكامل بالملف</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>اختيار ملف الرصيد الفعلي</label>
+          <input type="file" id="physicalFileInput" accept=".xlsx,.xls,.csv" onchange="importPhysicalFile(event)" />
+        </div>
+        <div>
+          <button type="button" class="btn btn-excel" onclick="downloadPhysicalTemplateExcel()">📄 تحميل قالب Excel جاهز بالأعمدة</button>
+        </div>
       </div>
     </section>
 
@@ -724,9 +806,18 @@
             </select>
           </div>
           <div class="form-group">
-            <label>بحث بالباركود أو الاسم أو الملاحظة</label>
-            <input type="text" id="varianceSearch" oninput="renderVarianceSection()" placeholder="ابحث هنا..." />
+            <label>ترتيب الفروق</label>
+            <select id="varianceSort" onchange="renderVarianceSection()">
+              <option value="default">الترتيب الافتراضي</option>
+              <option value="biggest_deficit">الأكبر عجزًا أولًا</option>
+              <option value="biggest_surplus">الأكبر زيادة أولًا</option>
+            </select>
           </div>
+        </div>
+
+        <div class="form-group">
+          <label>بحث بالباركود أو الاسم أو الملاحظة</label>
+          <input type="text" id="varianceSearch" oninput="renderVarianceSection()" placeholder="ابحث هنا..." />
         </div>
 
         <div style="margin-bottom: 12px;">
@@ -744,29 +835,99 @@
         <p style="font-size: 0.83rem; color: var(--muted); margin-bottom: 10px;">
           للصنف المنتهي: اضغط <strong>«تم التصرف فيه»</strong> إذا تم بيعه أو إرجاعه للمخزن فلا يُحسب عجزًا ولا يُخصم ثمنه، أو اضغط <strong>«حذف»</strong> إذا لم يتم التصرف فيه وستقوم بإزالته.
         </p>
-        <div class="form-group">
-          <select id="expiryFilter" onchange="renderExpiryList()">
-            <option value="all">جميع الدفعات (مرتبة بالأقرب انتهاءً)</option>
-            <option value="expired">منتهية — غير مصروفة فقط</option>
-            <option value="disposed_expired">منتهية — تم التصرف فيها (لا عجز)</option>
-            <option value="1m">تنتهي خلال شهر (0 - 30 يومًا)</option>
-            <option value="2m">تنتهي خلال شهرين (31 - 60 يومًا فقط)</option>
-            <option value="3m">تنتهي خلال ٣ شهور (61 - 90 يومًا فقط)</option>
-            <option value="6m">تنتهي خلال ٦ شهور (91 - 180 يومًا فقط)</option>
-            <option value="9m">تنتهي خلال ٩ شهور (181 - 270 يومًا فقط)</option>
-            <option value="12m">تنتهي خلال سنة (271 - 365 يومًا فقط)</option>
-            <option value="24m">تنتهي خلال سنتين (366 - 730 يومًا فقط)</option>
-            <option value="over24m">تنتهي أكثر من سنتين (أكثر من 730 يومًا)</option>
-          </select>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label>فلترة الفترة</label>
+            <select id="expiryFilter" onchange="renderExpiryList()">
+              <option value="all">جميع الدفعات</option>
+              <option value="expired">منتهية — غير مصروفة فقط</option>
+              <option value="disposed_expired">منتهية — تم التصرف فيها (لا عجز)</option>
+              <option value="1m">تنتهي خلال شهر (0 - 30 يومًا)</option>
+              <option value="2m">تنتهي خلال شهرين (31 - 60 يومًا فقط)</option>
+              <option value="3m">تنتهي خلال ٣ شهور (61 - 90 يومًا فقط)</option>
+              <option value="6m">تنتهي خلال ٦ شهور (91 - 180 يومًا فقط)</option>
+              <option value="9m">تنتهي خلال ٩ شهور (181 - 270 يومًا فقط)</option>
+              <option value="12m">تنتهي خلال سنة (271 - 365 يومًا فقط)</option>
+              <option value="24m">تنتهي خلال سنتين (366 - 730 يومًا فقط)</option>
+              <option value="over24m">تنتهي أكثر من سنتين (أكثر من 730 يومًا)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>ترتيب العرض</label>
+            <select id="expirySortOrder" onchange="renderExpiryList()">
+              <option value="priority_unhandled">المنتهية غير المصروفة والأقرب أولًا</option>
+              <option value="chronological">التسلسل الزمني المباشر للتاريخ</option>
+            </select>
+          </div>
         </div>
-        <div style="margin-bottom: 12px;">
+        <div class="btn-row" style="margin-bottom: 12px;">
           <button type="button" class="btn btn-excel" onclick="exportDisposedExpiredExcel()">📊 تصدير سجل الإكسبير المُصرَف Excel</button>
+          <button type="button" class="btn btn-resolve" onclick="disposeAllVisibleExpired()">✅ تصريف كل المنتهية الظاهرة</button>
         </div>
         <div id="expiry-list"></div>
       </div>
     </section>
 
-    <!-- 6. النسخ الاحتياطي -->
+    <!-- 6. الإعدادات -->
+    <section id="settings" class="section">
+      <div class="card">
+        <h2>Category, Dosage Form & Usage (All Optional)</h2>
+        <p style="font-size: 0.85rem; color: var(--muted); margin-bottom: 12px;">
+          إضافة وتخصيص وتعديل خيارات القوائم المنسدلة التي تظهر عند إضافة أو تعديل صنف في «الرصيد الفعلي».
+        </p>
+
+        <div class="form-group">
+          <label>تصفية سريعة داخل الخيارات</label>
+          <input type="text" id="settingsChipSearch" oninput="renderSettingsSection()" placeholder="ابحث داخل التصنيفات أو الأشكال أو الاستخدامات..." dir="ltr" />
+        </div>
+
+        <div class="form-group">
+          <label>إضافة Main Category جديدة</label>
+          <div class="form-row-2">
+            <input type="text" id="newMainCategoryInput" placeholder="e.g. Dermocosmetics" dir="ltr" />
+            <button type="button" class="btn btn-primary" onclick="addMainCategoryOption()">+ إضافة Main Category</button>
+          </div>
+          <div class="chip-list" id="settings-main-cat-chips"></div>
+        </div>
+
+        <div class="form-group">
+          <label>ربط خيارات Sub Category / Dosage Form و Usage بتصنيف رئيسي</label>
+          <select id="settingsTargetMainCat" onchange="renderCategoryOptionsEditor()">
+            <option value="__GLOBAL__">خيارات عامة (تظهر في كل التصنيفات)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>إضافة Sub Category / Dosage Form</label>
+          <div class="form-row-2">
+            <input type="text" id="newSubCategoryInput" placeholder="e.g. Cream, Gel, Serum..." dir="ltr" />
+            <button type="button" class="btn btn-secondary" onclick="addSubCategoryOption()">+ إضافة Dosage Form</button>
+          </div>
+          <div class="chip-list" id="settings-sub-cat-chips"></div>
+        </div>
+
+        <div class="form-group">
+          <label>إضافة Usage</label>
+          <div class="form-row-2">
+            <input type="text" id="newUsageInput" placeholder="e.g. Moisturizer, Sunscreen..." dir="ltr" />
+            <button type="button" class="btn btn-secondary" onclick="addUsageOption()">+ إضافة Usage</button>
+          </div>
+          <div class="chip-list" id="settings-usage-chips"></div>
+        </div>
+
+        <div class="btn-row" style="margin-top: 14px;">
+          <button type="button" class="btn btn-excel" onclick="exportCategorySettingsJSON()">⬇ تصدير القوائم JSON</button>
+          <button type="button" class="btn btn-secondary" onclick="document.getElementById('importSettingsFileInput').click()">⬆ استيراد قوائم JSON</button>
+        </div>
+        <input type="file" id="importSettingsFileInput" accept=".json" style="display:none;" onchange="importCategorySettingsJSON(event)" />
+
+        <div style="margin-top: 10px;">
+          <button type="button" class="btn btn-secondary" style="width:100%;" onclick="resetCategorySettingsToDefault()">↩ استعادة القوائم الافتراضية</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. النسخ الاحتياطي -->
     <section id="backup" class="section">
       <div class="card">
         <h2>النسخ الاحتياطي ونقل البيانات</h2>
@@ -783,6 +944,10 @@
           <button class="btn btn-primary" onclick="exportJSON()">⬇ نسخة JSON</button>
           <button class="btn btn-excel" onclick="exportExcel()">📊 تصدير Excel</button>
           <button class="btn btn-secondary" onclick="exportCSV()">تنزيل CSV</button>
+        </div>
+
+        <div style="margin-bottom: 10px;">
+          <button type="button" class="btn btn-excel" style="width:100%;" onclick="exportFullWorkbookExcel()">📑 تصدير ملف شامل (عدة Sheets في Excel)</button>
         </div>
 
         <div style="margin-bottom: 14px;">
@@ -805,8 +970,8 @@
   </div>
 
   <script>
-    // خريطة الأشكال الصيدلانية (Sub Category / Dosage Form) والاستخدام (Usage) لكل تصنيف رئيسي
-    const CATEGORY_DATA = {
+    // الإعدادات الافتراضية لخريطة الأشكال الصيدلانية (Sub Category / Dosage Form) والاستخدام (Usage)
+    const DEFAULT_CATEGORY_DATA = {
       'Pharmaceuticals (Rx / OTC)': {
         forms: [
           'Tablets',
@@ -1017,17 +1182,54 @@
       }
     };
 
-    const ALL_FORMS = Array.from(new Set(Object.values(CATEGORY_DATA).flatMap(c => c.forms)));
-    const ALL_USAGES = Array.from(new Set(Object.values(CATEGORY_DATA).flatMap(c => c.usages)));
+    const DEFAULT_GLOBAL_FORMS = Array.from(new Set(Object.values(DEFAULT_CATEGORY_DATA).flatMap(c => c.forms)));
+    const DEFAULT_GLOBAL_USAGES = Array.from(new Set(Object.values(DEFAULT_CATEGORY_DATA).flatMap(c => c.usages)));
+
+    function loadCategorySettings() {
+      const saved = JSON.parse(localStorage.getItem('pharma_category_settings') || 'null');
+      if (saved && saved.categories && typeof saved.categories === 'object') {
+        return {
+          categories: saved.categories,
+          globalForms: Array.isArray(saved.globalForms) ? saved.globalForms : [...DEFAULT_GLOBAL_FORMS],
+          globalUsages: Array.isArray(saved.globalUsages) ? saved.globalUsages : [...DEFAULT_GLOBAL_USAGES]
+        };
+      }
+      return {
+        categories: JSON.parse(JSON.stringify(DEFAULT_CATEGORY_DATA)),
+        globalForms: [...DEFAULT_GLOBAL_FORMS],
+        globalUsages: [...DEFAULT_GLOBAL_USAGES]
+      };
+    }
+
+    let categorySettings = loadCategorySettings();
+
+    function saveCategorySettings() {
+      localStorage.setItem('pharma_category_settings', JSON.stringify(categorySettings));
+      syncMainCategoryDatalist();
+      syncCategorySuggestions();
+      renderSettingsSection();
+    }
+
+    function syncMainCategoryDatalist() {
+      const mainDatalist = document.getElementById('mainCatList');
+      if (!mainDatalist) return;
+      const cats = Object.keys(categorySettings.categories || {});
+      mainDatalist.innerHTML = cats.map(c => `<option value="${c}">`).join('');
+    }
 
     function syncCategorySuggestions() {
       const mainVal = (document.getElementById('mainCategory')?.value || '').trim();
       const subDatalist = document.getElementById('subCatList');
       const usageDatalist = document.getElementById('usageList');
 
-      const entry = CATEGORY_DATA[mainVal];
-      const forms = entry ? entry.forms : ALL_FORMS;
-      const usages = entry ? entry.usages : ALL_USAGES;
+      const entry = categorySettings.categories[mainVal];
+      const forms = entry && Array.isArray(entry.forms) && entry.forms.length > 0
+        ? Array.from(new Set([...entry.forms, ...categorySettings.globalForms]))
+        : categorySettings.globalForms;
+
+      const usages = entry && Array.isArray(entry.usages) && entry.usages.length > 0
+        ? Array.from(new Set([...entry.usages, ...categorySettings.globalUsages]))
+        : categorySettings.globalUsages;
 
       if (subDatalist) {
         subDatalist.innerHTML = forms.map(opt => `<option value="${opt}">`).join('');
@@ -1037,10 +1239,264 @@
       }
     }
 
+    function renderSettingsSection() {
+      const targetSelect = document.getElementById('settingsTargetMainCat');
+      if (!targetSelect) return;
+
+      const q = (document.getElementById('settingsChipSearch')?.value || '').trim().toLowerCase();
+      const prevTarget = targetSelect.value || '__GLOBAL__';
+      const cats = Object.keys(categorySettings.categories || {});
+      targetSelect.innerHTML = `<option value="__GLOBAL__">خيارات عامة (تظهر في كل التصنيفات)</option>` +
+        cats.map(c => `<option value="${c}">${c}</option>`).join('');
+      targetSelect.value = Array.from(targetSelect.options).some(o => o.value === prevTarget) ? prevTarget : '__GLOBAL__';
+
+      const filteredCats = q ? cats.filter(c => c.toLowerCase().includes(q)) : cats;
+      const mainChipsEl = document.getElementById('settings-main-cat-chips');
+      if (mainChipsEl) {
+        mainChipsEl.innerHTML = filteredCats.length
+          ? filteredCats.map(cat => {
+              const safeCat = encodeURIComponent(cat);
+              return `<span class="chip-item">${cat}<button type="button" class="chip-action-btn chip-rename" onclick="renameMainCategoryOption(decodeURIComponent('${safeCat}'))" title="إعادة تسمية">✎</button><button type="button" class="chip-action-btn chip-remove" onclick="removeMainCategoryOption(decodeURIComponent('${safeCat}'))" title="حذف">×</button></span>`;
+            }).join('')
+          : '<span style="font-size:0.8rem; color:var(--muted);">لا توجد تصنيفات مطابقة للبحث.</span>';
+      }
+
+      renderCategoryOptionsEditor();
+    }
+
+    function renderCategoryOptionsEditor() {
+      const target = document.getElementById('settingsTargetMainCat')?.value || '__GLOBAL__';
+      const q = (document.getElementById('settingsChipSearch')?.value || '').trim().toLowerCase();
+      const subChipsEl = document.getElementById('settings-sub-cat-chips');
+      const usageChipsEl = document.getElementById('settings-usage-chips');
+
+      const isGlobal = target === '__GLOBAL__';
+      let forms = isGlobal
+        ? categorySettings.globalForms
+        : (categorySettings.categories[target]?.forms || []);
+      let usages = isGlobal
+        ? categorySettings.globalUsages
+        : (categorySettings.categories[target]?.usages || []);
+
+      if (q) {
+        forms = forms.filter(f => f.toLowerCase().includes(q));
+        usages = usages.filter(u => u.toLowerCase().includes(q));
+      }
+
+      if (subChipsEl) {
+        subChipsEl.innerHTML = forms.length
+          ? forms.map(f => {
+              const safeF = encodeURIComponent(f);
+              return `<span class="chip-item">${f}<button type="button" class="chip-action-btn chip-rename" onclick="renameSubCategoryOption(decodeURIComponent('${safeF}'))" title="إعادة تسمية">✎</button><button type="button" class="chip-action-btn chip-remove" onclick="removeSubCategoryOption(decodeURIComponent('${safeF}'))" title="حذف">×</button></span>`;
+            }).join('')
+          : '<span style="font-size:0.8rem; color:var(--muted);">لا توجد أشكال مطابقة لهذا التصنيف.</span>';
+      }
+
+      if (usageChipsEl) {
+        usageChipsEl.innerHTML = usages.length
+          ? usages.map(u => {
+              const safeU = encodeURIComponent(u);
+              return `<span class="chip-item">${u}<button type="button" class="chip-action-btn chip-rename" onclick="renameUsageOption(decodeURIComponent('${safeU}'))" title="إعادة تسمية">✎</button><button type="button" class="chip-action-btn chip-remove" onclick="removeUsageOption(decodeURIComponent('${safeU}'))" title="حذف">×</button></span>`;
+            }).join('')
+          : '<span style="font-size:0.8rem; color:var(--muted);">لا توجد استخدامات مطابقة لهذا التصنيف.</span>';
+      }
+    }
+
+    function addMainCategoryOption() {
+      const input = document.getElementById('newMainCategoryInput');
+      const val = (input?.value || '').trim();
+      if (!val) return;
+      if (!categorySettings.categories[val]) {
+        categorySettings.categories[val] = { forms: [], usages: [] };
+      }
+      input.value = '';
+      saveCategorySettings();
+      const targetSelect = document.getElementById('settingsTargetMainCat');
+      if (targetSelect) {
+        targetSelect.value = val;
+        renderCategoryOptionsEditor();
+      }
+    }
+
+    function renameMainCategoryOption(oldCat) {
+      const nextCat = prompt('أدخل الاسم الجديد لـ Main Category:', oldCat);
+      if (nextCat === null) return;
+      const clean = nextCat.trim();
+      if (!clean || clean === oldCat) return;
+
+      const oldEntry = categorySettings.categories[oldCat] || { forms: [], usages: [] };
+      if (categorySettings.categories[clean]) {
+        categorySettings.categories[clean].forms = Array.from(new Set([...(categorySettings.categories[clean].forms || []), ...(oldEntry.forms || [])]));
+        categorySettings.categories[clean].usages = Array.from(new Set([...(categorySettings.categories[clean].usages || []), ...(oldEntry.usages || [])]));
+      } else {
+        categorySettings.categories[clean] = oldEntry;
+      }
+      delete categorySettings.categories[oldCat];
+
+      if (confirm('هل تريد تحديث الدفعات المسجلة مسبقًا بهذا التصنيف إلى الاسم الجديد؟')) {
+        batches.forEach(b => {
+          if ((b.mainCategory || '').trim() === oldCat) b.mainCategory = clean;
+        });
+        persistData();
+      }
+      saveCategorySettings();
+    }
+
+    function removeMainCategoryOption(cat) {
+      if (!confirm(`حذف التصنيف الرئيسي "${cat}" من القوائم؟`)) return;
+      delete categorySettings.categories[cat];
+      saveCategorySettings();
+    }
+
+    function addSubCategoryOption() {
+      const input = document.getElementById('newSubCategoryInput');
+      const val = (input?.value || '').trim();
+      if (!val) return;
+      const target = document.getElementById('settingsTargetMainCat')?.value || '__GLOBAL__';
+      if (target === '__GLOBAL__') {
+        if (!categorySettings.globalForms.includes(val)) categorySettings.globalForms.push(val);
+      } else {
+        if (!categorySettings.categories[target]) categorySettings.categories[target] = { forms: [], usages: [] };
+        if (!categorySettings.categories[target].forms.includes(val)) {
+          categorySettings.categories[target].forms.push(val);
+        }
+      }
+      input.value = '';
+      saveCategorySettings();
+    }
+
+    function renameSubCategoryOption(oldForm) {
+      const nextForm = prompt('أدخل الاسم الجديد لـ Sub Category / Dosage Form:', oldForm);
+      if (nextForm === null) return;
+      const clean = nextForm.trim();
+      if (!clean || clean === oldForm) return;
+
+      const target = document.getElementById('settingsTargetMainCat')?.value || '__GLOBAL__';
+      if (target === '__GLOBAL__') {
+        categorySettings.globalForms = Array.from(new Set(categorySettings.globalForms.map(x => x === oldForm ? clean : x)));
+      } else if (categorySettings.categories[target]) {
+        categorySettings.categories[target].forms = Array.from(new Set((categorySettings.categories[target].forms || []).map(x => x === oldForm ? clean : x)));
+      }
+
+      if (confirm('هل تريد تحديث الدفعات المسجلة مسبقًا بهذا الشكل الدوائي إلى الاسم الجديد؟')) {
+        batches.forEach(b => {
+          if ((b.subCategory || '').trim() === oldForm) b.subCategory = clean;
+        });
+        persistData();
+      }
+      saveCategorySettings();
+    }
+
+    function removeSubCategoryOption(formVal) {
+      const target = document.getElementById('settingsTargetMainCat')?.value || '__GLOBAL__';
+      if (target === '__GLOBAL__') {
+        categorySettings.globalForms = categorySettings.globalForms.filter(x => x !== formVal);
+      } else if (categorySettings.categories[target]) {
+        categorySettings.categories[target].forms = (categorySettings.categories[target].forms || []).filter(x => x !== formVal);
+      }
+      saveCategorySettings();
+    }
+
+    function addUsageOption() {
+      const input = document.getElementById('newUsageInput');
+      const val = (input?.value || '').trim();
+      if (!val) return;
+      const target = document.getElementById('settingsTargetMainCat')?.value || '__GLOBAL__';
+      if (target === '__GLOBAL__') {
+        if (!categorySettings.globalUsages.includes(val)) categorySettings.globalUsages.push(val);
+      } else {
+        if (!categorySettings.categories[target]) categorySettings.categories[target] = { forms: [], usages: [] };
+        if (!categorySettings.categories[target].usages.includes(val)) {
+          categorySettings.categories[target].usages.push(val);
+        }
+      }
+      input.value = '';
+      saveCategorySettings();
+    }
+
+    function renameUsageOption(oldUsage) {
+      const nextUsage = prompt('أدخل الاسم الجديد لـ Usage:', oldUsage);
+      if (nextUsage === null) return;
+      const clean = nextUsage.trim();
+      if (!clean || clean === oldUsage) return;
+
+      const target = document.getElementById('settingsTargetMainCat')?.value || '__GLOBAL__';
+      if (target === '__GLOBAL__') {
+        categorySettings.globalUsages = Array.from(new Set(categorySettings.globalUsages.map(x => x === oldUsage ? clean : x)));
+      } else if (categorySettings.categories[target]) {
+        categorySettings.categories[target].usages = Array.from(new Set((categorySettings.categories[target].usages || []).map(x => x === oldUsage ? clean : x)));
+      }
+
+      if (confirm('هل تريد تحديث الدفعات المسجلة مسبقًا بهذا الاستخدام إلى الاسم الجديد؟')) {
+        batches.forEach(b => {
+          if ((b.usageNote || '').trim() === oldUsage) b.usageNote = clean;
+        });
+        persistData();
+      }
+      saveCategorySettings();
+    }
+
+    function removeUsageOption(usageVal) {
+      const target = document.getElementById('settingsTargetMainCat')?.value || '__GLOBAL__';
+      if (target === '__GLOBAL__') {
+        categorySettings.globalUsages = categorySettings.globalUsages.filter(x => x !== usageVal);
+      } else if (categorySettings.categories[target]) {
+        categorySettings.categories[target].usages = (categorySettings.categories[target].usages || []).filter(x => x !== usageVal);
+      }
+      saveCategorySettings();
+    }
+
+    function exportCategorySettingsJSON() {
+      const blob = new Blob([JSON.stringify(categorySettings, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `pharmacy-category-settings-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+    }
+
+    function importCategorySettingsJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        try {
+          const parsed = JSON.parse(evt.target.result);
+          const targetObj = parsed.categorySettings && parsed.categorySettings.categories ? parsed.categorySettings : parsed;
+          if (targetObj && targetObj.categories && typeof targetObj.categories === 'object') {
+            categorySettings = {
+              categories: targetObj.categories,
+              globalForms: Array.isArray(targetObj.globalForms) ? targetObj.globalForms : [...DEFAULT_GLOBAL_FORMS],
+              globalUsages: Array.isArray(targetObj.globalUsages) ? targetObj.globalUsages : [...DEFAULT_GLOBAL_USAGES]
+            };
+            saveCategorySettings();
+            alert('تم استيراد قوائم التصنيفات والأشكال والاستخدامات بنجاح.');
+          } else {
+            alert('ملف القوائم غير صالح.');
+          }
+        } catch (err) {
+          alert('تعذر قراءة ملف القوائم.');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    }
+
+    function resetCategorySettingsToDefault() {
+      if (!confirm('هل تريد استعادة القوائم الافتراضية للتصنيفات والأشكال والاستخدامات؟')) return;
+      categorySettings = {
+        categories: JSON.parse(JSON.stringify(DEFAULT_CATEGORY_DATA)),
+        globalForms: [...DEFAULT_GLOBAL_FORMS],
+        globalUsages: [...DEFAULT_GLOBAL_USAGES]
+      };
+      saveCategorySettings();
+    }
+
     // إدارة البيانات المحلية واللقطات الاحتياطية وعداد التغييرات
     let batches = JSON.parse(localStorage.getItem('pharma_batches') || '[]');
     let systemStock = JSON.parse(localStorage.getItem('pharma_system_stock') || '[]');
     let varianceNotes = JSON.parse(localStorage.getItem('pharma_variance_notes') || '{}');
+    let reviewedBarcodes = JSON.parse(localStorage.getItem('pharma_reviewed_barcodes') || '[]');
     let lastBackupAt = localStorage.getItem('pharma_last_backup') || '';
     let unsavedChangesCount = parseInt(localStorage.getItem('pharma_unsaved_changes') || '0', 10) || 0;
     let dashboardChart = null;
@@ -1050,6 +1506,7 @@
         batches,
         systemStock,
         varianceNotes,
+        reviewedBarcodes,
         reason: reasonLabel,
         savedAt: new Date().toLocaleString('ar-EG')
       };
@@ -1072,6 +1529,7 @@
         batches = snap.batches;
         systemStock = Array.isArray(snap.systemStock) ? snap.systemStock : [];
         varianceNotes = snap.varianceNotes && typeof snap.varianceNotes === 'object' ? snap.varianceNotes : {};
+        reviewedBarcodes = Array.isArray(snap.reviewedBarcodes) ? snap.reviewedBarcodes : [];
         persistData(true);
         alert('تم استرجاع اللقطة الداخلية بنجاح.');
       } catch (err) {
@@ -1083,6 +1541,7 @@
       localStorage.setItem('pharma_batches', JSON.stringify(batches));
       localStorage.setItem('pharma_system_stock', JSON.stringify(systemStock));
       localStorage.setItem('pharma_variance_notes', JSON.stringify(varianceNotes));
+      localStorage.setItem('pharma_reviewed_barcodes', JSON.stringify(reviewedBarcodes));
       if (!skipChangeIncrement) {
         unsavedChangesCount += 1;
         localStorage.setItem('pharma_unsaved_changes', String(unsavedChangesCount));
@@ -1102,6 +1561,7 @@
       const el = document.getElementById('last-backup-info');
       const snapEl = document.getElementById('snapshot-info');
       const topNotice = document.getElementById('top-status-notice');
+      const isReminderThreshold = unsavedChangesCount >= 15;
 
       if (el) {
         const backupText = lastBackupAt
@@ -1125,7 +1585,11 @@
       }
 
       if (topNotice) {
-        topNotice.innerHTML = `بياناتك محفوظة على هذا الجهاز والمتصفح. التغييرات غير المُصدَّرة: <strong>${unsavedChangesCount}</strong> — استخدم «النسخ الاحتياطي» بانتظام.`;
+        topNotice.classList.toggle('alert-reminder', isReminderThreshold);
+        const reminderPrefix = isReminderThreshold
+          ? `⚠️ تنبيه: وصلت التغييرات غير المُصدَّرة إلى <strong>${unsavedChangesCount}</strong> حركة — يُنصح بتصدير نسخة احتياطية الآن. `
+          : `بياناتك محفوظة على هذا الجهاز والمتصفح. التغييرات غير المُصدَّرة: <strong>${unsavedChangesCount}</strong> — `;
+        topNotice.innerHTML = `${reminderPrefix}استخدم «النسخ الاحتياطي» بانتظام.`;
       }
     }
 
@@ -1138,6 +1602,9 @@
       if (tabId === 'dashboard' && dashboardChart) {
         dashboardChart.resize();
       }
+      if (tabId === 'settings') {
+        renderSettingsSection();
+      }
     }
 
     function goToExpiryFilter(filterVal) {
@@ -1147,9 +1614,34 @@
       renderExpiryList();
     }
 
-    // تعبئة تلقائية للبيانات المعروفة عند كتابة الباركود
-    function autoFillByBarcode() {
+    // تحديث الملخص المباشر للباركود وتعبئة الحقول الفارغة
+    function updateBarcodeLiveHint(code) {
+      const hintEl = document.getElementById('barcodeLiveHint');
+      if (!hintEl) return;
+      if (!code) {
+        hintEl.style.display = 'none';
+        hintEl.textContent = '';
+        return;
+      }
+      const actualTotal = batches
+        .filter(b => b.barcode === code && !(getDaysUntilExpiry(b.expiryMonth) < 0 && b.expiredDisposed))
+        .reduce((sum, b) => sum + (parseInt(b.quantity, 10) || 0), 0);
+      const sysItem = systemStock.find(s => s.barcode === code);
+      const hasAny = batches.some(b => b.barcode === code) || Boolean(sysItem);
+
+      if (!hasAny) {
+        hintEl.style.display = 'none';
+        return;
+      }
+
+      const sysText = sysItem ? `رصيد السيستم: <strong>${sysItem.systemQty}</strong>` : `غير مسجل في السيستم`;
+      hintEl.innerHTML = `الرصيد الفعلي الحالي لهذا الباركود: <strong>${actualTotal}</strong> | ${sysText}`;
+      hintEl.style.display = 'block';
+    }
+
+    function onBarcodeChange() {
       const code = (document.getElementById('barcode')?.value || '').trim();
+      updateBarcodeLiveHint(code);
       if (!code) return;
 
       const existingBatch = batches.find(b => b.barcode === code);
@@ -1184,7 +1676,7 @@
       document.getElementById('barcode').value = barcode || '';
       document.getElementById('tradeName').value = name || '';
       document.getElementById('quantity').value = currentActualQty ?? 0;
-      autoFillByBarcode();
+      onBarcodeChange();
       document.getElementById('form-heading').textContent = 'الرصيد الفعلي — جرد / تعديل الصنف المحدد';
       document.getElementById('submit-btn').textContent = 'حفظ الصنف والدفعة';
       document.getElementById('item-form').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1298,6 +1790,45 @@
       persistData();
     }
 
+    function disposeAllVisibleExpired() {
+      const unhandledExpired = batches.filter(b => getDaysUntilExpiry(b.expiryMonth) < 0 && !b.expiredDisposed);
+      if (unhandledExpired.length === 0) {
+        alert('لا توجد دفعات منتهية غير مصروفة حاليًا.');
+        return;
+      }
+      const reason = prompt(`سيتم تسجيل ${unhandledExpired.length} دفعة منتهية كـ «تم التصرف فيها». اكتب الملاحظة أو اتركها كما هي:`, 'تم التصرف فيه (بيع / مرتجع للمخزن)');
+      if (reason === null) return;
+      const cleanReason = reason.trim() || 'تم التصرف فيه';
+
+      unhandledExpired.forEach(b => {
+        b.expiredDisposed = true;
+        b.disposeReason = cleanReason;
+      });
+      persistData();
+      alert(`تم تحديث ${unhandledExpired.length} دفعة منتهية بنجاح.`);
+    }
+
+    // تحميل قالب Excel جاهز للرصيد الفعلي
+    function downloadPhysicalTemplateExcel() {
+      const sampleRows = [{
+        'الباركود': '6223001234567',
+        'الاسم التجاري': 'Panadol Advance 500 mg',
+        'تاريخ الصلاحية': '2027-08',
+        'الكمية': 10,
+        'وحدة القياس': 'علبة',
+        'رقم التشغيلة': 'B1024',
+        'ملاحظة المكان': 'رف أمامي',
+        'Main Category': 'Pharmaceuticals (Rx / OTC)',
+        'Sub Category': 'Tablets',
+        'Usage': 'Analgesic & Antipyretic'
+      }];
+      const ws = XLSX.utils.json_to_sheet(sampleRows);
+      ws['!dir'] = 'rtl';
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'قالب_الرصيد_الفعلي');
+      XLSX.writeFile(wb, 'physical-stock-template.xlsx');
+    }
+
     // تحويل قيمة الصلاحية من الملف إلى صيغة YYYY-MM إن أمكن
     function normalizeExpiryMonth(rawVal) {
       if (rawVal === null || rawVal === undefined || rawVal === '') return '';
@@ -1356,6 +1887,7 @@
           const nameKeys = ['الاسم', 'الاسم التجاري', 'اسم الصنف', 'trade name', 'name', 'item', 'description'];
           const unitKeys = ['وحدة القياس', 'الوحدة', 'unit', 'uom'];
           const batchKeys = ['رقم التشغيلة', 'التشغيلة', 'batch', 'batch number', 'lot'];
+          const noteKeys = ['ملاحظة', 'ملاحظات', 'مكان', 'shelf', 'note', 'notes', 'location'];
           const mainCatKeys = ['التصنيف الرئيسي', 'main category', 'category'];
           const subCatKeys = ['التصنيف الفرعي', 'الشكل الدوائي', 'sub category', 'dosage form', 'form'];
           const usageKeys = ['الاستخدام', 'usage'];
@@ -1373,6 +1905,7 @@
           const nameCol = firstRow.findIndex(h => nameKeys.some(k => h.includes(k)));
           const unitCol = firstRow.findIndex(h => unitKeys.some(k => h.includes(k)));
           const batchCol = firstRow.findIndex(h => batchKeys.some(k => h.includes(k)));
+          const noteCol = firstRow.findIndex(h => noteKeys.some(k => h.includes(k)));
           const mainCatCol = firstRow.findIndex(h => mainCatKeys.some(k => h.includes(k)));
           const subCatCol = firstRow.findIndex(h => subCatKeys.some(k => h.includes(k)));
           const usageCol = firstRow.findIndex(h => usageKeys.some(k => h.includes(k)));
@@ -1402,6 +1935,7 @@
               quantity: qVal,
               unit: unitCol !== -1 && String(row[unitCol] ?? '').trim() ? String(row[unitCol]).trim() : 'علبة',
               batchNumber: batchCol !== -1 ? String(row[batchCol] ?? '').trim() : '',
+              shelfNote: noteCol !== -1 ? String(row[noteCol] ?? '').trim() : '',
               mainCategory: mainCatCol !== -1 ? String(row[mainCatCol] ?? '').trim() : '',
               subCategory: subCatCol !== -1 ? String(row[subCatCol] ?? '').trim() : '',
               usageNote: usageCol !== -1 ? String(row[usageCol] ?? '').trim() : '',
@@ -1448,6 +1982,7 @@
         quantity: parseInt(document.getElementById('quantity').value, 10) || 0,
         unit: document.getElementById('unit').value,
         batchNumber: document.getElementById('batchNumber').value.trim(),
+        shelfNote: document.getElementById('shelfNote').value.trim(),
         mainCategory: document.getElementById('mainCategory').value.trim(),
         subCategory: document.getElementById('subCategory').value.trim(),
         usageNote: document.getElementById('usageNote').value.trim()
@@ -1487,6 +2022,7 @@
         if (mergeChoice) {
           duplicateBatch.quantity = (parseInt(duplicateBatch.quantity, 10) || 0) + itemData.quantity;
           if (!duplicateBatch.tradeName && itemData.tradeName) duplicateBatch.tradeName = itemData.tradeName;
+          if (!duplicateBatch.shelfNote && itemData.shelfNote) duplicateBatch.shelfNote = itemData.shelfNote;
           if (!duplicateBatch.mainCategory && itemData.mainCategory) duplicateBatch.mainCategory = itemData.mainCategory;
           if (!duplicateBatch.subCategory && itemData.subCategory) duplicateBatch.subCategory = itemData.subCategory;
           if (!duplicateBatch.usageNote && itemData.usageNote) duplicateBatch.usageNote = itemData.usageNote;
@@ -1522,10 +2058,12 @@
       document.getElementById('quantity').value = item.quantity ?? 0;
       document.getElementById('unit').value = item.unit || 'علبة';
       document.getElementById('batchNumber').value = item.batchNumber || '';
+      document.getElementById('shelfNote').value = item.shelfNote || '';
       document.getElementById('mainCategory').value = item.mainCategory || '';
       syncCategorySuggestions();
       document.getElementById('subCategory').value = item.subCategory || '';
       document.getElementById('usageNote').value = item.usageNote || '';
+      updateBarcodeLiveHint(item.barcode || '');
 
       document.getElementById('form-heading').textContent = 'تعديل بيانات الصنف / الدفعة';
       document.getElementById('submit-btn').textContent = 'حفظ التعديلات';
@@ -1553,6 +2091,7 @@
       document.getElementById('item-form').reset();
       document.getElementById('editId').value = '';
       document.getElementById('keepShelfDefaults').checked = Boolean(keepDefaults);
+      updateBarcodeLiveHint('');
 
       document.getElementById('unit').value = savedUnit;
       document.getElementById('mainCategory').value = savedMain;
@@ -1656,7 +2195,7 @@
       }
     }
 
-    // تحديث لوحة التحكم
+    // تحديث لوحة التحكم + إجمالي الوحدات لكل شريحة
     function renderDashboard() {
       const counts = {
         expired: 0,
@@ -1670,25 +2209,51 @@
         over24m: 0
       };
 
+      const units = {
+        all: 0,
+        expired: 0,
+        '1m': 0,
+        '2m': 0,
+        '3m': 0,
+        '6m': 0,
+        '9m': 0,
+        '12m': 0,
+        '24m': 0,
+        over24m: 0
+      };
+
       batches.forEach(b => {
+        const qty = parseInt(b.quantity, 10) || 0;
+        units.all += qty;
         const days = getDaysUntilExpiry(b.expiryMonth);
         const bucket = getExpiryBucket(days);
         if (bucket === 'expired' && b.expiredDisposed) return;
         if (counts.hasOwnProperty(bucket)) {
           counts[bucket]++;
+          units[bucket] += qty;
         }
       });
 
       document.getElementById('kpi-items').textContent = batches.length;
+      document.getElementById('kpi-items-units').textContent = `إجمالي الوحدات: ${units.all}`;
       document.getElementById('kpi-expired').textContent = counts.expired;
+      document.getElementById('kpi-expired-units').textContent = `إجمالي الوحدات: ${units.expired}`;
       document.getElementById('kpi-1m').textContent = counts['1m'];
+      document.getElementById('kpi-1m-units').textContent = `0 - 30 يومًا · وحدات: ${units['1m']}`;
       document.getElementById('kpi-2m').textContent = counts['2m'];
+      document.getElementById('kpi-2m-units').textContent = `31 - 60 يومًا · وحدات: ${units['2m']}`;
       document.getElementById('kpi-3m').textContent = counts['3m'];
+      document.getElementById('kpi-3m-units').textContent = `61 - 90 يومًا · وحدات: ${units['3m']}`;
       document.getElementById('kpi-6m').textContent = counts['6m'];
+      document.getElementById('kpi-6m-units').textContent = `91 - 180 يومًا · وحدات: ${units['6m']}`;
       document.getElementById('kpi-9m').textContent = counts['9m'];
+      document.getElementById('kpi-9m-units').textContent = `181 - 270 يومًا · وحدات: ${units['9m']}`;
       document.getElementById('kpi-12m').textContent = counts['12m'];
+      document.getElementById('kpi-12m-units').textContent = `271 - 365 يومًا · وحدات: ${units['12m']}`;
       document.getElementById('kpi-24m').textContent = counts['24m'];
+      document.getElementById('kpi-24m-units').textContent = `366 - 730 يومًا · وحدات: ${units['24m']}`;
       document.getElementById('kpi-over24m').textContent = counts.over24m;
+      document.getElementById('kpi-over24m-units').textContent = `> 730 يومًا · وحدات: ${units.over24m}`;
 
       updateDashboardChart(counts);
 
@@ -1709,6 +2274,7 @@
             <div class="item-meta">
               الكمية: <strong>${b.quantity} ${b.unit}</strong> | الصلاحية: ${b.expiryMonth}
               ${b.batchNumber ? ` | التشغيلة: ${b.batchNumber}` : ''}
+              ${b.shelfNote ? ` | ملاحظة: ${b.shelfNote}` : ''}
               ${catText ? `<br>Category / Form: ${catText}` : ''}
               ${b.usageNote ? `<br>Usage: ${b.usageNote}` : ''}
               ${b.expiredDisposed && b.disposeReason ? `<br>حالة التصرف: ${b.disposeReason}` : ''}
@@ -1718,9 +2284,23 @@
       }).join('');
     }
 
-    // تحديث خيارات فلتر التصنيفات في الرصيد الفعلي
+    // تحديث خيارات فلتر التصنيفات وملخص التوزيع في الرصيد الفعلي
     function syncItemsCategoryFilter() {
       const select = document.getElementById('itemsCategoryFilter');
+      const summaryEl = document.getElementById('items-category-summary');
+      const catCounts = new Map();
+
+      batches.forEach(b => {
+        const cat = (b.mainCategory || '').trim() || 'غير مصنف';
+        catCounts.set(cat, (catCounts.get(cat) || 0) + 1);
+      });
+
+      if (summaryEl) {
+        summaryEl.innerHTML = batches.length
+          ? Array.from(catCounts.entries()).map(([cat, cnt]) => `<span class="summary-pill">${cat}: <strong>${cnt}</strong></span>`).join('')
+          : '';
+      }
+
       if (!select) return;
       const prev = select.value || 'all';
       const usedCats = Array.from(new Set(batches.map(b => (b.mainCategory || '').trim()).filter(Boolean)));
@@ -1745,6 +2325,7 @@
           (b.barcode || '').toLowerCase().includes(q) ||
           (b.tradeName || '').toLowerCase().includes(q) ||
           (b.batchNumber || '').toLowerCase().includes(q) ||
+          (b.shelfNote || '').toLowerCase().includes(q) ||
           (b.mainCategory || '').toLowerCase().includes(q) ||
           (b.subCategory || '').toLowerCase().includes(q) ||
           (b.usageNote || '').toLowerCase().includes(q);
@@ -1755,6 +2336,7 @@
         let matchesStatus = true;
         if (statusFilter === 'valid') matchesStatus = days > 90;
         else if (statusFilter === 'near') matchesStatus = days >= 0 && days <= 90;
+        else if (statusFilter === 'critical_15') matchesStatus = days >= 0 && days <= 15;
         else if (statusFilter === 'expired_unhandled') matchesStatus = days < 0 && !b.expiredDisposed;
         else if (statusFilter === 'expired_disposed') matchesStatus = days < 0 && Boolean(b.expiredDisposed);
 
@@ -1768,7 +2350,9 @@
       }
 
       listEl.innerHTML = filtered.map(b => {
-        const isExpired = getDaysUntilExpiry(b.expiryMonth) < 0;
+        const days = getDaysUntilExpiry(b.expiryMonth);
+        const isExpired = days < 0;
+        const isCriticalSoon = days >= 0 && days <= 15;
         const catText = [b.mainCategory, b.subCategory].filter(Boolean).join(' ← ');
         const multiSummary = getBarcodeSummary(b.barcode);
         const disposeBtn = isExpired
@@ -1778,7 +2362,7 @@
           : '';
 
         return `
-          <div class="item-row">
+          <div class="item-row ${isCriticalSoon ? 'critical-soon' : ''}">
             <div class="item-header">
               <div>
                 <div class="item-title">${b.tradeName || 'بدون اسم تجاري'}</div>
@@ -1792,8 +2376,9 @@
             </div>
             <div class="item-meta">
               الكمية: <strong>${b.quantity} ${b.unit}</strong> | الصلاحية: <strong>${b.expiryMonth}</strong> ${getExpiryBadge(b)}
+              ${isCriticalSoon ? `<br><span style="color:var(--danger); font-weight:700;">⚠️ حرج جدًا: متبقي ${days} يوم فقط</span>` : ''}
               ${multiSummary ? `<br>${multiSummary}` : ''}<br>
-              ${b.batchNumber ? `رقم التشغيلة: ${b.batchNumber} | ` : ''}${catText ? `Category / Form: ${catText}` : ''}
+              ${b.batchNumber ? `رقم التشغيلة: ${b.batchNumber} | ` : ''}${b.shelfNote ? `ملاحظة: <strong>${b.shelfNote}</strong> | ` : ''}${catText ? `Category / Form: ${catText}` : ''}
               ${b.usageNote ? `<br>Usage: <strong>${b.usageNote}</strong>` : ''}
               ${b.expiredDisposed && b.disposeReason ? `<br>ملاحظة التصرف: <strong>${b.disposeReason}</strong>` : ''}
             </div>
@@ -2018,9 +2603,29 @@
           ...rec,
           diff,
           note: varianceNotes[rec.barcode] || '',
+          reviewed: reviewedBarcodes.includes(rec.barcode),
           status: diff > 0 ? 'surplus' : (diff < 0 ? 'deficit' : 'match')
         };
       });
+    }
+
+    function syncSystemToActual(barcode, actualQty, name = '') {
+      if (!confirm(`تحديث رصيد السيستم للباركود (${barcode}) ليصبح مطابقًا للرصيد الفعلي (${actualQty})؟`)) return;
+      upsertSystemStock(barcode, actualQty, name);
+      if (!reviewedBarcodes.includes(barcode)) {
+        reviewedBarcodes.push(barcode);
+      }
+      persistData();
+    }
+
+    function toggleVarianceReviewed(barcode) {
+      const idx = reviewedBarcodes.indexOf(barcode);
+      if (idx === -1) {
+        reviewedBarcodes.push(barcode);
+      } else {
+        reviewedBarcodes.splice(idx, 1);
+      }
+      persistData();
     }
 
     function editVarianceNote(barcode) {
@@ -2059,6 +2664,7 @@
       document.getElementById('var-deficit-units').textContent = `إجمالي العجز: -${deficitUnits}`;
 
       const filter = document.getElementById('varianceFilter')?.value || 'all';
+      const sortMode = document.getElementById('varianceSort')?.value || 'default';
       const q = (document.getElementById('varianceSearch')?.value || '').toLowerCase();
 
       const filtered = records.filter(r => {
@@ -2079,6 +2685,12 @@
         return matchesFilter && matchesQuery;
       });
 
+      if (sortMode === 'biggest_deficit') {
+        filtered.sort((a, b) => a.diff - b.diff);
+      } else if (sortMode === 'biggest_surplus') {
+        filtered.sort((a, b) => b.diff - a.diff);
+      }
+
       const listEl = document.getElementById('variance-list');
       if (filtered.length === 0) {
         listEl.innerHTML = '<div class="empty-msg">لا توجد أصناف مطابقة لخيارات العرض الحالية.</div>';
@@ -2096,13 +2708,15 @@
           <div class="item-row">
             <div class="item-header">
               <div>
-                <div class="item-title">${r.name || 'بدون اسم'}</div>
+                <div class="item-title">${r.name || 'بدون اسم'} ${r.reviewed ? '<span class="badge badge-success">تمت المراجعة</span>' : ''}</div>
                 <div style="font-size:0.82rem; color:var(--text); font-weight:600;">باركود: ${r.barcode}</div>
               </div>
               <div class="action-btns">
                 <span class="badge ${badgeClass}">${formatSignedDiff(r.diff)}</span>
                 <button class="btn btn-edit" onclick="quickCountFromVariance('${r.barcode}', '${safeName}', ${r.actualQty})">جرد / تعديل</button>
+                ${r.diff !== 0 ? `<button class="btn btn-resolve" onclick="syncSystemToActual('${r.barcode}', ${r.actualQty}, '${safeName}')">مطابقة السيستم</button>` : ''}
                 <button class="btn btn-secondary" style="padding:6px 10px; font-size:0.8rem;" onclick="editVarianceNote('${r.barcode}')">ملاحظة السبب</button>
+                <button class="btn ${r.reviewed ? 'btn-secondary' : 'btn-resolve'}" style="padding:6px 10px; font-size:0.8rem;" onclick="toggleVarianceReviewed('${r.barcode}')">${r.reviewed ? 'إلغاء المراجعة' : 'تمت المراجعة'}</button>
               </div>
             </div>
             <div class="item-meta">
@@ -2114,19 +2728,22 @@
       }).join('');
     }
 
-    function exportComparisonExcel() {
-      const records = buildVarianceRecords();
-      if (records.length === 0) return alert('لا توجد بيانات للمقارنة لتصديرها');
-
-      const rows = records.map(r => ({
+    function buildComparisonRows() {
+      return buildVarianceRecords().map(r => ({
         'الباركود': r.barcode,
         'اسم الصنف': r.name || '',
         'الرصيد الفعلي': r.actualQty,
         'رصيد السيستم': r.systemQty,
         'الفرق (الفعلي - السيستم)': r.diff,
         'الحالة': r.status === 'surplus' ? 'زيادة (+)' : (r.status === 'deficit' ? 'عجز / نقص (-)' : 'مطابق (0)'),
+        'تمت المراجعة': r.reviewed ? 'نعم' : 'لا',
         'ملاحظة سبب الفرق': r.note || ''
       }));
+    }
+
+    function exportComparisonExcel() {
+      const rows = buildComparisonRows();
+      if (rows.length === 0) return alert('لا توجد بيانات للمقارنة لتصديرها');
 
       const ws = XLSX.utils.json_to_sheet(rows);
       ws['!dir'] = 'rtl';
@@ -2139,7 +2756,21 @@
     // تحديث قسم الصلاحية
     function renderExpiryList() {
       const filter = document.getElementById('expiryFilter').value;
-      let sorted = [...batches].sort((a, b) => getMonthEndDate(a.expiryMonth) - getMonthEndDate(b.expiryMonth));
+      const sortOrder = document.getElementById('expirySortOrder')?.value || 'priority_unhandled';
+      let sorted = [...batches];
+
+      if (sortOrder === 'priority_unhandled') {
+        sorted.sort((a, b) => {
+          const daysA = getDaysUntilExpiry(a.expiryMonth);
+          const daysB = getDaysUntilExpiry(b.expiryMonth);
+          const prioA = (daysA < 0 && !a.expiredDisposed) ? 0 : (daysA <= 60 && daysA >= 0 ? 1 : (daysA < 0 ? 2 : 3));
+          const prioB = (daysB < 0 && !b.expiredDisposed) ? 0 : (daysB <= 60 && daysB >= 0 ? 1 : (daysB < 0 ? 2 : 3));
+          if (prioA !== prioB) return prioA - prioB;
+          return daysA - daysB;
+        });
+      } else {
+        sorted.sort((a, b) => getMonthEndDate(a.expiryMonth) - getMonthEndDate(b.expiryMonth));
+      }
 
       if (filter === 'disposed_expired') {
         sorted = sorted.filter(b => getDaysUntilExpiry(b.expiryMonth) < 0 && b.expiredDisposed);
@@ -2158,6 +2789,7 @@
       listEl.innerHTML = sorted.map(b => {
         const days = getDaysUntilExpiry(b.expiryMonth);
         const isExpired = days < 0;
+        const isCriticalSoon = days >= 0 && days <= 15;
         const urgentText = isExpired
           ? `منتهي منذ ${Math.abs(days)} يوم`
           : `متبقي ${days} يوم`;
@@ -2169,7 +2801,7 @@
           : '';
 
         return `
-          <div class="item-row">
+          <div class="item-row ${isCriticalSoon ? 'critical-soon' : ''}">
             <div class="item-header">
               <span class="item-title">${getDisplayLabel(b)}</span>
               <div class="action-btns">
@@ -2181,6 +2813,7 @@
             <div class="item-meta">
               الصلاحية: <strong>${b.expiryMonth}</strong> | <strong>${urgentText}</strong> | الكمية: ${b.quantity} ${b.unit}
               ${b.batchNumber ? ` | التشغيلة: ${b.batchNumber}` : ''}
+              ${b.shelfNote ? ` | ملاحظة: ${b.shelfNote}` : ''}
               ${b.usageNote ? `<br>Usage: ${b.usageNote}` : ''}
               ${b.expiredDisposed && b.disposeReason ? `<br>التصرف: <strong>${b.disposeReason}</strong>` : ''}
             </div>
@@ -2189,20 +2822,24 @@
       }).join('');
     }
 
-    function exportDisposedExpiredExcel() {
-      const disposedItems = batches.filter(b => getDaysUntilExpiry(b.expiryMonth) < 0 && b.expiredDisposed);
-      if (disposedItems.length === 0) return alert('لا توجد أصناف منتهية تم التصرف فيها لتصديرها');
+    function buildDisposedExpiredRows() {
+      return batches
+        .filter(b => getDaysUntilExpiry(b.expiryMonth) < 0 && b.expiredDisposed)
+        .map(b => ({
+          'الباركود': b.barcode,
+          'الاسم التجاري': b.tradeName || '',
+          'تاريخ الصلاحية': b.expiryMonth,
+          'الكمية': b.quantity,
+          'وحدة القياس': b.unit,
+          'رقم التشغيلة': b.batchNumber || '',
+          'سبب / ملاحظة التصرف': b.disposeReason || 'تم التصرف فيه',
+          'الأثر على العجز': 'مستبعد (لا يُسجَّل عجز)'
+        }));
+    }
 
-      const rows = disposedItems.map(b => ({
-        'الباركود': b.barcode,
-        'الاسم التجاري': b.tradeName || '',
-        'تاريخ الصلاحية': b.expiryMonth,
-        'الكمية': b.quantity,
-        'وحدة القياس': b.unit,
-        'رقم التشغيلة': b.batchNumber || '',
-        'سبب / ملاحظة التصرف': b.disposeReason || 'تم التصرف فيه',
-        'الأثر على العجز': 'مستبعد (لا يُسجَّل عجز)'
-      }));
+    function exportDisposedExpiredExcel() {
+      const rows = buildDisposedExpiredRows();
+      if (rows.length === 0) return alert('لا توجد أصناف منتهية تم التصرف فيها لتصديرها');
 
       const ws = XLSX.utils.json_to_sheet(rows);
       ws['!dir'] = 'rtl';
@@ -2212,9 +2849,16 @@
       recordBackupTimestamp();
     }
 
-    // النسخ الاحتياطي وتصدير Excel / CSV / JSON
+    // النسخ الاحتياطي وتصدير Excel / CSV / JSON / Full Workbook
     function exportJSON() {
-      const data = { batches, systemStock, varianceNotes, exportedAt: new Date().toISOString() };
+      const data = {
+        batches,
+        systemStock,
+        varianceNotes,
+        reviewedBarcodes,
+        categorySettings,
+        exportedAt: new Date().toISOString()
+      };
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -2224,23 +2868,26 @@
       recordBackupTimestamp();
     }
 
-    function exportExcel() {
-      if (batches.length === 0) return alert('لا توجد أصناف لتصديرها');
-      const rows = batches.map(b => ({
+    function buildPhysicalRows() {
+      return batches.map(b => ({
         'الباركود': b.barcode,
         'الاسم التجاري': b.tradeName || '',
         'تاريخ الصلاحية (شهر/سنة)': b.expiryMonth,
         'الكمية': b.quantity,
         'وحدة القياس': b.unit,
         'رقم التشغيلة': b.batchNumber || '',
+        'ملاحظة المكان': b.shelfNote || '',
         'Main Category': b.mainCategory || '',
         'Sub Category': b.subCategory || '',
         'Usage': b.usageNote || '',
         'حالة الصلاحية والتصرف': getDaysUntilExpiry(b.expiryMonth) < 0 ? (b.expiredDisposed ? 'منتهي - تم التصرف فيه' : 'منتهي - لم يُصرَف') : 'صالح',
         'الأيام المتبقية': getDaysUntilExpiry(b.expiryMonth)
       }));
+    }
 
-      const ws = XLSX.utils.json_to_sheet(rows);
+    function exportExcel() {
+      if (batches.length === 0) return alert('لا توجد أصناف لتصديرها');
+      const ws = XLSX.utils.json_to_sheet(buildPhysicalRows());
       ws['!dir'] = 'rtl';
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, 'المخزون');
@@ -2248,11 +2895,53 @@
       recordBackupTimestamp();
     }
 
+    function exportFullWorkbookExcel() {
+      if (batches.length === 0 && systemStock.length === 0) {
+        return alert('لا توجد بيانات لتصديرها.');
+      }
+      const wb = XLSX.utils.book_new();
+
+      const physicalRows = buildPhysicalRows();
+      if (physicalRows.length > 0) {
+        const ws1 = XLSX.utils.json_to_sheet(physicalRows);
+        ws1['!dir'] = 'rtl';
+        XLSX.utils.book_append_sheet(wb, ws1, 'الرصيد_الفعلي');
+      }
+
+      const compRows = buildComparisonRows();
+      if (compRows.length > 0) {
+        const ws2 = XLSX.utils.json_to_sheet(compRows);
+        ws2['!dir'] = 'rtl';
+        XLSX.utils.book_append_sheet(wb, ws2, 'العجز_والزيادة');
+      }
+
+      const disposedRows = buildDisposedExpiredRows();
+      if (disposedRows.length > 0) {
+        const ws3 = XLSX.utils.json_to_sheet(disposedRows);
+        ws3['!dir'] = 'rtl';
+        XLSX.utils.book_append_sheet(wb, ws3, 'الإكسبير_المصرف');
+      }
+
+      if (systemStock.length > 0) {
+        const sysRows = systemStock.map(s => ({
+          'الباركود': s.barcode,
+          'اسم الصنف': s.name || '',
+          'كمية السيستم': s.systemQty
+        }));
+        const ws4 = XLSX.utils.json_to_sheet(sysRows);
+        ws4['!dir'] = 'rtl';
+        XLSX.utils.book_append_sheet(wb, ws4, 'رصيد_السيستم');
+      }
+
+      XLSX.writeFile(wb, `pharmacy-full-report-${new Date().toISOString().slice(0, 10)}.xlsx`);
+      recordBackupTimestamp();
+    }
+
     function exportCSV() {
       if (batches.length === 0) return alert('لا توجد أصناف لتصديرها');
-      const headers = ['الباركود', 'الاسم التجاري', 'تاريخ الصلاحية', 'الكمية', 'وحدة القياس', 'رقم التشغيلة', 'Main Category', 'Sub Category', 'Usage'];
+      const headers = ['الباركود', 'الاسم التجاري', 'تاريخ الصلاحية', 'الكمية', 'وحدة القياس', 'رقم التشغيلة', 'ملاحظة المكان', 'Main Category', 'Sub Category', 'Usage'];
       const rows = batches.map(b => [
-        b.barcode, b.tradeName, b.expiryMonth, b.quantity, b.unit, b.batchNumber, b.mainCategory, b.subCategory, b.usageNote
+        b.barcode, b.tradeName, b.expiryMonth, b.quantity, b.unit, b.batchNumber, b.shelfNote, b.mainCategory, b.subCategory, b.usageNote
       ].map(v => `"${(v ?? '').toString().replace(/"/g, '""')}"`).join(','));
 
       const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
@@ -2273,10 +2962,24 @@
         try {
           const parsed = JSON.parse(evt.target.result);
           if (Array.isArray(parsed.batches)) {
+            const sysCount = Array.isArray(parsed.systemStock) ? parsed.systemStock.length : 0;
+            const dateText = parsed.exportedAt ? new Date(parsed.exportedAt).toLocaleString('ar-EG') : 'غير محدد';
+            const proceed = confirm(
+              `معاينة ملف النسخة الاحتياطية:\n• عدد دفعات الرصيد الفعلي: ${parsed.batches.length}\n• عدد أصناف السيستم: ${sysCount}\n• تاريخ التصدير: ${dateText}\n\nسيتم حفظ لقطة داخلية تلقائية قبل الاستبدال. هل تريد المتابعة؟`
+            );
+            if (!proceed) {
+              e.target.value = '';
+              return;
+            }
             saveInternalSnapshot('قبل استعادة نسخة JSON');
             batches = parsed.batches;
             systemStock = Array.isArray(parsed.systemStock) ? parsed.systemStock : [];
             varianceNotes = parsed.varianceNotes && typeof parsed.varianceNotes === 'object' ? parsed.varianceNotes : {};
+            reviewedBarcodes = Array.isArray(parsed.reviewedBarcodes) ? parsed.reviewedBarcodes : [];
+            if (parsed.categorySettings && parsed.categorySettings.categories) {
+              categorySettings = parsed.categorySettings;
+              localStorage.setItem('pharma_category_settings', JSON.stringify(categorySettings));
+            }
             persistData();
             alert('تمت استعادة النسخة الاحتياطية بنجاح!');
           } else {
@@ -2287,19 +2990,22 @@
         }
       };
       reader.readAsText(file);
+      e.target.value = '';
     }
 
     function refreshAll() {
+      syncMainCategoryDatalist();
+      syncCategorySuggestions();
       renderDashboard();
       renderItemsList();
       renderSystemSection();
       renderVarianceSection();
       renderExpiryList();
+      renderSettingsSection();
       renderBackupInfo();
     }
 
     // تشغيل مبدئي
-    syncCategorySuggestions();
     refreshAll();
   </script>
 </body>
