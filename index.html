@@ -99,6 +99,17 @@
       display: none;
     }
 
+    .month-end-preview {
+      font-size: 0.8rem;
+      color: var(--info-text);
+      background: var(--info-bg);
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      padding: 6px 10px;
+      margin-top: 6px;
+      display: none;
+    }
+
     .summary-strip {
       display: flex;
       flex-wrap: wrap;
@@ -424,7 +435,6 @@
       border-radius: 8px;
       padding: 4px 8px;
       font-size: 0.8rem;
-      direction: ltr;
     }
 
     .chip-action-btn {
@@ -586,10 +596,11 @@
             <input type="text" id="tradeName" placeholder="مثال: Panadol 500 mg" />
           </div>
 
-          <!-- 3. تاريخ الصلاحية (شهر وسنة فقط - إجباري) -->
+          <!-- 3. تاريخ الصلاحية (شهر وسنة فقط - إجباري + حساب تلقائي لآخر يوم في الشهر) -->
           <div class="form-group">
-            <label>تاريخ الصلاحية (شهر وسنة) *</label>
-            <input type="month" id="expiryMonth" required />
+            <label>تاريخ الصلاحية (شهر وسنة — يُحسب تلقائيًا آخر يوم في الشهر) *</label>
+            <input type="month" id="expiryMonth" oninput="updateExpiryMonthEndPreview()" onchange="updateExpiryMonthEndPreview()" required />
+            <div class="month-end-preview" id="expiryMonthEndPreview"></div>
           </div>
 
           <!-- 4. الكمية و 5. وحدة القياس -->
@@ -600,26 +611,20 @@
             </div>
             <div class="form-group">
               <label>وحدة القياس</label>
-              <select id="unit">
-                <option value="علبة">علبة</option>
-                <option value="شريط">شريط</option>
-                <option value="زجاجة">زجاجة</option>
-                <option value="أنبوب">أنبوب</option>
-                <option value="أمبول">أمبول</option>
-                <option value="كيس">كيس</option>
-              </select>
+              <select id="unit"></select>
             </div>
           </div>
 
-          <!-- 6. رقم التشغيلة وملاحظة سريعة (اختياري) -->
+          <!-- 6. رقم التشغيلة ومكان/ملاحظة الصنف (اختياري) -->
           <div class="form-row-2">
             <div class="form-group">
               <label>رقم التشغيلة (اختياري)</label>
               <input type="text" id="batchNumber" placeholder="رقم التشغيلة (Batch)" />
             </div>
             <div class="form-group">
-              <label>ملاحظة مكان / حالة (اختياري)</label>
-              <input type="text" id="shelfNote" placeholder="مثال: ثلاجة / رف أمامي / تحت الفحص" />
+              <label>المكان / ملاحظة الصنف (اختياري)</label>
+              <input type="text" id="shelfNote" list="locationList" placeholder="اختر مكانًا أو اكتب ملاحظة" />
+              <datalist id="locationList"></datalist>
             </div>
           </div>
 
@@ -646,7 +651,7 @@
 
           <label class="inline-check">
             <input type="checkbox" id="keepShelfDefaults" checked />
-            تثبيت وحدة القياس والتصنيف والاستخدام للدفعة التالية أثناء جرد نفس الرف
+            تثبيت وحدة القياس والمكان والتصنيف والاستخدام للدفعة التالية أثناء جرد نفس الرف
           </label>
 
           <button type="submit" id="submit-btn" class="btn btn-primary">حفظ الصنف والدفعة</button>
@@ -661,7 +666,7 @@
         <h2>قائمة الرصيد الفعلي</h2>
         <div class="summary-strip" id="items-category-summary"></div>
         <div class="form-group">
-          <input type="text" id="searchInput" oninput="renderItemsList()" placeholder="ابحث بالباركود أو الاسم أو التشغيلة أو الملاحظة أو التصنيف..." />
+          <input type="text" id="searchInput" oninput="renderItemsList()" placeholder="ابحث بالباركود أو الاسم أو التشغيلة أو المكان أو التصنيف..." />
         </div>
         <div class="form-row-2">
           <div class="form-group">
@@ -925,6 +930,44 @@
           <button type="button" class="btn btn-secondary" style="width:100%;" onclick="resetCategorySettingsToDefault()">↩ استعادة القوائم الافتراضية</button>
         </div>
       </div>
+
+      <!-- إعدادات الوحدات -->
+      <div class="card">
+        <h2>إعدادات وحدات القياس (Units)</h2>
+        <p style="font-size: 0.85rem; color: var(--muted); margin-bottom: 12px;">
+          إدارة وحدات القياس التي تظهر في قائمة «وحدة القياس» عند إضافة أو تعديل صنف.
+        </p>
+        <div class="form-group">
+          <label>إضافة وحدة قياس جديدة</label>
+          <div class="form-row-2">
+            <input type="text" id="newUnitInput" placeholder="مثال: عبوة / بخاخ / قطرة" />
+            <button type="button" class="btn btn-primary" onclick="addUnitOption()">+ إضافة وحدة</button>
+          </div>
+          <div class="chip-list" id="settings-units-chips"></div>
+        </div>
+        <div style="margin-top: 10px;">
+          <button type="button" class="btn btn-secondary" style="width:100%;" onclick="resetUnitsToDefault()">↩ استعادة الوحدات الافتراضية</button>
+        </div>
+      </div>
+
+      <!-- إعدادات المكان -->
+      <div class="card">
+        <h2>إعدادات الأماكن والملاحظات (Shelf / Location)</h2>
+        <p style="font-size: 0.85rem; color: var(--muted); margin-bottom: 12px;">
+          إدارة أماكن التخزين أو الملاحظات السريعة التي تظهر كاقتراحات في حقل «المكان / ملاحظة الصنف».
+        </p>
+        <div class="form-group">
+          <label>إضافة مكان أو ملاحظة جديدة</label>
+          <div class="form-row-2">
+            <input type="text" id="newLocationInput" placeholder="مثال: ثلاجة / رف أمامي / درج الأدوية" />
+            <button type="button" class="btn btn-primary" onclick="addLocationOption()">+ إضافة مكان</button>
+          </div>
+          <div class="chip-list" id="settings-locations-chips"></div>
+        </div>
+        <div style="margin-top: 10px;">
+          <button type="button" class="btn btn-secondary" style="width:100%;" onclick="resetLocationsToDefault()">↩ استعادة الأماكن الافتراضية</button>
+        </div>
+      </div>
     </section>
 
     <!-- 7. النسخ الاحتياطي -->
@@ -970,6 +1013,141 @@
   </div>
 
   <script>
+    // الإعدادات الافتراضية للوحدات والأماكن
+    const DEFAULT_UNITS = ['علبة', 'شريط', 'زجاجة', 'أنبوب', 'أمبول', 'كيس'];
+    const DEFAULT_LOCATIONS = ['رف أمامي', 'ثلاجة', 'مخزن', 'تحت الفحص', 'ركن الإكسبير'];
+
+    let unitOptions = JSON.parse(localStorage.getItem('pharma_unit_options') || 'null');
+    if (!Array.isArray(unitOptions) || unitOptions.length === 0) {
+      unitOptions = [...DEFAULT_UNITS];
+    }
+
+    let locationOptions = JSON.parse(localStorage.getItem('pharma_location_options') || 'null');
+    if (!Array.isArray(locationOptions) || locationOptions.length === 0) {
+      locationOptions = [...DEFAULT_LOCATIONS];
+    }
+
+    function syncUnitSelect(preferredVal = '') {
+      const select = document.getElementById('unit');
+      if (!select) return;
+      const current = preferredVal || select.value || unitOptions[0] || 'علبة';
+      select.innerHTML = unitOptions.map(u => `<option value="${u}">${u}</option>`).join('');
+      if (unitOptions.includes(current)) {
+        select.value = current;
+      } else if (unitOptions.length > 0) {
+        select.value = unitOptions[0];
+      }
+    }
+
+    function syncLocationDatalist() {
+      const dl = document.getElementById('locationList');
+      if (!dl) return;
+      dl.innerHTML = locationOptions.map(loc => `<option value="${loc}">`).join('');
+    }
+
+    function renderUnitsAndLocationsSettings() {
+      const unitsEl = document.getElementById('settings-units-chips');
+      if (unitsEl) {
+        unitsEl.innerHTML = unitOptions.map(u => {
+          const enc = encodeURIComponent(u);
+          return `<span class="chip-item">${u}<button type="button" class="chip-action-btn chip-rename" onclick="renameUnitOption(decodeURIComponent('${enc}'))" title="إعادة تسمية">✎</button><button type="button" class="chip-action-btn chip-remove" onclick="removeUnitOption(decodeURIComponent('${enc}'))" title="حذف">×</button></span>`;
+        }).join('');
+      }
+
+      const locsEl = document.getElementById('settings-locations-chips');
+      if (locsEl) {
+        locsEl.innerHTML = locationOptions.map(loc => {
+          const enc = encodeURIComponent(loc);
+          return `<span class="chip-item">${loc}<button type="button" class="chip-action-btn chip-rename" onclick="renameLocationOption(decodeURIComponent('${enc}'))" title="إعادة تسمية">✎</button><button type="button" class="chip-action-btn chip-remove" onclick="removeLocationOption(decodeURIComponent('${enc}'))" title="حذف">×</button></span>`;
+        }).join('');
+      }
+    }
+
+    function persistUnitAndLocationOptions() {
+      localStorage.setItem('pharma_unit_options', JSON.stringify(unitOptions));
+      localStorage.setItem('pharma_location_options', JSON.stringify(locationOptions));
+      syncUnitSelect();
+      syncLocationDatalist();
+      renderUnitsAndLocationsSettings();
+    }
+
+    function addUnitOption() {
+      const input = document.getElementById('newUnitInput');
+      const val = (input?.value || '').trim();
+      if (!val) return;
+      if (!unitOptions.includes(val)) unitOptions.push(val);
+      input.value = '';
+      persistUnitAndLocationOptions();
+      syncUnitSelect(val);
+    }
+
+    function renameUnitOption(oldUnit) {
+      const next = prompt('أدخل الاسم الجديد لوحدة القياس:', oldUnit);
+      if (next === null) return;
+      const clean = next.trim();
+      if (!clean || clean === oldUnit) return;
+      unitOptions = Array.from(new Set(unitOptions.map(u => u === oldUnit ? clean : u)));
+      if (confirm('هل تريد تحديث الدفعات المسجلة بهذه الوحدة إلى الاسم الجديد؟')) {
+        batches.forEach(b => {
+          if ((b.unit || '').trim() === oldUnit) b.unit = clean;
+        });
+        persistData();
+      }
+      persistUnitAndLocationOptions();
+    }
+
+    function removeUnitOption(unitVal) {
+      if (unitOptions.length <= 1) {
+        alert('يجب الإبقاء على وحدة قياس واحدة على الأقل.');
+        return;
+      }
+      if (!confirm(`حذف وحدة القياس "${unitVal}"؟`)) return;
+      unitOptions = unitOptions.filter(u => u !== unitVal);
+      persistUnitAndLocationOptions();
+    }
+
+    function resetUnitsToDefault() {
+      if (!confirm('هل تريد استعادة وحدات القياس الافتراضية؟')) return;
+      unitOptions = [...DEFAULT_UNITS];
+      persistUnitAndLocationOptions();
+    }
+
+    function addLocationOption() {
+      const input = document.getElementById('newLocationInput');
+      const val = (input?.value || '').trim();
+      if (!val) return;
+      if (!locationOptions.includes(val)) locationOptions.push(val);
+      input.value = '';
+      persistUnitAndLocationOptions();
+    }
+
+    function renameLocationOption(oldLoc) {
+      const next = prompt('أدخل الاسم الجديد للمكان / الملاحظة:', oldLoc);
+      if (next === null) return;
+      const clean = next.trim();
+      if (!clean || clean === oldLoc) return;
+      locationOptions = Array.from(new Set(locationOptions.map(l => l === oldLoc ? clean : l)));
+      if (confirm('هل تريد تحديث الدفعات المسجلة بهذا المكان إلى الاسم الجديد؟')) {
+        batches.forEach(b => {
+          if ((b.shelfNote || '').trim() === oldLoc) b.shelfNote = clean;
+        });
+        persistData();
+      }
+      persistUnitAndLocationOptions();
+    }
+
+    function removeLocationOption(locVal) {
+      if (!confirm(`حذف المكان "${locVal}" من القائمة؟`)) return;
+      locationOptions = locationOptions.filter(l => l !== locVal);
+      persistUnitAndLocationOptions();
+    }
+
+    function resetLocationsToDefault() {
+      if (!confirm('هل تريد استعادة الأماكن الافتراضية؟')) return;
+      locationOptions = [...DEFAULT_LOCATIONS];
+      persistUnitAndLocationOptions();
+    }
+
     // الإعدادات الافتراضية لخريطة الأشكال الصيدلانية (Sub Category / Dosage Form) والاستخدام (Usage)
     const DEFAULT_CATEGORY_DATA = {
       'Pharmaceuticals (Rx / OTC)': {
@@ -1240,6 +1418,7 @@
     }
 
     function renderSettingsSection() {
+      renderUnitsAndLocationsSettings();
       const targetSelect = document.getElementById('settingsTargetMainCat');
       if (!targetSelect) return;
 
@@ -1256,7 +1435,7 @@
         mainChipsEl.innerHTML = filteredCats.length
           ? filteredCats.map(cat => {
               const safeCat = encodeURIComponent(cat);
-              return `<span class="chip-item">${cat}<button type="button" class="chip-action-btn chip-rename" onclick="renameMainCategoryOption(decodeURIComponent('${safeCat}'))" title="إعادة تسمية">✎</button><button type="button" class="chip-action-btn chip-remove" onclick="removeMainCategoryOption(decodeURIComponent('${safeCat}'))" title="حذف">×</button></span>`;
+              return `<span class="chip-item" dir="ltr">${cat}<button type="button" class="chip-action-btn chip-rename" onclick="renameMainCategoryOption(decodeURIComponent('${safeCat}'))" title="إعادة تسمية">✎</button><button type="button" class="chip-action-btn chip-remove" onclick="removeMainCategoryOption(decodeURIComponent('${safeCat}'))" title="حذف">×</button></span>`;
             }).join('')
           : '<span style="font-size:0.8rem; color:var(--muted);">لا توجد تصنيفات مطابقة للبحث.</span>';
       }
@@ -1287,7 +1466,7 @@
         subChipsEl.innerHTML = forms.length
           ? forms.map(f => {
               const safeF = encodeURIComponent(f);
-              return `<span class="chip-item">${f}<button type="button" class="chip-action-btn chip-rename" onclick="renameSubCategoryOption(decodeURIComponent('${safeF}'))" title="إعادة تسمية">✎</button><button type="button" class="chip-action-btn chip-remove" onclick="removeSubCategoryOption(decodeURIComponent('${safeF}'))" title="حذف">×</button></span>`;
+              return `<span class="chip-item" dir="ltr">${f}<button type="button" class="chip-action-btn chip-rename" onclick="renameSubCategoryOption(decodeURIComponent('${safeF}'))" title="إعادة تسمية">✎</button><button type="button" class="chip-action-btn chip-remove" onclick="removeSubCategoryOption(decodeURIComponent('${safeF}'))" title="حذف">×</button></span>`;
             }).join('')
           : '<span style="font-size:0.8rem; color:var(--muted);">لا توجد أشكال مطابقة لهذا التصنيف.</span>';
       }
@@ -1296,7 +1475,7 @@
         usageChipsEl.innerHTML = usages.length
           ? usages.map(u => {
               const safeU = encodeURIComponent(u);
-              return `<span class="chip-item">${u}<button type="button" class="chip-action-btn chip-rename" onclick="renameUsageOption(decodeURIComponent('${safeU}'))" title="إعادة تسمية">✎</button><button type="button" class="chip-action-btn chip-remove" onclick="removeUsageOption(decodeURIComponent('${safeU}'))" title="حذف">×</button></span>`;
+              return `<span class="chip-item" dir="ltr">${u}<button type="button" class="chip-action-btn chip-rename" onclick="renameUsageOption(decodeURIComponent('${safeU}'))" title="إعادة تسمية">✎</button><button type="button" class="chip-action-btn chip-remove" onclick="removeUsageOption(decodeURIComponent('${safeU}'))" title="حذف">×</button></span>`;
             }).join('')
           : '<span style="font-size:0.8rem; color:var(--muted);">لا توجد استخدامات مطابقة لهذا التصنيف.</span>';
       }
@@ -1447,11 +1626,16 @@
     }
 
     function exportCategorySettingsJSON() {
-      const blob = new Blob([JSON.stringify(categorySettings, null, 2)], { type: 'application/json' });
+      const payload = {
+        categorySettings,
+        unitOptions,
+        locationOptions
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `pharmacy-category-settings-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `pharmacy-settings-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
     }
 
@@ -1469,13 +1653,20 @@
               globalForms: Array.isArray(targetObj.globalForms) ? targetObj.globalForms : [...DEFAULT_GLOBAL_FORMS],
               globalUsages: Array.isArray(targetObj.globalUsages) ? targetObj.globalUsages : [...DEFAULT_GLOBAL_USAGES]
             };
+            if (Array.isArray(parsed.unitOptions) && parsed.unitOptions.length > 0) {
+              unitOptions = parsed.unitOptions;
+            }
+            if (Array.isArray(parsed.locationOptions)) {
+              locationOptions = parsed.locationOptions;
+            }
+            persistUnitAndLocationOptions();
             saveCategorySettings();
-            alert('تم استيراد قوائم التصنيفات والأشكال والاستخدامات بنجاح.');
+            alert('تم استيراد الإعدادات بنجاح.');
           } else {
-            alert('ملف القوائم غير صالح.');
+            alert('ملف الإعدادات غير صالح.');
           }
         } catch (err) {
-          alert('تعذر قراءة ملف القوائم.');
+          alert('تعذر قراءة ملف الإعدادات.');
         }
       };
       reader.readAsText(file);
@@ -1648,6 +1839,7 @@
       const existingSys = systemStock.find(s => s.barcode === code);
 
       const tradeEl = document.getElementById('tradeName');
+      const shelfEl = document.getElementById('shelfNote');
       const mainEl = document.getElementById('mainCategory');
       const subEl = document.getElementById('subCategory');
       const usageEl = document.getElementById('usageNote');
@@ -1656,6 +1848,9 @@
         tradeEl.value = existingBatch?.tradeName || existingSys?.name || '';
       }
       if (existingBatch) {
+        if (shelfEl && !shelfEl.value.trim() && existingBatch.shelfNote) {
+          shelfEl.value = existingBatch.shelfNote;
+        }
         if (mainEl && !mainEl.value.trim() && existingBatch.mainCategory) {
           mainEl.value = existingBatch.mainCategory;
           syncCategorySuggestions();
@@ -1689,6 +1884,31 @@
       const year = parseInt(parts[0], 10);
       const month = parseInt(parts[1], 10);
       return new Date(year, month, 0);
+    }
+
+    function formatMonthEndISO(monthStr) {
+      if (!monthStr) return '';
+      const endDate = getMonthEndDate(monthStr);
+      const y = endDate.getFullYear();
+      const m = String(endDate.getMonth() + 1).padStart(2, '0');
+      const d = String(endDate.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function updateExpiryMonthEndPreview() {
+      const val = document.getElementById('expiryMonth')?.value || '';
+      const previewEl = document.getElementById('expiryMonthEndPreview');
+      if (!previewEl) return;
+      if (!val) {
+        previewEl.style.display = 'none';
+        previewEl.textContent = '';
+        return;
+      }
+      const endISO = formatMonthEndISO(val);
+      const days = getDaysUntilExpiry(val);
+      const statusText = days < 0 ? `منتهي منذ ${Math.abs(days)} يوم` : `متبقي ${days} يوم`;
+      previewEl.innerHTML = `آخر يوم في الشهر تلقائيًا: <strong>${endISO}</strong> (${statusText})`;
+      previewEl.style.display = 'block';
     }
 
     function getDaysUntilExpiry(monthStr) {
@@ -1817,7 +2037,7 @@
         'الكمية': 10,
         'وحدة القياس': 'علبة',
         'رقم التشغيلة': 'B1024',
-        'ملاحظة المكان': 'رف أمامي',
+        'المكان': 'رف أمامي',
         'Main Category': 'Pharmaceuticals (Rx / OTC)',
         'Sub Category': 'Tablets',
         'Usage': 'Analgesic & Antipyretic'
@@ -1887,7 +2107,7 @@
           const nameKeys = ['الاسم', 'الاسم التجاري', 'اسم الصنف', 'trade name', 'name', 'item', 'description'];
           const unitKeys = ['وحدة القياس', 'الوحدة', 'unit', 'uom'];
           const batchKeys = ['رقم التشغيلة', 'التشغيلة', 'batch', 'batch number', 'lot'];
-          const noteKeys = ['ملاحظة', 'ملاحظات', 'مكان', 'shelf', 'note', 'notes', 'location'];
+          const noteKeys = ['ملاحظة', 'ملاحظات', 'مكان', 'المكان', 'shelf', 'note', 'notes', 'location'];
           const mainCatKeys = ['التصنيف الرئيسي', 'main category', 'category'];
           const subCatKeys = ['التصنيف الفرعي', 'الشكل الدوائي', 'sub category', 'dosage form', 'form'];
           const usageKeys = ['الاستخدام', 'usage'];
@@ -1933,7 +2153,7 @@
               tradeName: nameCol !== -1 ? String(row[nameCol] ?? '').trim() : '',
               expiryMonth: expVal,
               quantity: qVal,
-              unit: unitCol !== -1 && String(row[unitCol] ?? '').trim() ? String(row[unitCol]).trim() : 'علبة',
+              unit: unitCol !== -1 && String(row[unitCol] ?? '').trim() ? String(row[unitCol]).trim() : (unitOptions[0] || 'علبة'),
               batchNumber: batchCol !== -1 ? String(row[batchCol] ?? '').trim() : '',
               shelfNote: noteCol !== -1 ? String(row[noteCol] ?? '').trim() : '',
               mainCategory: mainCatCol !== -1 ? String(row[mainCatCol] ?? '').trim() : '',
@@ -2055,8 +2275,9 @@
       document.getElementById('barcode').value = item.barcode || '';
       document.getElementById('tradeName').value = item.tradeName || '';
       document.getElementById('expiryMonth').value = item.expiryMonth || '';
+      updateExpiryMonthEndPreview();
       document.getElementById('quantity').value = item.quantity ?? 0;
-      document.getElementById('unit').value = item.unit || 'علبة';
+      syncUnitSelect(item.unit || unitOptions[0] || 'علبة');
       document.getElementById('batchNumber').value = item.batchNumber || '';
       document.getElementById('shelfNote').value = item.shelfNote || '';
       document.getElementById('mainCategory').value = item.mainCategory || '';
@@ -2083,7 +2304,9 @@
 
     function resetForm() {
       const keepDefaults = document.getElementById('keepShelfDefaults')?.checked;
-      const savedUnit = keepDefaults ? document.getElementById('unit').value : 'علبة';
+      const defaultUnit = unitOptions[0] || 'علبة';
+      const savedUnit = keepDefaults ? document.getElementById('unit').value : defaultUnit;
+      const savedShelf = keepDefaults ? document.getElementById('shelfNote').value : '';
       const savedMain = keepDefaults ? document.getElementById('mainCategory').value : '';
       const savedSub = keepDefaults ? document.getElementById('subCategory').value : '';
       const savedUsage = keepDefaults ? document.getElementById('usageNote').value : '';
@@ -2092,8 +2315,10 @@
       document.getElementById('editId').value = '';
       document.getElementById('keepShelfDefaults').checked = Boolean(keepDefaults);
       updateBarcodeLiveHint('');
+      updateExpiryMonthEndPreview();
 
-      document.getElementById('unit').value = savedUnit;
+      syncUnitSelect(savedUnit);
+      document.getElementById('shelfNote').value = savedShelf;
       document.getElementById('mainCategory').value = savedMain;
       syncCategorySuggestions();
       document.getElementById('subCategory').value = savedSub;
@@ -2265,6 +2490,7 @@
 
       recentEl.innerHTML = batches.slice(0, 5).map(b => {
         const catText = [b.mainCategory, b.subCategory].filter(Boolean).join(' / ');
+        const endISO = formatMonthEndISO(b.expiryMonth);
         return `
           <div class="item-row">
             <div class="item-header">
@@ -2272,9 +2498,9 @@
               ${getExpiryBadge(b)}
             </div>
             <div class="item-meta">
-              الكمية: <strong>${b.quantity} ${b.unit}</strong> | الصلاحية: ${b.expiryMonth}
+              الكمية: <strong>${b.quantity} ${b.unit}</strong> | الصلاحية: ${b.expiryMonth} (آخر يوم: ${endISO})
               ${b.batchNumber ? ` | التشغيلة: ${b.batchNumber}` : ''}
-              ${b.shelfNote ? ` | ملاحظة: ${b.shelfNote}` : ''}
+              ${b.shelfNote ? ` | المكان: ${b.shelfNote}` : ''}
               ${catText ? `<br>Category / Form: ${catText}` : ''}
               ${b.usageNote ? `<br>Usage: ${b.usageNote}` : ''}
               ${b.expiredDisposed && b.disposeReason ? `<br>حالة التصرف: ${b.disposeReason}` : ''}
@@ -2353,6 +2579,7 @@
         const days = getDaysUntilExpiry(b.expiryMonth);
         const isExpired = days < 0;
         const isCriticalSoon = days >= 0 && days <= 15;
+        const endISO = formatMonthEndISO(b.expiryMonth);
         const catText = [b.mainCategory, b.subCategory].filter(Boolean).join(' ← ');
         const multiSummary = getBarcodeSummary(b.barcode);
         const disposeBtn = isExpired
@@ -2375,10 +2602,10 @@
               </div>
             </div>
             <div class="item-meta">
-              الكمية: <strong>${b.quantity} ${b.unit}</strong> | الصلاحية: <strong>${b.expiryMonth}</strong> ${getExpiryBadge(b)}
+              الكمية: <strong>${b.quantity} ${b.unit}</strong> | الصلاحية: <strong>${b.expiryMonth}</strong> (نهاية الشهر: <strong>${endISO}</strong>) ${getExpiryBadge(b)}
               ${isCriticalSoon ? `<br><span style="color:var(--danger); font-weight:700;">⚠️ حرج جدًا: متبقي ${days} يوم فقط</span>` : ''}
               ${multiSummary ? `<br>${multiSummary}` : ''}<br>
-              ${b.batchNumber ? `رقم التشغيلة: ${b.batchNumber} | ` : ''}${b.shelfNote ? `ملاحظة: <strong>${b.shelfNote}</strong> | ` : ''}${catText ? `Category / Form: ${catText}` : ''}
+              ${b.batchNumber ? `رقم التشغيلة: ${b.batchNumber} | ` : ''}${b.shelfNote ? `المكان: <strong>${b.shelfNote}</strong> | ` : ''}${catText ? `Category / Form: ${catText}` : ''}
               ${b.usageNote ? `<br>Usage: <strong>${b.usageNote}</strong>` : ''}
               ${b.expiredDisposed && b.disposeReason ? `<br>ملاحظة التصرف: <strong>${b.disposeReason}</strong>` : ''}
             </div>
@@ -2790,6 +3017,7 @@
         const days = getDaysUntilExpiry(b.expiryMonth);
         const isExpired = days < 0;
         const isCriticalSoon = days >= 0 && days <= 15;
+        const endISO = formatMonthEndISO(b.expiryMonth);
         const urgentText = isExpired
           ? `منتهي منذ ${Math.abs(days)} يوم`
           : `متبقي ${days} يوم`;
@@ -2811,9 +3039,9 @@
               </div>
             </div>
             <div class="item-meta">
-              الصلاحية: <strong>${b.expiryMonth}</strong> | <strong>${urgentText}</strong> | الكمية: ${b.quantity} ${b.unit}
+              الصلاحية: <strong>${b.expiryMonth}</strong> (نهاية الشهر: <strong>${endISO}</strong>) | <strong>${urgentText}</strong> | الكمية: ${b.quantity} ${b.unit}
               ${b.batchNumber ? ` | التشغيلة: ${b.batchNumber}` : ''}
-              ${b.shelfNote ? ` | ملاحظة: ${b.shelfNote}` : ''}
+              ${b.shelfNote ? ` | المكان: ${b.shelfNote}` : ''}
               ${b.usageNote ? `<br>Usage: ${b.usageNote}` : ''}
               ${b.expiredDisposed && b.disposeReason ? `<br>التصرف: <strong>${b.disposeReason}</strong>` : ''}
             </div>
@@ -2829,6 +3057,7 @@
           'الباركود': b.barcode,
           'الاسم التجاري': b.tradeName || '',
           'تاريخ الصلاحية': b.expiryMonth,
+          'آخر يوم في الشهر': formatMonthEndISO(b.expiryMonth),
           'الكمية': b.quantity,
           'وحدة القياس': b.unit,
           'رقم التشغيلة': b.batchNumber || '',
@@ -2857,6 +3086,8 @@
         varianceNotes,
         reviewedBarcodes,
         categorySettings,
+        unitOptions,
+        locationOptions,
         exportedAt: new Date().toISOString()
       };
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
@@ -2873,10 +3104,11 @@
         'الباركود': b.barcode,
         'الاسم التجاري': b.tradeName || '',
         'تاريخ الصلاحية (شهر/سنة)': b.expiryMonth,
+        'آخر يوم في الشهر': formatMonthEndISO(b.expiryMonth),
         'الكمية': b.quantity,
         'وحدة القياس': b.unit,
         'رقم التشغيلة': b.batchNumber || '',
-        'ملاحظة المكان': b.shelfNote || '',
+        'المكان': b.shelfNote || '',
         'Main Category': b.mainCategory || '',
         'Sub Category': b.subCategory || '',
         'Usage': b.usageNote || '',
@@ -2939,9 +3171,9 @@
 
     function exportCSV() {
       if (batches.length === 0) return alert('لا توجد أصناف لتصديرها');
-      const headers = ['الباركود', 'الاسم التجاري', 'تاريخ الصلاحية', 'الكمية', 'وحدة القياس', 'رقم التشغيلة', 'ملاحظة المكان', 'Main Category', 'Sub Category', 'Usage'];
+      const headers = ['الباركود', 'الاسم التجاري', 'تاريخ الصلاحية', 'آخر يوم في الشهر', 'الكمية', 'وحدة القياس', 'رقم التشغيلة', 'المكان', 'Main Category', 'Sub Category', 'Usage'];
       const rows = batches.map(b => [
-        b.barcode, b.tradeName, b.expiryMonth, b.quantity, b.unit, b.batchNumber, b.shelfNote, b.mainCategory, b.subCategory, b.usageNote
+        b.barcode, b.tradeName, b.expiryMonth, formatMonthEndISO(b.expiryMonth), b.quantity, b.unit, b.batchNumber, b.shelfNote, b.mainCategory, b.subCategory, b.usageNote
       ].map(v => `"${(v ?? '').toString().replace(/"/g, '""')}"`).join(','));
 
       const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
@@ -2980,6 +3212,14 @@
               categorySettings = parsed.categorySettings;
               localStorage.setItem('pharma_category_settings', JSON.stringify(categorySettings));
             }
+            if (Array.isArray(parsed.unitOptions) && parsed.unitOptions.length > 0) {
+              unitOptions = parsed.unitOptions;
+              localStorage.setItem('pharma_unit_options', JSON.stringify(unitOptions));
+            }
+            if (Array.isArray(parsed.locationOptions)) {
+              locationOptions = parsed.locationOptions;
+              localStorage.setItem('pharma_location_options', JSON.stringify(locationOptions));
+            }
             persistData();
             alert('تمت استعادة النسخة الاحتياطية بنجاح!');
           } else {
@@ -2994,8 +3234,11 @@
     }
 
     function refreshAll() {
+      syncUnitSelect();
+      syncLocationDatalist();
       syncMainCategoryDatalist();
       syncCategorySuggestions();
+      updateExpiryMonthEndPreview();
       renderDashboard();
       renderItemsList();
       renderSystemSection();
