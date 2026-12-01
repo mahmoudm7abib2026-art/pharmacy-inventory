@@ -4300,5 +4300,425 @@
     setupDynamicManifestAndSw();
     refreshAll();
   </script>
+  <style>
+  .archive-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    z-index: 9999;
+  }
+  .archive-modal-backdrop.open {
+    display: flex;
+  }
+  .archive-modal-box {
+    background: #ffffff;
+    color: #1f2937;
+    width: 100%;
+    max-width: 680px;
+    max-height: 86vh;
+    overflow-y: auto;
+    border-radius: 14px;
+    padding: 16px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+    border: 1px solid #e5e7eb;
+  }
+  .archive-modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #e5e7eb;
+  }
+  .archive-badge-sale {
+    background: #dcfce7;
+    color: #15803d;
+  }
+  .archive-badge-transfer {
+    background: #e0f2fe;
+    color: #0369a1;
+  }
+</style>
+
+<div id="presavedArchiveModal" class="archive-modal-backdrop" onclick="if(event.target===this) closePresavedArchiveModal()">
+  <div class="archive-modal-box">
+    <div class="archive-modal-header">
+      <h3>📦 أرشيف الأصناف المصرّفة قبل الإكسبير</h3>
+      <button type="button" class="btn btn-secondary" style="padding:5px 10px; font-size:0.8rem;" onclick="closePresavedArchiveModal()">✕ إغلاق</button>
+    </div>
+
+    <div class="summary-strip" id="presaved-archive-stats"></div>
+
+    <div class="form-row-2">
+      <div class="form-group">
+        <label>نوع التصرف</label>
+        <select id="presavedArchiveTypeFilter" onchange="renderPresavedArchiveModalList()">
+          <option value="all">الكل (بيع + تحويل للمخزن)</option>
+          <option value="sale">تم بيعه فقط</option>
+          <option value="transfer">تم تحويله للمخزن فقط</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>بحث بالباركود أو الاسم أو الملاحظة</label>
+        <input type="text" id="presavedArchiveSearch" oninput="renderPresavedArchiveModalList()" placeholder="ابحث في الأرشيف..." />
+      </div>
+    </div>
+
+    <div class="btn-row" style="margin-bottom: 12px;">
+      <button type="button" class="btn btn-excel" onclick="exportPresavedArchiveExcel()">📊 تصدير الأرشيف Excel</button>
+      <button type="button" class="btn btn-danger" onclick="clearPresavedArchive()">مسح الأرشيف</button>
+    </div>
+
+    <div id="presaved-archive-list"></div>
+  </div>
+</div>
+
+<script>
+  (function() {
+    const ARCHIVE_STORAGE_KEY = 'pharma_presaved_expiry_archive';
+    let presavedArchive = [];
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(ARCHIVE_STORAGE_KEY) || '[]');
+      if (Array.isArray(saved)) presavedArchive = saved;
+    } catch (e) {
+      presavedArchive = [];
+    }
+
+    function savePresavedArchiveOnly() {
+      localStorage.setItem(ARCHIVE_STORAGE_KEY, JSON.stringify(presavedArchive));
+    }
+
+    function ensureDashboardArchiveCard() {
+      const dashSection = document.getElementById('dashboard');
+      if (!dashSection || document.getElementById('presaved-archive-dash-card')) return;
+
+      const kpiGrid = dashSection.querySelector('.kpi-grid');
+      if (!kpiGrid) return;
+
+      const card = document.createElement('div');
+      card.id = 'presaved-archive-dash-card';
+      card.className = 'card';
+      card.style.marginTop = '4px';
+      card.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+          <h2 style="margin:0;">📦 الأرشيف (مصرّف قبل الإكسبير)</h2>
+          <span class="badge badge-success" id="dash-archive-count-badge">0 عملية</span>
+        </div>
+        <p style="font-size:0.83rem; color:var(--muted); margin-bottom:10px;" id="dash-archive-breakdown">
+          بيع: <strong>0</strong> وحدة · تحويل للمخزن: <strong>0</strong> وحدة · إجمالي الوحدات المصرّفة: <strong>0</strong>
+        </p>
+        <div class="btn-row" style="margin-top:0;">
+          <button type="button" class="btn btn-primary" onclick="openPresavedArchiveModal()">فتح سجل الأرشيف</button>
+          <button type="button" class="btn btn-excel" onclick="exportPresavedArchiveExcel()">📊 تصدير Excel</button>
+        </div>
+      `;
+      kpiGrid.insertAdjacentElement('afterend', card);
+    }
+
+    function injectArchiveButtonsIntoRows() {
+      if (typeof batches === 'undefined' || !Array.isArray(batches)) return;
+
+      ['items-list', 'expiry-list'].forEach(containerId => {
+        const container = document.getElementById(containerId);
+        if (!container) return;
+
+        container.querySelectorAll('.item-row').forEach(row => {
+          const actionBtns = row.querySelector('.action-btns');
+          if (!actionBtns || actionBtns.querySelector('.btn-presave-archive')) return;
+
+          const editBtn = actionBtns.querySelector('button[onclick^="editItem("]');
+          const delBtn = actionBtns.querySelector('button[onclick^="deleteItem("]');
+          const refBtn = editBtn || delBtn;
+          if (!refBtn) return;
+
+          const match = (refBtn.getAttribute('onclick') || '').match(/'([^']+)'/);
+          if (!match) return;
+          const batchId = match[1];
+          const batch = batches.find(b => b.id === batchId);
+          if (!batch) return;
+
+          const days = typeof getDaysUntilExpiry === 'function' ? getDaysUntilExpiry(batch.expiryMonth) : 1;
+          if (days < 0) return;
+
+          const archiveBtn = document.createElement('button');
+          archiveBtn.type = 'button';
+          archiveBtn.className = 'btn btn-edit btn-presave-archive';
+          archiveBtn.textContent = 'أرشفة (تم تصريفه)';
+          archiveBtn.onclick = function() {
+            window.archiveBatchBeforeExpiry(batchId);
+          };
+          actionBtns.insertBefore(archiveBtn, refBtn);
+        });
+      });
+    }
+
+    window.archiveBatchBeforeExpiry = function(batchId) {
+      if (!Array.isArray(batches)) return;
+      const idx = batches.findIndex(b => b.id === batchId);
+      if (idx === -1) return;
+
+      const batch = batches[idx];
+      const currentQty = parseInt(batch.quantity, 10) || 0;
+      if (currentQty <= 0) {
+        alert('كمية هذه الدفعة صفر ولا توجد وحدات لتصريفها.');
+        return;
+      }
+
+      const methodChoice = prompt(
+        `أرشفة الصنف (${batch.tradeName || batch.barcode}) قبل انتهاء الصلاحية (${batch.expiryMonth}):\n` +
+        `اختر طريقة التصرف:\n` +
+        `1 = تم بيعه\n` +
+        `2 = تم تحويله للمخزن`,
+        '1'
+      );
+      if (methodChoice === null) return;
+
+      const cleanChoice = methodChoice.trim();
+      let disposeType = 'sale';
+      let disposeLabel = 'تم بيعه';
+      if (cleanChoice === '2' || cleanChoice.includes('مخزن') || cleanChoice.toLowerCase().includes('transfer')) {
+        disposeType = 'transfer';
+        disposeLabel = 'تم تحويله للمخزن';
+      } else if (cleanChoice !== '1' && !cleanChoice.includes('بيع') && !cleanChoice.toLowerCase().includes('sale')) {
+        alert('اختر 1 للبيع أو 2 للتحويل للمخزن.');
+        return;
+      }
+
+      const qtyInput = prompt(
+        `أدخل الكمية التي تم تصريفها (${disposeLabel}) من أصل ${currentQty} ${batch.unit || 'علبة'}:`,
+        String(currentQty)
+      );
+      if (qtyInput === null) return;
+
+      const qtyToArchive = parseInt(qtyInput, 10);
+      if (Number.isNaN(qtyToArchive) || qtyToArchive <= 0 || qtyToArchive > currentQty) {
+        alert(`من فضلك أدخل كمية صحيحة بين 1 و ${currentQty}.`);
+        return;
+      }
+
+      const noteInput = prompt('ملاحظة إضافية (اختياري):', '') || '';
+
+      const daysLeft = typeof getDaysUntilExpiry === 'function' ? getDaysUntilExpiry(batch.expiryMonth) : null;
+      const monthEnd = typeof formatMonthEndISO === 'function' ? formatMonthEndISO(batch.expiryMonth) : '';
+
+      presavedArchive.unshift({
+        archiveId: 'arc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        sourceBatchId: batch.id,
+        barcode: batch.barcode || '',
+        tradeName: batch.tradeName || '',
+        expiryMonth: batch.expiryMonth || '',
+        monthEndDate: monthEnd,
+        daysBeforeExpiryAtArchive: daysLeft,
+        archivedQty: qtyToArchive,
+        unit: batch.unit || 'علبة',
+        batchNumber: batch.batchNumber || '',
+        shelfNote: batch.shelfNote || '',
+        mainCategory: batch.mainCategory || '',
+        subCategory: batch.subCategory || '',
+        usageNote: batch.usageNote || '',
+        disposeType,
+        disposeLabel,
+        note: noteInput.trim(),
+        archivedAt: new Date().toLocaleString('ar-EG')
+      });
+      savePresavedArchiveOnly();
+
+      if (qtyToArchive >= currentQty) {
+        batches.splice(idx, 1);
+      } else {
+        batch.quantity = currentQty - qtyToArchive;
+        batch.updatedAt = new Date().toLocaleDateString('ar-EG');
+      }
+
+      if (typeof persistData === 'function') {
+        persistData();
+      }
+      updatePresavedArchiveDashboard();
+      renderPresavedArchiveModalList();
+      alert(`تمت أرشفة ${qtyToArchive} ${batch.unit || 'علبة'} (${disposeLabel}) بنجاح.`);
+    };
+
+    window.deletePresavedArchiveEntry = function(archiveId) {
+      if (!confirm('حذف هذا السجل من الأرشيف؟')) return;
+      presavedArchive = presavedArchive.filter(item => item.archiveId !== archiveId);
+      savePresavedArchiveOnly();
+      updatePresavedArchiveDashboard();
+      renderPresavedArchiveModalList();
+    };
+
+    window.clearPresavedArchive = function() {
+      if (presavedArchive.length === 0) return;
+      if (!confirm('هل أنت متأكد من مسح جميع سجلات الأرشيف؟')) return;
+      presavedArchive = [];
+      savePresavedArchiveOnly();
+      updatePresavedArchiveDashboard();
+      renderPresavedArchiveModalList();
+    };
+
+    window.openPresavedArchiveModal = function() {
+      const modal = document.getElementById('presavedArchiveModal');
+      if (!modal) return;
+      modal.classList.add('open');
+      renderPresavedArchiveModalList();
+    };
+
+    window.closePresavedArchiveModal = function() {
+      const modal = document.getElementById('presavedArchiveModal');
+      if (modal) modal.classList.remove('open');
+    };
+
+    window.renderPresavedArchiveModalList = function() {
+      const statsEl = document.getElementById('presaved-archive-stats');
+      const listEl = document.getElementById('presaved-archive-list');
+      if (!statsEl || !listEl) return;
+
+      const typeFilter = document.getElementById('presavedArchiveTypeFilter')?.value || 'all';
+      const q = (document.getElementById('presavedArchiveSearch')?.value || '').trim().toLowerCase();
+
+      const saleUnits = presavedArchive
+        .filter(i => i.disposeType === 'sale')
+        .reduce((s, i) => s + (parseInt(i.archivedQty, 10) || 0), 0);
+      const transferUnits = presavedArchive
+        .filter(i => i.disposeType === 'transfer')
+        .reduce((s, i) => s + (parseInt(i.archivedQty, 10) || 0), 0);
+
+      statsEl.innerHTML =
+        `<span class="summary-pill">إجمالي السجلات: <strong>${presavedArchive.length}</strong></span>` +
+        `<span class="summary-pill">بيع: <strong>${saleUnits}</strong> وحدة</span>` +
+        `<span class="summary-pill">تحويل للمخزن: <strong>${transferUnits}</strong> وحدة</span>`;
+
+      const filtered = presavedArchive.filter(item => {
+        const matchesType = typeFilter === 'all' || item.disposeType === typeFilter;
+        const matchesQuery = !q ||
+          (item.barcode || '').toLowerCase().includes(q) ||
+          (item.tradeName || '').toLowerCase().includes(q) ||
+          (item.note || '').toLowerCase().includes(q) ||
+          (item.batchNumber || '').toLowerCase().includes(q);
+        return matchesType && matchesQuery;
+      });
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = '<div class="empty-msg">لا توجد أصناف مؤرشفة مطابقة للبحث.</div>';
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(item => {
+        const badgeCls = item.disposeType === 'transfer' ? 'archive-badge-transfer' : 'archive-badge-sale';
+        const daysInfo = typeof item.daysBeforeExpiryAtArchive === 'number' && item.daysBeforeExpiryAtArchive >= 0
+          ? ` | قبل الانتهاء بـ <strong>${item.daysBeforeExpiryAtArchive}</strong> يوم`
+          : '';
+        return `
+          <div class="item-row">
+            <div class="item-header">
+              <div>
+                <div class="item-title">${item.tradeName || 'بدون اسم تجاري'}</div>
+                <div style="font-size:0.82rem; color:var(--text); font-weight:600;">باركود: ${item.barcode}</div>
+              </div>
+              <div class="action-btns">
+                <span class="badge ${badgeCls}">${item.disposeLabel}</span>
+                <button type="button" class="btn btn-danger" onclick="deletePresavedArchiveEntry('${item.archiveId}')">حذف</button>
+              </div>
+            </div>
+            <div class="item-meta">
+              الكمية المصرّفة: <strong>${item.archivedQty} ${item.unit}</strong> | الصلاحية: <strong>${item.expiryMonth}</strong>${daysInfo}<br>
+              تاريخ الأرشفة: ${item.archivedAt || ''}
+              ${item.batchNumber ? ` | التشغيلة: ${item.batchNumber}` : ''}
+              ${item.shelfNote ? ` | المكان: ${item.shelfNote}` : ''}
+              ${item.note ? `<br>ملاحظة: <strong>${item.note}</strong>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    };
+
+    window.exportPresavedArchiveExcel = function() {
+      if (typeof XLSX === 'undefined') return alert('مكتبة Excel غير محملة.');
+      if (presavedArchive.length === 0) return alert('الأرشيف فارغ حاليًا.');
+
+      const rows = presavedArchive.map(item => ({
+        'الباركود': item.barcode,
+        'الاسم التجاري': item.tradeName || '',
+        'نوع التصرف': item.disposeLabel,
+        'الكمية المصرّفة': item.archivedQty,
+        'وحدة القياس': item.unit,
+        'تاريخ الصلاحية': item.expiryMonth,
+        'أيام متبقية وقت الأرشفة': item.daysBeforeExpiryAtArchive ?? '',
+        'رقم التشغيلة': item.batchNumber || '',
+        'المكان': item.shelfNote || '',
+        'ملاحظة': item.note || '',
+        'تاريخ الأرشفة': item.archivedAt || ''
+      }));
+
+      const ws = XLSX.utils.json_to_sheet(rows);
+      ws['!dir'] = 'rtl';
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'الأرشيف_قبل_الإكسبير');
+      XLSX.writeFile(wb, `pharmacy-presaved-archive-${new Date().toISOString().slice(0, 10)}.xlsx`);
+    };
+
+    function updatePresavedArchiveDashboard() {
+      ensureDashboardArchiveCard();
+      const badge = document.getElementById('dash-archive-count-badge');
+      const breakdown = document.getElementById('dash-archive-breakdown');
+
+      const saleUnits = presavedArchive
+        .filter(i => i.disposeType === 'sale')
+        .reduce((s, i) => s + (parseInt(i.archivedQty, 10) || 0), 0);
+      const transferUnits = presavedArchive
+        .filter(i => i.disposeType === 'transfer')
+        .reduce((s, i) => s + (parseInt(i.archivedQty, 10) || 0), 0);
+      const totalUnits = saleUnits + transferUnits;
+
+      if (badge) badge.textContent = `${presavedArchive.length} عملية`;
+      if (breakdown) {
+        breakdown.innerHTML =
+          `بيع: <strong>${saleUnits}</strong> وحدة · تحويل للمخزن: <strong>${transferUnits}</strong> وحدة · إجمالي الوحدات المصرّفة: <strong>${totalUnits}</strong>`;
+      }
+    }
+
+    // ربط الأرشيف تلقائيًا بنسخ JSON الاحتياطية عند التصدير أو الاستعادة
+    if (typeof window.buildBackupPayloadObject === 'function') {
+      const origBuildBackup = window.buildBackupPayloadObject;
+      window.buildBackupPayloadObject = function() {
+        const base = origBuildBackup();
+        return {
+          ...base,
+          presavedExpiryArchive: presavedArchive
+        };
+      };
+    }
+
+    if (typeof window.applyBackupObject === 'function') {
+      const origApplyBackup = window.applyBackupObject;
+      window.applyBackupObject = function(parsed) {
+        origApplyBackup(parsed);
+        if (parsed && Array.isArray(parsed.presavedExpiryArchive)) {
+          presavedArchive = parsed.presavedExpiryArchive;
+          savePresavedArchiveOnly();
+        }
+        updatePresavedArchiveDashboard();
+      };
+    }
+
+    if (typeof window.refreshAll === 'function') {
+      const origRefreshAll = window.refreshAll;
+      window.refreshAll = function() {
+        origRefreshAll();
+        ensureDashboardArchiveCard();
+        updatePresavedArchiveDashboard();
+        injectArchiveButtonsIntoRows();
+      };
+    }
+
+    ensureDashboardArchiveCard();
+    updatePresavedArchiveDashboard();
+    injectArchiveButtonsIntoRows();
+  })();
+</script>
 </body>
 </html>
