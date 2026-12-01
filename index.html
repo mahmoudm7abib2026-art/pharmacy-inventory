@@ -4720,5 +4720,1017 @@
     injectArchiveButtonsIntoRows();
   })();
 </script>
+  <script>
+  (function() {
+    const IDB_NAME = 'pharma_inventory_scale_db';
+    const IDB_STORE = 'snapshots';
+
+    function openScaleDB() {
+      return new Promise((resolve) => {
+        if (!('indexedDB' in window)) return resolve(null);
+        try {
+          const req = indexedDB.open(IDB_NAME, 1);
+          req.onupgradeneeded = function() {
+            const db = req.result;
+            if (!db.objectStoreNames.contains(IDB_STORE)) {
+              db.createObjectStore(IDB_STORE);
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => resolve(null);
+        } catch (e) {
+          resolve(null);
+        }
+      });
+    }
+
+    async function saveSnapshotToIDB() {
+      const db = await openScaleDB();
+      if (!db) return;
+      try {
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        const store = tx.objectStore(IDB_STORE);
+        const payload = {
+          batches: typeof batches !== 'undefined' ? batches : [],
+          systemStock: typeof systemStock !== 'undefined' ? systemStock : [],
+          presavedArchive: JSON.parse(localStorage.getItem('pharma_presaved_expiry_archive') || '[]'),
+          savedAt: new Date().toISOString()
+        };
+        store.put(payload, 'latest_state');
+      } catch (e) {}
+    }
+
+    function buildBarcodeLookup() {
+      const map = new Map();
+      const sources = [
+        ...(typeof batches !== 'undefined' && Array.isArray(batches) ? batches : []),
+        ...(typeof systemStock !== 'undefined' && Array.isArray(systemStock) ? systemStock : []),
+        ...JSON.parse(localStorage.getItem('pharma_presaved_expiry_archive') || '[]')
+      ];
+
+      sources.forEach(item => {
+        const code = String(item.barcode || '').trim();
+        if (!code) return;
+        const existing = map.get(code) || {};
+        map.set(code, {
+          tradeName: existing.tradeName || item.tradeName || '',
+          unit: existing.unit || item.unit || '',
+          shelfNote: existing.shelfNote || item.shelfNote || '',
+          mainCategory: existing.mainCategory || item.mainCategory || '',
+          subCategory: existing.subCategory || item.subCategory || '',
+          usageNote: existing.usageNote || item.usageNote || ''
+        });
+      });
+      return map;
+    }
+
+    function attachBarcodeAutofill() {
+      const barcodeInput = document.getElementById('barcode');
+      if (!barcodeInput || barcodeInput.dataset.autofillBound) return;
+      barcodeInput.dataset.autofillBound = '1';
+
+      const applyLookup = () => {
+        const code = String(barcodeInput.value || '').trim();
+        if (!code) return;
+        const lookup = buildBarcodeLookup().get(code);
+        if (!lookup) return;
+
+        const fields = [
+          ['tradeName', lookup.tradeName],
+          ['unit', lookup.unit],
+          ['shelfNote', lookup.shelfNote],
+          ['mainCategory', lookup.mainCategory],
+          ['subCategory', lookup.subCategory],
+          ['usageNote', lookup.usageNote]
+        ];
+
+        fields.forEach(([id, val]) => {
+          const el = document.getElementById(id);
+          if (el && !String(el.value || '').trim() && val) {
+            el.value = val;
+            el.dispatchEvent(new Event('change', { bubbles: true }));
+          }
+        });
+      };
+
+      barcodeInput.addEventListener('change', applyLookup);
+      barcodeInput.addEventListener('blur', applyLookup);
+    }
+
+    function ensureShelfFilterControls() {
+      if (typeof batches === 'undefined' || !Array.isArray(batches)) return;
+
+      const locations = Array.from(new Set(
+        batches.map(b => String(b.shelfNote || '').trim()).filter(Boolean)
+      )).sort();
+
+      [
+        { containerId: 'items-list', selectId: 'scaleShelfFilterItems', targetFnName: 'renderItems' },
+        { containerId: 'expiry-list', selectId: 'scaleShelfFilterExpiry', targetFnName: 'renderExpiry' }
+      ].forEach(cfg => {
+        const listEl = document.getElementById(cfg.containerId);
+        if (!listEl || !listEl.parentElement) return;
+
+        let select = document.getElementById(cfg.selectId);
+        if (!select) {
+          const bar = document.createElement('div');
+          bar.style.cssText = 'display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:8px 0 10px;';
+          bar.innerHTML = `
+            <label for="${cfg.selectId}" style="font-size:0.82rem; font-weight:700; margin:0;">تصفية بالمكان / الرف:</label>
+            <select id="${cfg.selectId}" style="max-width:240px; padding:6px 10px; border-radius:8px; border:1px solid #cbd5e1; font-size:0.85rem;"></select>
+          `;
+          listEl.parentElement.insertBefore(bar, listEl);
+          select = document.getElementById(cfg.selectId);
+          select.addEventListener('change', () => {
+            if (typeof window[cfg.targetFnName] === 'function') {
+              window[cfg.targetFnName]();
+            }
+          });
+        }
+
+        const prevVal = select.value;
+        select.innerHTML = `<option value="">كل الأماكن / الأرفف (${locations.length})</option>` +
+          locations.map(loc => `<option value="${loc.replace(/"/g, '&quot;')}">${loc}</option>`).join('');
+        if (locations.includes(prevVal)) {
+          select.value = prevVal;
+        }
+      });
+    }
+
+    const pageLimits = {
+      'items-list': 60,
+      'expiry-list': 60,
+      'diff-list': 60
+    };
+
+    function applyPaginationToList(containerId, filterShelfSelectId) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+
+      const selectedShelf = filterShelfSelectId
+        ? String(document.getElementById(filterShelfSelectId)?.value || '').trim()
+        : '';
+
+      const rows = Array.from(container.querySelectorAll('.item-row'));
+      if (rows.length === 0) {
+        const oldBtn = document.getElementById(containerId + '-load-more');
+        if (oldBtn) oldBtn.remove();
+        return;
+      }
+
+      const matchingRows = selectedShelf
+        ? rows.filter(r => r.textContent.includes(selectedShelf))
+        : rows;
+
+      const limit = pageLimits[containerId] || 60;
+      let shownCount = 0;
+
+      rows.forEach(r => { r.style.display = 'none'; });
+      matchingRows.forEach(r => {
+        if (shownCount < limit) {
+          r.style.display = '';
+          shownCount++;
+        }
+      });
+
+      let moreBtn = document.getElementById(containerId + '-load-more');
+      if (moreBtn) moreBtn.remove();
+
+      const remaining = matchingRows.length - shownCount;
+      if (remaining > 0) {
+        moreBtn = document.createElement('button');
+        moreBtn.type = 'button';
+        moreBtn.id = containerId + '-load-more';
+        moreBtn.className = 'btn btn-secondary';
+        moreBtn.style.cssText = 'width:100%; margin-top:8px;';
+        moreBtn.textContent = `عرض المزيد (متبقي ${remaining} سجل من أصل ${matchingRows.length})`;
+        moreBtn.onclick = function() {
+          pageLimits[containerId] = (pageLimits[containerId] || 60) + 100;
+          applyPaginationToList(containerId, filterShelfSelectId);
+        };
+        container.insertAdjacentElement('afterend', moreBtn);
+      }
+    }
+
+    function runScaleEnhancements() {
+      attachBarcodeAutofill();
+      ensureShelfFilterControls();
+      applyPaginationToList('items-list', 'scaleShelfFilterItems');
+      applyPaginationToList('expiry-list', 'scaleShelfFilterExpiry');
+      applyPaginationToList('diff-list', null);
+      saveSnapshotToIDB();
+    }
+
+    if (typeof window.refreshAll === 'function') {
+      const origRefreshAll = window.refreshAll;
+      window.refreshAll = function() {
+        origRefreshAll();
+        runScaleEnhancements();
+      };
+    }
+
+    if (typeof window.persistData === 'function') {
+      const origPersistData = window.persistData;
+      window.persistData = function() {
+        origPersistData();
+        saveSnapshotToIDB();
+      };
+    }
+
+    runScaleEnhancements();
+  })();
+</script>
+  <script>
+  (function() {
+    function renderBarcodeSummaryBanner() {
+      const itemsList = document.getElementById('items-list');
+      if (!itemsList || typeof batches === 'undefined' || !Array.isArray(batches)) return;
+
+      let banner = document.getElementById('scale-barcode-fefo-banner');
+      if (!banner) {
+        banner = document.createElement('div');
+        banner.id = 'scale-barcode-fefo-banner';
+        banner.style.cssText = 'margin-bottom:10px;';
+        itemsList.parentElement.insertBefore(banner, itemsList);
+      }
+
+      const searchVal = String(
+        document.getElementById('searchInput')?.value ||
+        document.getElementById('itemSearch')?.value ||
+        ''
+      ).trim().toLowerCase();
+
+      if (!searchVal) {
+        banner.innerHTML = '';
+        return;
+      }
+
+      const matched = batches.filter(b =>
+        String(b.barcode || '').toLowerCase().includes(searchVal) ||
+        String(b.tradeName || '').toLowerCase().includes(searchVal)
+      );
+
+      if (matched.length === 0) {
+        banner.innerHTML = '';
+        return;
+      }
+
+      const grouped = new Map();
+      matched.forEach(b => {
+        const code = String(b.barcode || 'غير محدد');
+        const entry = grouped.get(code) || {
+          barcode: code,
+          tradeName: b.tradeName || '',
+          totalQty: 0,
+          unit: b.unit || 'علبة',
+          expiries: [],
+          batchCount: 0
+        };
+        entry.totalQty += parseInt(b.quantity, 10) || 0;
+        entry.batchCount += 1;
+        if (b.expiryMonth) entry.expiries.push(b.expiryMonth);
+        if (!entry.tradeName && b.tradeName) entry.tradeName = b.tradeName;
+        grouped.set(code, entry);
+      });
+
+      const cardsHtml = Array.from(grouped.values()).slice(0, 5).map(g => {
+        const sortedExp = g.expiries.slice().sort();
+        const nearestExp = sortedExp[0] || 'غير محدد';
+        const multiNote = g.batchCount > 1
+          ? ` · <strong>${g.batchCount}</strong> دفعات (أقرب صلاحية: <strong>${nearestExp}</strong> — FEFO)`
+          : ` · صلاحية: <strong>${nearestExp}</strong>`;
+        return `
+          <div class="summary-strip" style="margin-bottom:6px;">
+            <span class="summary-pill">
+              ${g.tradeName ? `<strong>${g.tradeName}</strong> (${g.barcode})` : `باركود: <strong>${g.barcode}</strong>`}:
+              إجمالي <strong>${g.totalQty}</strong> ${g.unit}${multiNote}
+            </span>
+          </div>
+        `;
+      }).join('');
+
+      banner.innerHTML = cardsHtml;
+    }
+
+    function ensureDiffQuickFilters() {
+      const diffList = document.getElementById('diff-list');
+      if (!diffList || document.getElementById('scale-diff-quick-bar')) return;
+
+      const bar = document.createElement('div');
+      bar.id = 'scale-diff-quick-bar';
+      bar.className = 'btn-row';
+      bar.style.cssText = 'margin:8px 0 10px; flex-wrap:wrap;';
+      bar.innerHTML = `
+        <button type="button" class="btn btn-secondary" data-diff-mode="all">الكل</button>
+        <button type="button" class="btn btn-danger" data-diff-mode="deficit">عجز فقط</button>
+        <button type="button" class="btn btn-excel" data-diff-mode="surplus">زيادة فقط</button>
+        <button type="button" class="btn btn-primary" data-diff-mode="uncounted">في السيستم ولم يُجرد</button>
+      `;
+
+      diffList.parentElement.insertBefore(bar, diffList);
+
+      bar.querySelectorAll('button[data-diff-mode]').forEach(btn => {
+        btn.addEventListener('click', function() {
+          const mode = this.getAttribute('data-diff-mode');
+          filterDiffRowsByMode(mode);
+        });
+      });
+    }
+
+    function filterDiffRowsByMode(mode) {
+      const diffList = document.getElementById('diff-list');
+      if (!diffList) return;
+
+      const rows = Array.from(diffList.querySelectorAll('.item-row'));
+      rows.forEach(row => {
+        const txt = row.textContent || '';
+        const isUncounted = txt.includes('لم يُجرد') || txt.includes('فعلي: 0') || txt.includes('الفعلي: 0');
+        const isDeficit = txt.includes('عجز');
+        const isSurplus = txt.includes('زيادة');
+
+        let show = true;
+        if (mode === 'deficit') show = isDeficit && !isUncounted;
+        else if (mode === 'surplus') show = isSurplus;
+        else if (mode === 'uncounted') show = isUncounted;
+
+        row.dataset.scaleHidden = show ? '' : '1';
+        row.style.display = show ? '' : 'none';
+      });
+    }
+
+    function ensureSummaryCopyButton() {
+      const dash = document.getElementById('dashboard');
+      if (!dash || document.getElementById('scale-copy-summary-btn')) return;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'scale-copy-summary-btn';
+      btn.className = 'btn btn-secondary';
+      btn.style.cssText = 'margin-bottom:10px;';
+      btn.textContent = '📋 نسخ ملخص الجرد والأرشيف';
+      btn.onclick = async function() {
+        const batchCount = typeof batches !== 'undefined' && Array.isArray(batches) ? batches.length : 0;
+        const totalUnits = typeof batches !== 'undefined' && Array.isArray(batches)
+          ? batches.reduce((s, b) => s + (parseInt(b.quantity, 10) || 0), 0)
+          : 0;
+        const sysCount = typeof systemStock !== 'undefined' && Array.isArray(systemStock) ? systemStock.length : 0;
+        const archiveList = JSON.parse(localStorage.getItem('pharma_presaved_expiry_archive') || '[]');
+        const archiveUnits = archiveList.reduce((s, i) => s + (parseInt(i.archivedQty, 10) || 0), 0);
+
+        const summaryText = [
+          `📊 ملخص جرد الصيدلية (${new Date().toLocaleDateString('ar-EG')})`,
+          `• عدد الدفعات الفعلية: ${batchCount} دفعة`,
+          `• إجمالي الوحدات الفعلية: ${totalUnits}`,
+          `• أصناف رصيد السيستم: ${sysCount}`,
+          `• المصرّف في الأرشيف قبل الإكسبير: ${archiveList.length} عملية (${archiveUnits} وحدة)`
+        ].join('\n');
+
+        try {
+          await navigator.clipboard.writeText(summaryText);
+          alert('تم نسخ ملخص الجرد والأرشيف إلى الحافظة.');
+        } catch (e) {
+          prompt('انسخ الملخص التالي:', summaryText);
+        }
+      };
+
+      dash.insertBefore(btn, dash.firstChild);
+    }
+
+    function runPackTwo() {
+      renderBarcodeSummaryBanner();
+      ensureDiffQuickFilters();
+      ensureSummaryCopyButton();
+    }
+
+    if (typeof window.refreshAll === 'function') {
+      const origRefreshAll = window.refreshAll;
+      window.refreshAll = function() {
+        origRefreshAll();
+        runPackTwo();
+      };
+    }
+
+    document.addEventListener('input', function(e) {
+      if (e.target && (e.target.id === 'searchInput' || e.target.id === 'itemSearch')) {
+        renderBarcodeSummaryBanner();
+      }
+    });
+
+    runPackTwo();
+  })();
+</script>
+  <script>
+  (function() {
+    const CATALOG_KEY = 'pharma_master_catalog_v1';
+    const SHIFT_KEY = 'pharma_current_shift_label';
+    const OP_COUNTER_KEY = 'pharma_local_backup_op_counter';
+
+    let masterCatalog = {};
+    try {
+      const savedCat = JSON.parse(localStorage.getItem(CATALOG_KEY) || '{}');
+      if (savedCat && typeof savedCat === 'object') masterCatalog = savedCat;
+    } catch (e) {
+      masterCatalog = {};
+    }
+
+    function saveMasterCatalog() {
+      localStorage.setItem(CATALOG_KEY, JSON.stringify(masterCatalog));
+    }
+
+    function normalizeBarcodeKey(raw) {
+      return String(raw || '').replace(/\s+/g, '').trim();
+    }
+
+    function ensureCatalogImporterUI() {
+      const barcodeInput = document.getElementById('barcode');
+      if (!barcodeInput || document.getElementById('master-catalog-controls')) return;
+
+      const wrap = document.createElement('div');
+      wrap.id = 'master-catalog-controls';
+      wrap.style.cssText = 'display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:6px;';
+      wrap.innerHTML = `
+        <button type="button" class="btn btn-secondary" id="importMasterCatalogBtn" style="padding:5px 10px; font-size:0.8rem;">
+          📚 استيراد كتالوج أصناف (Excel/CSV)
+        </button>
+        <input type="file" id="masterCatalogFileInput" accept=".xlsx,.xls,.csv" style="display:none;" />
+        <span id="masterCatalogStatus" style="font-size:0.78rem; color:var(--muted);">
+          الكتالوج: <strong>${Object.keys(masterCatalog).length}</strong> صنف
+        </span>
+      `;
+      barcodeInput.insertAdjacentElement('afterend', wrap);
+
+      const fileInput = document.getElementById('masterCatalogFileInput');
+      const importBtn = document.getElementById('importMasterCatalogBtn');
+
+      importBtn.addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', async function(e) {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        if (typeof XLSX === 'undefined') {
+          alert('مكتبة قراءة ملفات Excel غير متاحة حاليًا.');
+          return;
+        }
+
+        try {
+          const data = await file.arrayBuffer();
+          const wb = XLSX.read(data, { type: 'array' });
+          const firstSheet = wb.Sheets[wb.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+
+          let importedCount = 0;
+          rows.forEach(row => {
+            const keys = Object.keys(row);
+            const findVal = (candidates) => {
+              for (const k of keys) {
+                const nk = k.toLowerCase().trim();
+                if (candidates.some(c => nk.includes(c))) {
+                  const v = String(row[k] ?? '').trim();
+                  if (v) return v;
+                }
+              }
+              return '';
+            };
+
+            const code = normalizeBarcodeKey(findVal(['barcode', 'باركود', 'code', 'gtin', 'ean']));
+            if (!code) return;
+
+            const tradeName = findVal(['trade', 'name', 'الاسم التجاري', 'اسم الصنف', 'صنف', 'english']);
+            const unit = findVal(['unit', 'وحدة', 'pack']);
+            const shelfNote = findVal(['shelf', 'location', 'رف', 'مكان']);
+            const mainCategory = findVal(['main', 'category', 'تصنيف', 'قسم']);
+            const subCategory = findVal(['sub', 'dosage', 'form', 'فئة', 'شكل']);
+            const usageNote = findVal(['usage', 'use', 'indication', 'استخدام']);
+
+            masterCatalog[code] = {
+              tradeName: tradeName || masterCatalog[code]?.tradeName || '',
+              unit: unit || masterCatalog[code]?.unit || '',
+              shelfNote: shelfNote || masterCatalog[code]?.shelfNote || '',
+              mainCategory: mainCategory || masterCatalog[code]?.mainCategory || '',
+              subCategory: subCategory || masterCatalog[code]?.subCategory || '',
+              usageNote: usageNote || masterCatalog[code]?.usageNote || ''
+            };
+            importedCount++;
+          });
+
+          saveMasterCatalog();
+          updateCatalogStatusText();
+          alert(`تمت إضافة/تحديث ${importedCount} صنف في الكتالوج الداخلي.`);
+        } catch (err) {
+          alert('تعذر قراءة ملف الكتالوج. تأكد من صيغة الملف.');
+        } finally {
+          fileInput.value = '';
+        }
+      });
+    }
+
+    function updateCatalogStatusText() {
+      const el = document.getElementById('masterCatalogStatus');
+      if (el) {
+        el.innerHTML = `الكتالوج: <strong>${Object.keys(masterCatalog).length}</strong> صنف`;
+      }
+    }
+
+    function applyMasterCatalogToForm() {
+      const barcodeInput = document.getElementById('barcode');
+      if (!barcodeInput) return;
+      const code = normalizeBarcodeKey(barcodeInput.value);
+      if (!code || !masterCatalog[code]) return;
+
+      const entry = masterCatalog[code];
+      const map = [
+        ['tradeName', entry.tradeName],
+        ['unit', entry.unit],
+        ['shelfNote', entry.shelfNote],
+        ['mainCategory', entry.mainCategory],
+        ['subCategory', entry.subCategory],
+        ['usageNote', entry.usageNote]
+      ];
+
+      map.forEach(([id, val]) => {
+        const el = document.getElementById(id);
+        if (el && !String(el.value || '').trim() && val) {
+          el.value = val;
+          el.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+      });
+    }
+
+    function ensureShiftSelectorInArchiveModal() {
+      const modalBox = document.querySelector('#presavedArchiveModal .archive-modal-box');
+      if (!modalBox || document.getElementById('presavedShiftInput')) return;
+
+      const shiftBox = document.createElement('div');
+      shiftBox.className = 'form-group';
+      shiftBox.style.marginBottom = '10px';
+      shiftBox.innerHTML = `
+        <label for="presavedShiftInput">الشفت / الصيدلي المسؤول عن التصريف (يُحفظ تلقائيًا)</label>
+        <input type="text" id="presavedShiftInput" placeholder="مثال: شفت ليلي - د. محمود أو رقم الشفت" />
+      `;
+
+      const statsEl = document.getElementById('presaved-archive-stats');
+      if (statsEl) {
+        statsEl.insertAdjacentElement('afterend', shiftBox);
+      } else {
+        modalBox.insertBefore(shiftBox, modalBox.firstChild);
+      }
+
+      const input = document.getElementById('presavedShiftInput');
+      input.value = localStorage.getItem(SHIFT_KEY) || '';
+      input.addEventListener('input', function() {
+        localStorage.setItem(SHIFT_KEY, this.value.trim());
+      });
+    }
+
+    function attachShiftToNewestArchiveEntry() {
+      const shiftVal = String(
+        document.getElementById('presavedShiftInput')?.value ||
+        localStorage.getItem(SHIFT_KEY) ||
+        ''
+      ).trim();
+      if (!shiftVal) return;
+
+      try {
+        const list = JSON.parse(localStorage.getItem('pharma_presaved_expiry_archive') || '[]');
+        if (Array.isArray(list) && list.length > 0 && !list[0].shiftInfo) {
+          list[0].shiftInfo = shiftVal;
+          localStorage.setItem('pharma_presaved_expiry_archive', JSON.stringify(list));
+        }
+      } catch (e) {}
+    }
+
+    function renderPresavedRecoveryRatio() {
+      const card = document.getElementById('presaved-archive-dash-card');
+      if (!card || typeof batches === 'undefined' || !Array.isArray(batches)) return;
+
+      let ratioEl = document.getElementById('dash-archive-recovery-ratio');
+      if (!ratioEl) {
+        ratioEl = document.createElement('p');
+        ratioEl.id = 'dash-archive-recovery-ratio';
+        ratioEl.style.cssText = 'font-size:0.8rem; color:var(--muted); margin:4px 0 10px;';
+        const breakdown = document.getElementById('dash-archive-breakdown');
+        if (breakdown) breakdown.insertAdjacentElement('afterend', ratioEl);
+        else card.appendChild(ratioEl);
+      }
+
+      const archiveList = JSON.parse(localStorage.getItem('pharma_presaved_expiry_archive') || '[]');
+      const archivedUnits = archiveList.reduce((s, i) => s + (parseInt(i.archivedQty, 10) || 0), 0);
+
+      const nearExpiryUnits = batches.reduce((sum, b) => {
+        const days = typeof getDaysUntilExpiry === 'function' ? getDaysUntilExpiry(b.expiryMonth) : 999;
+        if (days <= 90) {
+          return sum + (parseInt(b.quantity, 10) || 0);
+        }
+        return sum;
+      }, 0);
+
+      const denominator = archivedUnits + nearExpiryUnits;
+      const pct = denominator > 0 ? Math.round((archivedUnits / denominator) * 100) : 0;
+
+      ratioEl.innerHTML =
+        `نسبة التصريف قبل الإكسبير (مقارنة بالمصرّف + القريب خلال 90 يومًا): <strong>${pct}%</strong> ` +
+        `(مصرّف: <strong>${archivedUnits}</strong> · قريب خلال 90 يومًا: <strong>${nearExpiryUnits}</strong>)`;
+    }
+
+    function trackLocalBackupReminder() {
+      const count = (parseInt(localStorage.getItem(OP_COUNTER_KEY) || '0', 10) || 0) + 1;
+      localStorage.setItem(OP_COUNTER_KEY, String(count));
+      if (count % 25 === 0) {
+        console.info('تذكير: أتممت 25 حركة؛ يُنصح بأخذ نسخة احتياطية JSON أو Excel.');
+      }
+    }
+
+    if (typeof window.refreshAll === 'function') {
+      const origRefreshAll = window.refreshAll;
+      window.refreshAll = function() {
+        origRefreshAll();
+        ensureCatalogImporterUI();
+        ensureShiftSelectorInArchiveModal();
+        attachShiftToNewestArchiveEntry();
+        renderPresavedRecoveryRatio();
+        updateCatalogStatusText();
+      };
+    }
+
+    if (typeof window.persistData === 'function') {
+      const origPersistData = window.persistData;
+      window.persistData = function() {
+        origPersistData();
+        attachShiftToNewestArchiveEntry();
+        renderPresavedRecoveryRatio();
+        trackLocalBackupReminder();
+      };
+    }
+
+    document.addEventListener('change', function(e) {
+      if (e.target && e.target.id === 'barcode') {
+        applyMasterCatalogToForm();
+      }
+    });
+
+    ensureCatalogImporterUI();
+    ensureShiftSelectorInArchiveModal();
+    renderPresavedRecoveryRatio();
+  })();
+</script>
+  <script>
+  (function() {
+    const TAGS_KEY = 'pharma_expiry_action_tags_v1';
+    let actionTags = {};
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(TAGS_KEY) || '{}');
+      if (saved && typeof saved === 'object') actionTags = saved;
+    } catch (e) {
+      actionTags = {};
+    }
+
+    function saveActionTags() {
+      localStorage.setItem(TAGS_KEY, JSON.stringify(actionTags));
+    }
+
+    function renderExpiryMonthBuckets() {
+      const expiryList = document.getElementById('expiry-list');
+      if (!expiryList || typeof batches === 'undefined' || !Array.isArray(batches)) return;
+
+      let bucketBox = document.getElementById('scale-expiry-month-buckets');
+      if (!bucketBox) {
+        bucketBox = document.createElement('div');
+        bucketBox.id = 'scale-expiry-month-buckets';
+        bucketBox.style.cssText = 'margin-bottom:10px;';
+        expiryList.parentElement.insertBefore(bucketBox, expiryList);
+      }
+
+      const monthMap = new Map();
+      batches.forEach(b => {
+        const exp = String(b.expiryMonth || 'غير محدد').trim();
+        const qty = parseInt(b.quantity, 10) || 0;
+        const curr = monthMap.get(exp) || { month: exp, count: 0, units: 0 };
+        curr.count += 1;
+        curr.units += qty;
+        monthMap.set(exp, curr);
+      });
+
+      const sortedMonths = Array.from(monthMap.values()).sort((a, b) => a.month.localeCompare(b.month));
+      if (sortedMonths.length === 0) {
+        bucketBox.innerHTML = '';
+        return;
+      }
+
+      const pills = sortedMonths.slice(0, 8).map(m =>
+        `<span class="summary-pill"><strong>${m.month}</strong>: ${m.count} دفعة · <strong>${m.units}</strong> وحدة</span>`
+      ).join('');
+
+      bucketBox.innerHTML = `<div class="summary-strip">${pills}</div>`;
+    }
+
+    function injectActionTagControls() {
+      const expiryList = document.getElementById('expiry-list');
+      if (!expiryList || typeof batches === 'undefined' || !Array.isArray(batches)) return;
+
+      expiryList.querySelectorAll('.item-row').forEach(row => {
+        const actionBtns = row.querySelector('.action-btns');
+        if (!actionBtns || actionBtns.querySelector('.scale-action-tag-select')) return;
+
+        const refBtn = actionBtns.querySelector('button[onclick^="editItem("]') ||
+                       actionBtns.querySelector('button[onclick^="deleteItem("]');
+        if (!refBtn) return;
+
+        const match = (refBtn.getAttribute('onclick') || '').match(/'([^']+)'/);
+        if (!match) return;
+        const batchId = match[1];
+
+        const select = document.createElement('select');
+        select.className = 'scale-action-tag-select';
+        select.style.cssText = 'padding:4px 8px; border-radius:8px; border:1px solid #cbd5e1; font-size:0.78rem; background:#fff;';
+        select.innerHTML = `
+          <option value="">وسم التصريف...</option>
+          <option value="تحويل للمخزن">تحويل للمخزن</option>
+          <option value="ترويج / بيع سريع">ترويج / بيع سريع</option>
+          <option value="مراجعة مع المورد">مراجعة مع المورد</option>
+        `;
+        select.value = actionTags[batchId] || '';
+        select.onchange = function() {
+          if (this.value) actionTags[batchId] = this.value;
+          else delete actionTags[batchId];
+          saveActionTags();
+        };
+
+        actionBtns.insertBefore(select, actionBtns.firstChild);
+      });
+    }
+
+    function attachExpiryInputGuard() {
+      const expInput = document.getElementById('expiryMonth');
+      if (!expInput || expInput.dataset.guardBound) return;
+      expInput.dataset.guardBound = '1';
+
+      expInput.addEventListener('change', function() {
+        const val = String(this.value || '').trim();
+        if (!/^\d{4}-\d{2}$/.test(val)) return;
+        const now = new Date();
+        const currentYM = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+        if (val < currentYM) {
+          alert(`تنبيه: شهر الصلاحية (${val}) أقدم من الشهر الحالي (${currentYM}). تأكد من أنه غير مدخل بالخطأ.`);
+        }
+      });
+    }
+
+    function renderDiffUnitsTotals() {
+      const diffList = document.getElementById('diff-list');
+      if (!diffList || typeof batches === 'undefined' || typeof systemStock === 'undefined') return;
+
+      let totalBar = document.getElementById('scale-diff-units-total-bar');
+      if (!totalBar) {
+        totalBar = document.createElement('div');
+        totalBar.id = 'scale-diff-units-total-bar';
+        totalBar.className = 'summary-strip';
+        totalBar.style.cssText = 'margin-bottom:8px;';
+        diffList.parentElement.insertBefore(totalBar, diffList);
+      }
+
+      const actualUnits = Array.isArray(batches)
+        ? batches.reduce((s, b) => s + (parseInt(b.quantity, 10) || 0), 0)
+        : 0;
+      const sysUnits = Array.isArray(systemStock)
+        ? systemStock.reduce((s, item) => s + (parseInt(item.quantity ?? item.systemQty ?? item.stock ?? 0, 10) || 0), 0)
+        : 0;
+      const netDiff = actualUnits - sysUnits;
+
+      totalBar.innerHTML =
+        `<span class="summary-pill">إجمالي الفعلي: <strong>${actualUnits}</strong> وحدة</span>` +
+        `<span class="summary-pill">إجمالي السيستم: <strong>${sysUnits}</strong> وحدة</span>` +
+        `<span class="summary-pill">الصافي: <strong>${netDiff > 0 ? '+' + netDiff : netDiff}</strong> وحدة</span>`;
+    }
+
+    function runPackFour() {
+      renderExpiryMonthBuckets();
+      injectActionTagControls();
+      attachExpiryInputGuard();
+      renderDiffUnitsTotals();
+    }
+
+    if (typeof window.refreshAll === 'function') {
+      const origRefreshAll = window.refreshAll;
+      window.refreshAll = function() {
+        origRefreshAll();
+        runPackFour();
+      };
+    }
+
+    runPackFour();
+  })();
+</script>
+  <script>
+  (function() {
+    const SNAPSHOTS_KEY = 'pharma_multi_snapshots_v3';
+
+    function saveRollingSnapshot() {
+      try {
+        const list = JSON.parse(localStorage.getItem(SNAPSHOTS_KEY) || '[]');
+        const safeList = Array.isArray(list) ? list : [];
+        const snapshot = {
+          capturedAt: new Date().toLocaleString('ar-EG'),
+          batchesCount: typeof batches !== 'undefined' && Array.isArray(batches) ? batches.length : 0,
+          batches: typeof batches !== 'undefined' && Array.isArray(batches) ? batches.slice(0, 2000) : [],
+          systemStockCount: typeof systemStock !== 'undefined' && Array.isArray(systemStock) ? systemStock.length : 0,
+          presavedArchive: JSON.parse(localStorage.getItem('pharma_presaved_expiry_archive') || '[]')
+        };
+        safeList.unshift(snapshot);
+        localStorage.setItem(SNAPSHOTS_KEY, JSON.stringify(safeList.slice(0, 3)));
+      } catch (e) {}
+    }
+
+    function attachNearBarcodeCheck() {
+      const barcodeInput = document.getElementById('barcode');
+      const nameInput = document.getElementById('tradeName');
+      if (!barcodeInput || barcodeInput.dataset.nearCheckBound) return;
+      barcodeInput.dataset.nearCheckBound = '1';
+
+      barcodeInput.addEventListener('blur', function() {
+        const code = String(this.value || '').trim();
+        const enteredName = String(nameInput?.value || '').trim().toLowerCase();
+        if (!code || typeof batches === 'undefined' || !Array.isArray(batches)) return;
+
+        const exactMatch = batches.some(b => String(b.barcode || '').trim() === code);
+        if (exactMatch) return;
+
+        const nearCodeMatch = batches.find(b => {
+          const bc = String(b.barcode || '').trim();
+          return bc && Math.abs(bc.length - code.length) <= 1 && (bc.includes(code.slice(0, -1)) || code.includes(bc.slice(0, -1)));
+        });
+
+        const sameNameDifferentCode = enteredName
+          ? batches.find(b => String(b.tradeName || '').trim().toLowerCase() === enteredName && String(b.barcode || '').trim() !== code)
+          : null;
+
+        if (nearCodeMatch) {
+          console.info(`ملاحظة: يوجد باركود قريب مسجل مسبقًا (${nearCodeMatch.barcode} - ${nearCodeMatch.tradeName || ''}).`);
+        } else if (sameNameDifferentCode) {
+          console.info(`ملاحظة: نفس الاسم التجاري مسجل مسبقًا بباركود مختلف (${sameNameDifferentCode.barcode}).`);
+        }
+      });
+    }
+
+    function ensureMultiSheetExportAndLogButtons() {
+      const dash = document.getElementById('dashboard');
+      if (!dash || document.getElementById('scale-multisheet-export-btn')) return;
+
+      const bar = document.createElement('div');
+      bar.className = 'btn-row';
+      bar.style.cssText = 'margin-bottom:10px; flex-wrap:wrap;';
+      bar.innerHTML = `
+        <button type="button" class="btn btn-excel" id="scale-multisheet-export-btn">📑 تصدير تقرير شامل (4 شيتات Excel)</button>
+        <button type="button" class="btn btn-secondary" id="scale-today-log-btn">🕒 سجل اليوم واللقطات</button>
+      `;
+
+      const copyBtn = document.getElementById('scale-copy-summary-btn');
+      if (copyBtn) copyBtn.insertAdjacentElement('afterend', bar);
+      else dash.insertBefore(bar, dash.firstChild);
+
+      document.getElementById('scale-multisheet-export-btn').addEventListener('click', exportComprehensiveWorkbook);
+      document.getElementById('scale-today-log-btn').addEventListener('click', showTodayActivityAndSnapshots);
+    }
+
+    function exportComprehensiveWorkbook() {
+      if (typeof XLSX === 'undefined') {
+        alert('مكتبة Excel غير محملة.');
+        return;
+      }
+
+      const bList = typeof batches !== 'undefined' && Array.isArray(batches) ? batches : [];
+      const sList = typeof systemStock !== 'undefined' && Array.isArray(systemStock) ? systemStock : [];
+      const aList = JSON.parse(localStorage.getItem('pharma_presaved_expiry_archive') || '[]');
+
+      const totalActualUnits = bList.reduce((s, b) => s + (parseInt(b.quantity, 10) || 0), 0);
+      const totalSystemUnits = sList.reduce((s, item) => s + (parseInt(item.quantity ?? item.systemQty ?? item.stock ?? 0, 10) || 0), 0);
+      const totalArchivedUnits = aList.reduce((s, i) => s + (parseInt(i.archivedQty, 10) || 0), 0);
+
+      const summaryRows = [{
+        'تاريخ التقرير': new Date().toLocaleDateString('ar-EG'),
+        'إجمالي الدفعات الفعلية': bList.length,
+        'إجمالي الوحدات الفعلية': totalActualUnits,
+        'إجمالي أصناف السيستم': sList.length,
+        'إجمالي وحدات السيستم': totalSystemUnits,
+        'صافي الفارق بالوحدات': totalActualUnits - totalSystemUnits,
+        'عمليات الأرشيف قبل الإكسبير': aList.length,
+        'إجمالي الوحدات المصرّفة': totalArchivedUnits
+      }];
+
+      const actualMap = new Map();
+      bList.forEach(b => {
+        const code = String(b.barcode || '').trim();
+        if (!code) return;
+        const prev = actualMap.get(code) || { barcode: code, tradeName: b.tradeName || '', actualQty: 0 };
+        prev.actualQty += parseInt(b.quantity, 10) || 0;
+        if (!prev.tradeName && b.tradeName) prev.tradeName = b.tradeName;
+        actualMap.set(code, prev);
+      });
+
+      const sysMap = new Map();
+      sList.forEach(item => {
+        const code = String(item.barcode || '').trim();
+        if (!code) return;
+        const prev = sysMap.get(code) || { barcode: code, tradeName: item.tradeName || item.name || '', sysQty: 0 };
+        prev.sysQty += parseInt(item.quantity ?? item.systemQty ?? item.stock ?? 0, 10) || 0;
+        if (!prev.tradeName && (item.tradeName || item.name)) prev.tradeName = item.tradeName || item.name;
+        sysMap.set(code, prev);
+      });
+
+      const allCodes = new Set([...actualMap.keys(), ...sysMap.keys()]);
+      const diffRows = Array.from(allCodes).map(code => {
+        const a = actualMap.get(code) || { barcode: code, tradeName: '', actualQty: 0 };
+        const s = sysMap.get(code) || { barcode: code, tradeName: '', sysQty: 0 };
+        const diff = a.actualQty - s.sysQty;
+        return {
+          'الباركود': code,
+          'الاسم التجاري': a.tradeName || s.tradeName || '',
+          'الرصيد الفعلي': a.actualQty,
+          'رصيد السيستم': s.sysQty,
+          'الفرق (فعلي - سيستم)': diff,
+          'الحالة': diff < 0 ? 'عجز' : (diff > 0 ? 'زيادة' : 'مطابق')
+        };
+      });
+
+      const expiryRows = bList.map(b => ({
+        'الباركود': b.barcode || '',
+        'الاسم التجاري': b.tradeName || '',
+        'الكمية': parseInt(b.quantity, 10) || 0,
+        'الوحدة': b.unit || 'علبة',
+        'شهر الصلاحية': b.expiryMonth || '',
+        'أيام متبقية': typeof getDaysUntilExpiry === 'function' ? getDaysUntilExpiry(b.expiryMonth) : '',
+        'المكان / الرف': b.shelfNote || '',
+        'رقم التشغيلة': b.batchNumber || ''
+      }));
+
+      const archiveRows = aList.map(item => ({
+        'الباركود': item.barcode || '',
+        'الاسم التجاري': item.tradeName || '',
+        'نوع التصرف': item.disposeLabel || '',
+        'الكمية المصرّفة': item.archivedQty || 0,
+        'الوحدة': item.unit || 'علبة',
+        'شهر الصلاحية': item.expiryMonth || '',
+        'الشفت / الصيدلي': item.shiftInfo || '',
+        'ملاحظة': item.note || '',
+        'تاريخ الأرشفة': item.archivedAt || ''
+      }));
+
+      const wb = XLSX.utils.book_new();
+      const ws1 = XLSX.utils.json_to_sheet(summaryRows);
+      const ws2 = XLSX.utils.json_to_sheet(diffRows);
+      const ws3 = XLSX.utils.json_to_sheet(expiryRows);
+      const ws4 = XLSX.utils.json_to_sheet(archiveRows);
+      [ws1, ws2, ws3, ws4].forEach(ws => { ws['!dir'] = 'rtl'; });
+
+      XLSX.utils.book_append_sheet(wb, ws1, 'الملخص');
+      XLSX.utils.book_append_sheet(wb, ws2, 'العجز_والزيادة');
+      XLSX.utils.book_append_sheet(wb, ws3, 'الصلاحية');
+      XLSX.utils.book_append_sheet(wb, ws4, 'الأرشيف_قبل_الإكسبير');
+
+      XLSX.writeFile(wb, `pharmacy-full-report-${new Date().toISOString().slice(0, 10)}.xlsx`);
+    }
+
+    function showTodayActivityAndSnapshots() {
+      const todayStr = new Date().toLocaleDateString('ar-EG');
+      const aList = JSON.parse(localStorage.getItem('pharma_presaved_expiry_archive') || '[]');
+      const todayArchive = aList.filter(i => String(i.archivedAt || '').includes(todayStr) || String(i.archivedAt || '').includes(new Date().toISOString().slice(0, 10)));
+      const snaps = JSON.parse(localStorage.getItem(SNAPSHOTS_KEY) || '[]');
+
+      const lines = [
+        `🕒 ملخص نشاط اليوم (${todayStr}):`,
+        `• عمليات الأرشفة المسجلة اليوم: ${todayArchive.length}`,
+        `• اللقطات المحفوظة تلقائيًا: ${snaps.length}`
+      ];
+      if (snaps.length > 0) {
+        lines.push(`• أحدث لقطة: ${snaps[0].capturedAt} (${snaps[0].batchesCount} دفعة)`);
+      }
+      alert(lines.join('\n'));
+    }
+
+    function runPackFive() {
+      attachNearBarcodeCheck();
+      ensureMultiSheetExportAndLogButtons();
+      saveRollingSnapshot();
+    }
+
+    if (typeof window.refreshAll === 'function') {
+      const origRefreshAll = window.refreshAll;
+      window.refreshAll = function() {
+        origRefreshAll();
+        runPackFive();
+      };
+    }
+
+    if (typeof window.persistData === 'function') {
+      const origPersistData = window.persistData;
+      window.persistData = function() {
+        origPersistData();
+        saveRollingSnapshot();
+      };
+    }
+
+    runPackFive()
+  watchServiceWorkerUpdates();
+  })();
+</script> pt>
 </body>
 </html>
