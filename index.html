@@ -2117,5 +2117,173 @@
     }
   })();
 </script>
+  <script>
+  (function () {
+    const STORAGE_KEY = 'pim_v2_state_v1';
+    const LANG_KEY = 'pim_v2_lang_v1';
+    const TAB_KEY = 'pim_v2_active_tab_v1';
+
+    window.__PIM_STATE__ = window.__PIM_STATE__ || {
+      batches: [],
+      systemStock: [],
+      archive: [],
+      quickLinks: {},
+      presets: {
+        categories: ['Drug', 'Skincare', 'Haircare', 'Makeup', 'Mother & Baby'],
+        dosageForms: ['Tablets', 'Capsules', 'Syrup', 'Cream', 'Gel', 'Drops', 'Spray'],
+        usages: ['Analgesic & Antipyretic', 'Antibiotic', 'Moisturizer', 'Sunscreen', 'Cleanser']
+      }
+    };
+
+    const state = window.__PIM_STATE__;
+
+    function safeRun(fn, fallbackMsg) {
+      try {
+        return fn();
+      } catch (err) {
+        console.warn(fallbackMsg || 'Module error:', err);
+      }
+    }
+
+    function onlyDigits(val) {
+      return String(val || '').replace(/\D+/g, '').trim();
+    }
+
+    function cleanStr(val) {
+      return String(val || '').trim();
+    }
+
+    function loadSavedState() {
+      safeRun(() => {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          if (Array.isArray(parsed.batches)) state.batches = parsed.batches;
+          if (Array.isArray(parsed.systemStock)) state.systemStock = parsed.systemStock;
+          if (Array.isArray(parsed.archive)) state.archive = parsed.archive;
+          if (parsed.quickLinks && typeof parsed.quickLinks === 'object') state.quickLinks = parsed.quickLinks;
+          if (parsed.presets && typeof parsed.presets === 'object') {
+            state.presets = {
+              categories: Array.isArray(parsed.presets.categories) ? parsed.presets.categories : state.presets.categories,
+              dosageForms: Array.isArray(parsed.presets.dosageForms) ? parsed.presets.dosageForms : state.presets.dosageForms,
+              usages: Array.isArray(parsed.presets.usages) ? parsed.presets.usages : state.presets.usages
+            };
+          }
+        }
+      }, 'Load state failed');
+    }
+
+    function isExpiredBatch(expStr) {
+      const s = cleanStr(expStr);
+      const m = s.match(/^(\d{4})[-/](\d{1,2})(?:[-/](\d{1,2}))?$/);
+      if (!m) return false;
+      const year = Number(m[1]);
+      const month = Number(m[2]);
+      if (!year || month < 1 || month > 12) return false;
+      const endOfMonth = new Date(year, month, 0, 23, 59, 59, 999);
+      return endOfMonth.getTime() < Date.now();
+    }
+
+    function renderOverviewCards() {
+      safeRun(() => {
+        const statsEl = document.getElementById('dashboardStatsGrid');
+        const archSummaryEl = document.getElementById('archiveSummaryBox');
+        const archListEl = document.getElementById('archiveListContainer');
+
+        const batches = Array.isArray(state.batches) ? state.batches : [];
+        const systemStock = Array.isArray(state.systemStock) ? state.systemStock : [];
+        const archive = Array.isArray(state.archive) ? state.archive : [];
+
+        const activeBatches = batches.filter(b => Number(b.qty || 0) > 0);
+        const actualUnits = activeBatches.reduce((sum, b) => sum + Number(b.qty || 0), 0);
+        const systemUnits = systemStock.reduce((sum, s) => sum + Number(s.qty || 0), 0);
+        const expiredCount = activeBatches.filter(b => isExpiredBatch(b.expiry)).length;
+
+        if (statsEl) {
+          statsEl.innerHTML = `
+            <div class="stat-card"><div class="stat-label">Active Batches</div><div class="stat-value">${activeBatches.length}</div></div>
+            <div class="stat-card"><div class="stat-label">Actual Units</div><div class="stat-value">${actualUnits}</div></div>
+            <div class="stat-card"><div class="stat-label">System Units</div><div class="stat-value">${systemUnits}</div></div>
+            <div class="stat-card"><div class="stat-label">Expired Batches</div><div class="stat-value">${expiredCount}</div></div>
+          `;
+        }
+
+        if (archSummaryEl) {
+          const archUnits = archive.reduce((sum, a) => sum + Number(a.qty || 0), 0);
+          archSummaryEl.innerHTML = `Archived Batches: <strong>${archive.length}</strong> | Archived Units: <strong>${archUnits}</strong>`;
+        }
+
+        if (archListEl) {
+          if (!archive.length) {
+            archListEl.innerHTML = '<div class="item-meta">No archived batches yet.</div>';
+          } else {
+            archListEl.innerHTML = archive.slice().reverse().slice(0, 15).map(a => `
+              <div class="item-row">
+                <div class="item-title">${cleanStr(a.tradeName) || 'Unnamed Item'} — Barcode: ${onlyDigits(a.barcode)}</div>
+                <div class="item-meta">Expiry: <strong>${cleanStr(a.expiry) || '—'}</strong> | Qty: <strong>${Number(a.qty || 0)}</strong></div>
+              </div>
+            `).join('');
+          }
+        }
+      }, 'Render overview failed');
+    }
+
+    function fixTabsAndLocale() {
+      safeRun(() => {
+        const btns = document.querySelectorAll('.tab-btn');
+        const panels = document.querySelectorAll('.tab-panel');
+        if (!btns.length || !panels.length) return;
+
+        let activeId = 'dashboardTab';
+        try {
+          const saved = localStorage.getItem(TAB_KEY);
+          if (saved && document.getElementById(saved)) activeId = saved;
+        } catch (e) {}
+
+        function switchTo(tabId) {
+          btns.forEach(b => b.classList.toggle('active', b.getAttribute('data-tab') === tabId));
+          panels.forEach(p => p.classList.toggle('active', p.id === tabId));
+          try {
+            localStorage.setItem(TAB_KEY, tabId);
+          } catch (e) {}
+          renderOverviewCards();
+        }
+
+        btns.forEach(btn => {
+          if (btn.dataset.hotfixTab === '1') return;
+          btn.dataset.hotfixTab = '1';
+          btn.addEventListener('click', (ev) => {
+            ev.preventDefault();
+            const target = btn.getAttribute('data-tab');
+            if (target) switchTo(target);
+          });
+        });
+
+        switchTo(activeId);
+      }, 'Tab fix failed');
+    }
+
+    function bootHotfix() {
+      loadSavedState();
+      fixTabsAndLocale();
+      renderOverviewCards();
+
+      const originalRender = window.__PIM_RENDER_ALL__;
+      window.__PIM_RENDER_ALL__ = function () {
+        safeRun(() => {
+          if (typeof originalRender === 'function') originalRender();
+        }, 'Original render error');
+        renderOverviewCards();
+      };
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', bootHotfix);
+    } else {
+      bootHotfix();
+    }
+  })();
+</script>
 </body>
 </html>
