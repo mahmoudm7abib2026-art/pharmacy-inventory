@@ -6688,5 +6688,457 @@
     runAllNewEnhancements();
   })();
 </script>
+  <style>
+  .quick-tab-panel {
+    display: none;
+  }
+  .quick-tab-panel.active {
+    display: block;
+  }
+</style>
+
+<script>
+  (function() {
+    const QUICK_DB_KEY = 'pharma_quick_data_links_v1';
+    let quickDataMap = {};
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(QUICK_DB_KEY) || '{}');
+      if (saved && typeof saved === 'object') quickDataMap = saved;
+    } catch (e) {
+      quickDataMap = {};
+    }
+
+    function onlyDigits(v) {
+      return String(v || '').replace(/\D+/g, '').trim();
+    }
+
+    function cleanStr(v) {
+      return String(v ?? '').trim();
+    }
+
+    function saveQuickDataMap() {
+      localStorage.setItem(QUICK_DB_KEY, JSON.stringify(quickDataMap));
+    }
+
+    function syncRecordToActualAndSystem(rec) {
+      const code = onlyDigits(rec.barcode);
+      if (!code) return { actualUpdated: 0, systemUpdated: 0 };
+
+      let actualUpdated = 0;
+      let systemUpdated = 0;
+
+      if (typeof batches !== 'undefined' && Array.isArray(batches)) {
+        batches.forEach(b => {
+          if (onlyDigits(b.barcode) === code) {
+            if (rec.tradeName) b.tradeName = rec.tradeName;
+            if (rec.category) b.mainCategory = rec.category;
+            if (rec.dosageForm) b.subCategory = rec.dosageForm;
+            if (rec.usage) b.usageNote = rec.usage;
+            actualUpdated++;
+          }
+        });
+      }
+
+      if (typeof systemStock !== 'undefined' && Array.isArray(systemStock)) {
+        systemStock.forEach(item => {
+          if (onlyDigits(item.barcode) === code) {
+            if (rec.tradeName) {
+              item.tradeName = rec.tradeName;
+              if ('name' in item) item.name = rec.tradeName;
+            }
+            if (rec.category) item.mainCategory = rec.category;
+            if (rec.dosageForm) item.subCategory = rec.dosageForm;
+            if (rec.usage) item.usageNote = rec.usage;
+            systemUpdated++;
+          }
+        });
+      }
+
+      return { actualUpdated, systemUpdated };
+    }
+
+    function commitQuickRecord(rec) {
+      const code = onlyDigits(rec.barcode);
+      const name = cleanStr(rec.tradeName);
+      if (!code || !name) return { ok: false, reason: 'الباركود (أرقام فقط) والاسم التجاري مطلوبان.' };
+
+      const existing = quickDataMap[code];
+      if (existing && existing.tradeName && existing.tradeName.toLowerCase() !== name.toLowerCase()) {
+        return {
+          ok: false,
+          reason: `الباركود (${code}) مرتبط بالفعل بالصنف «${existing.tradeName}». كل صنف له باركود مميز.`
+        };
+      }
+
+      const duplicateNameEntry = Object.values(quickDataMap).find(
+        item => item.tradeName && item.tradeName.toLowerCase() === name.toLowerCase() && item.barcode !== code
+      );
+      if (duplicateNameEntry) {
+        return {
+          ok: false,
+          reason: `الصنف «${duplicateNameEntry.tradeName}» مرتبط بالفعل بالباركود (${duplicateNameEntry.barcode}).`
+        };
+      }
+
+      const merged = {
+        barcode: code,
+        tradeName: name,
+        category: cleanStr(rec.category) || existing?.category || '',
+        dosageForm: cleanStr(rec.dosageForm) || existing?.dosageForm || '',
+        usage: cleanStr(rec.usage) || existing?.usage || '',
+        updatedAt: new Date().toLocaleString('ar-EG')
+      };
+
+      quickDataMap[code] = merged;
+      saveQuickDataMap();
+
+      const syncStats = syncRecordToActualAndSystem(merged);
+
+      // تحديث قاموس الباركود/الاسم إن وُجد
+      try {
+        const pairKey = 'pharma_barcode_name_links_v1';
+        const pairs = JSON.parse(localStorage.getItem(pairKey) || '{}');
+        pairs[code] = {
+          ...(pairs[code] || {}),
+          barcode: code,
+          tradeName: merged.tradeName,
+          mainCategory: merged.category || pairs[code]?.mainCategory || '',
+          subCategory: merged.dosageForm || pairs[code]?.subCategory || '',
+          usageNote: merged.usage || pairs[code]?.usageNote || ''
+        };
+        localStorage.setItem(pairKey, JSON.stringify(pairs));
+      } catch (e) {}
+
+      if (typeof persistData === 'function') {
+        persistData();
+      }
+      if (typeof refreshAll === 'function') {
+        refreshAll();
+      }
+      renderQuickDataTable();
+
+      return { ok: true, merged, syncStats };
+    }
+
+    function activateQuickTab(showQuick) {
+      const tabBtn = document.getElementById('quick-data-tab-btn');
+      const panel = document.getElementById('quick-data-section');
+      if (!tabBtn || !panel) return;
+
+      if (showQuick) {
+        document.querySelectorAll('section, .tab-content, .page-section, [data-tab-panel]').forEach(el => {
+          if (el.id !== 'quick-data-section' && el.offsetParent !== null) {
+            el.dataset.hiddenByQuickTab = '1';
+            el.style.display = 'none';
+          }
+        });
+        document.querySelectorAll('.nav-btn, .tab-btn, [data-tab]').forEach(btn => {
+          btn.classList.remove('active');
+        });
+        tabBtn.classList.add('active');
+        panel.classList.add('active');
+        panel.style.display = 'block';
+        renderQuickDataTable();
+      } else {
+        tabBtn.classList.remove('active');
+        panel.classList.remove('active');
+        panel.style.display = 'none';
+        document.querySelectorAll('[data-hiddenByQuickTab="1"]').forEach(el => {
+          el.style.display = '';
+          delete el.dataset.hiddenByQuickTab;
+        });
+      }
+    }
+
+    function renderQuickDataTable() {
+      const container = document.getElementById('quick-data-list');
+      const statsEl = document.getElementById('quick-data-stats');
+      if (!container) return;
+
+      const q = cleanStr(document.getElementById('quickSearchInput')?.value).toLowerCase();
+      const entries = Object.values(quickDataMap)
+        .filter(item => {
+          if (!q) return true;
+          return (
+            String(item.barcode || '').toLowerCase().includes(q) ||
+            String(item.tradeName || '').toLowerCase().includes(q) ||
+            String(item.category || '').toLowerCase().includes(q) ||
+            String(item.dosageForm || '').toLowerCase().includes(q) ||
+            String(item.usage || '').toLowerCase().includes(q)
+          );
+        })
+        .sort((a, b) => String(a.tradeName || '').localeCompare(String(b.tradeName || ''), 'ar'));
+
+      if (statsEl) {
+        statsEl.innerHTML = `<span class="summary-pill">إجمالي الأصناف المسجلة في البيانات السريعة: <strong>${Object.keys(quickDataMap).length}</strong></span>`;
+      }
+
+      if (entries.length === 0) {
+        container.innerHTML = '<div class="empty-msg">لا توجد بيانات سريعة مطابقة حاليًا.</div>';
+        return;
+      }
+
+      container.innerHTML = entries.slice(0, 80).map(item => `
+        <div class="item-row">
+          <div class="item-header">
+            <div>
+              <div class="item-title">${item.tradeName}</div>
+              <div style="font-size:0.82rem; font-weight:600;">باركود: ${item.barcode}</div>
+            </div>
+            <div class="action-btns">
+              <button type="button" class="btn btn-edit" onclick="window.__fillQuickForm('${item.barcode}')">تعديل</button>
+              <button type="button" class="btn btn-danger" onclick="window.__deleteQuickItem('${item.barcode}')">حذف</button>
+            </div>
+          </div>
+          <div class="item-meta">
+            ${item.category ? `Category: <strong>${item.category}</strong>` : 'Category: —'}
+            ${item.dosageForm ? ` · Dosage Form: <strong>${item.dosageForm}</strong>` : ' · Dosage Form: —'}
+            ${item.usage ? ` · Usage: <strong>${item.usage}</strong>` : ' · Usage: —'}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    window.__fillQuickForm = function(code) {
+      const item = quickDataMap[onlyDigits(code)];
+      if (!item) return;
+      document.getElementById('quickBarcode').value = item.barcode;
+      document.getElementById('quickTradeName').value = item.tradeName;
+      document.getElementById('quickCategory').value = item.category || '';
+      document.getElementById('quickDosageForm').value = item.dosageForm || '';
+      document.getElementById('quickUsage').value = item.usage || '';
+      document.getElementById('quickBarcode').focus();
+    };
+
+    window.__deleteQuickItem = function(code) {
+      const clean = onlyDigits(code);
+      if (!quickDataMap[clean]) return;
+      if (!confirm(`حذف الصنف (${quickDataMap[clean].tradeName}) من البيانات السريعة؟`)) return;
+      delete quickDataMap[clean];
+      saveQuickDataMap();
+      renderQuickDataTable();
+    };
+
+    async function handleQuickExcelUpload(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      if (typeof XLSX === 'undefined') {
+        alert('مكتبة Excel غير محملة.');
+        return;
+      }
+
+      try {
+        const buf = await file.arrayBuffer();
+        const wb = XLSX.read(buf, { type: 'array' });
+        const sheet = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+
+        let addedOrUpdated = 0;
+        let skipped = 0;
+        let totalActualSync = 0;
+        let totalSystemSync = 0;
+
+        rows.forEach(row => {
+          const keys = Object.keys(row);
+          const pick = (patterns) => {
+            for (const k of keys) {
+              const nk = k.toLowerCase().trim();
+              if (patterns.some(p => nk.includes(p))) {
+                const v = cleanStr(row[k]);
+                if (v) return v;
+              }
+            }
+            return '';
+          };
+
+          const code = onlyDigits(pick(['barcode', 'باركود', 'code', 'gtin', 'ean']));
+          const name = pick(['trade', 'name', 'الاسم التجاري', 'اسم الصنف', 'صنف', 'product']);
+          const category = pick(['category', 'تصنيف', 'قسم']);
+          const dosageForm = pick(['dosage', 'form', 'sub', 'شكل', 'فئة']);
+          const usage = pick(['usage', 'use', 'indication', 'استخدام']);
+
+          if (!code || !name) {
+            skipped++;
+            return;
+          }
+
+          const res = commitQuickRecord({
+            barcode: code,
+            tradeName: name,
+            category,
+            dosageForm,
+            usage
+          });
+
+          if (res.ok) {
+            addedOrUpdated++;
+            totalActualSync += res.syncStats.actualUpdated;
+            totalSystemSync += res.syncStats.systemUpdated;
+          } else {
+            skipped++;
+          }
+        });
+
+        renderQuickDataTable();
+        alert(
+          `تم تحميل ملف Excel بنجاح:\n` +
+          `• الأصناف المضافة/المحدثة: ${addedOrUpdated}\n` +
+          `• تم الربط بالرصيد الفعلي: ${totalActualSync} سجل\n` +
+          `• تم الربط برصيد السيستم: ${totalSystemSync} سجل\n` +
+          `• سجلات متجاهلة/غير مطابقة: ${skipped}`
+        );
+      } catch (err) {
+        alert('تعذر قراءة ملف Excel. تأكد من أن الملف بصيغة صحيحة.');
+      } finally {
+        e.target.value = '';
+      }
+    }
+
+    function ensureQuickTabUI() {
+      if (document.getElementById('quick-data-tab-btn')) return;
+
+      const navContainer =
+        document.querySelector('nav') ||
+        document.querySelector('.nav-tabs') ||
+        document.querySelector('.tabs') ||
+        document.querySelector('header');
+
+      const tabBtn = document.createElement('button');
+      tabBtn.type = 'button';
+      tabBtn.id = 'quick-data-tab-btn';
+      tabBtn.className = 'nav-btn';
+      tabBtn.textContent = '⚡ بيانات سريعة';
+      tabBtn.addEventListener('click', () => activateQuickTab(true));
+
+      if (navContainer) {
+        navContainer.appendChild(tabBtn);
+      } else {
+        document.body.insertBefore(tabBtn, document.body.firstChild);
+      }
+
+      document.addEventListener('click', function(ev) {
+        const clicked = ev.target.closest('button, a, [role="tab"]');
+        if (clicked && clicked.id !== 'quick-data-tab-btn') {
+          activateQuickTab(false);
+        }
+      });
+
+      const section = document.createElement('section');
+      section.id = 'quick-data-section';
+      section.className = 'quick-tab-panel card';
+      section.style.marginTop = '12px';
+      section.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+          <h2 style="margin:0;">⚡ بيانات سريعة (ربط الرصيد الفعلي والسيستم)</h2>
+          <button type="button" class="btn btn-secondary" id="quickBackBtn">رجوع للتبويبات</button>
+        </div>
+
+        <div class="summary-strip" id="quick-data-stats"></div>
+
+        <form id="quickDataForm">
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="quickBarcode">الباركود (أرقام فقط)</label>
+              <input type="text" id="quickBarcode" inputmode="numeric" pattern="[0-9]*" placeholder="مثال: 6223001234567" required />
+            </div>
+            <div class="form-group">
+              <label for="quickTradeName">الاسم التجاري</label>
+              <input type="text" id="quickTradeName" placeholder="مثال: Panadol Advance 500mg" required />
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="quickCategory">Category (Optional)</label>
+              <input type="text" id="quickCategory" placeholder="مثال: Analgesics / Skincare" />
+            </div>
+            <div class="form-group">
+              <label for="quickDosageForm">Dosage Form (Optional)</label>
+              <input type="text" id="quickDosageForm" placeholder="مثال: Tablets / Cream / Syrup" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="quickUsage">Usage (Optional)</label>
+            <input type="text" id="quickUsage" placeholder="مثال: Fever & Pain / Moisturizer" />
+          </div>
+
+          <div class="btn-row">
+            <button type="submit" class="btn btn-primary">💾 حفظ وربط بالفعلي والسيستم</button>
+            <button type="button" class="btn btn-excel" id="quickExcelTriggerBtn">📥 رفع ملف Excel من الهاتف</button>
+            <input type="file" id="quickExcelFileInput" accept=".xlsx,.xls,.csv" style="display:none;" />
+          </div>
+        </form>
+
+        <div class="form-group" style="margin-top:14px;">
+          <label for="quickSearchInput">بحث في البيانات السريعة</label>
+          <input type="text" id="quickSearchInput" placeholder="ابحث بالباركود أو الاسم أو Category أو Dosage Form أو Usage..." />
+        </div>
+
+        <div id="quick-data-list"></div>
+      `;
+
+      const anchor = document.getElementById('dashboard') || document.querySelector('main') || document.body;
+      anchor.insertAdjacentElement('afterend', section);
+
+      const qBarcode = document.getElementById('quickBarcode');
+      const sanitizeQuickBarcode = () => {
+        const clean = onlyDigits(qBarcode.value);
+        if (qBarcode.value !== clean) qBarcode.value = clean;
+        if (clean && quickDataMap[clean]) {
+          const existing = quickDataMap[clean];
+          const qName = document.getElementById('quickTradeName');
+          if (qName && !cleanStr(qName.value)) qName.value = existing.tradeName || '';
+          const qCat = document.getElementById('quickCategory');
+          if (qCat && !cleanStr(qCat.value)) qCat.value = existing.category || '';
+          const qForm = document.getElementById('quickDosageForm');
+          if (qForm && !cleanStr(qForm.value)) qForm.value = existing.dosageForm || '';
+          const qUse = document.getElementById('quickUsage');
+          if (qUse && !cleanStr(qUse.value)) qUse.value = existing.usage || '';
+        }
+      };
+      qBarcode.addEventListener('input', sanitizeQuickBarcode);
+      qBarcode.addEventListener('change', sanitizeQuickBarcode);
+
+      document.getElementById('quickDataForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const res = commitQuickRecord({
+          barcode: qBarcode.value,
+          tradeName: document.getElementById('quickTradeName').value,
+          category: document.getElementById('quickCategory').value,
+          dosageForm: document.getElementById('quickDosageForm').value,
+          usage: document.getElementById('quickUsage').value
+        });
+        if (!res.ok) {
+          alert(res.reason);
+          return;
+        }
+        alert(
+          `تم الحفظ والربط بنجاح:\n` +
+          `• تحديث الرصيد الفعلي: ${res.syncStats.actualUpdated} دفعة\n` +
+          `• تحديث رصيد السيستم: ${res.syncStats.systemUpdated} صنف`
+        );
+        this.reset();
+        qBarcode.focus();
+      });
+
+      const fileInput = document.getElementById('quickExcelFileInput');
+      document.getElementById('quickExcelTriggerBtn').addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', handleQuickExcelUpload);
+
+      document.getElementById('quickSearchInput').addEventListener('input', renderQuickDataTable);
+      document.getElementById('quickBackBtn').addEventListener('click', () => activateQuickTab(false));
+
+      renderQuickDataTable();
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', ensureQuickTabUI);
+    } else {
+      ensureQuickTabUI();
+    }
+  })();
+</script>
 </body>
 </html>
