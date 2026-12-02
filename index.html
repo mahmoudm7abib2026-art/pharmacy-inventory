@@ -5986,5 +5986,403 @@
     refreshLinkedPicker();
   })();
 </script>
+  <script>
+  (function() {
+    const UNIQUE_MAP_KEY = 'pharma_unique_numeric_barcodes_v1';
+    let uniqueBarcodeMap = {};
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(UNIQUE_MAP_KEY) || '{}');
+      if (saved && typeof saved === 'object') uniqueBarcodeMap = saved;
+    } catch (e) {
+      uniqueBarcodeMap = {};
+    }
+
+    function digitsOnly(val) {
+      return String(val || '').replace(/\D+/g, '').trim();
+    }
+
+    function normNameKey(val) {
+      return String(val || '').trim().toLowerCase();
+    }
+
+    function saveUniqueMap() {
+      localStorage.setItem(UNIQUE_MAP_KEY, JSON.stringify(uniqueBarcodeMap));
+    }
+
+    function enforceNumericBarcodeInput() {
+      const barcodeEl = document.getElementById('barcode');
+      if (!barcodeEl) return;
+
+      barcodeEl.setAttribute('inputmode', 'numeric');
+      barcodeEl.setAttribute('pattern', '[0-9]*');
+
+      if (barcodeEl.dataset.numericEnforced) return;
+      barcodeEl.dataset.numericEnforced = '1';
+
+      const sanitize = () => {
+        const clean = digitsOnly(barcodeEl.value);
+        if (barcodeEl.value !== clean) {
+          barcodeEl.value = clean;
+        }
+      };
+
+      barcodeEl.addEventListener('input', sanitize);
+      barcodeEl.addEventListener('change', sanitize);
+      barcodeEl.addEventListener('paste', function() {
+        setTimeout(sanitize, 0);
+      });
+    }
+
+    function seedUniqueMapFromExistingData() {
+      const sources = [
+        ...(typeof batches !== 'undefined' && Array.isArray(batches) ? batches : []),
+        ...(typeof systemStock !== 'undefined' && Array.isArray(systemStock) ? systemStock : []),
+        ...JSON.parse(localStorage.getItem('pharma_presaved_expiry_archive') || '[]')
+      ];
+
+      sources.forEach(item => {
+        const code = digitsOnly(item.barcode);
+        const name = String(item.tradeName || item.name || '').trim();
+        if (!code || !name) return;
+
+        if (!uniqueBarcodeMap[code]) {
+          uniqueBarcodeMap[code] = {
+            barcode: code,
+            tradeName: name,
+            unit: item.unit || '',
+            shelfNote: item.shelfNote || '',
+            mainCategory: item.mainCategory || '',
+            subCategory: item.subCategory || '',
+            usageNote: item.usageNote || ''
+          };
+        }
+      });
+
+      saveUniqueMap();
+    }
+
+    function validateUniquePairOnInput() {
+      const barcodeEl = document.getElementById('barcode');
+      const nameEl = document.getElementById('tradeName');
+      if (!barcodeEl || !nameEl) return;
+
+      const code = digitsOnly(barcodeEl.value);
+      const name = String(nameEl.value || '').trim();
+      if (!code || !name) return;
+
+      const existingByCode = uniqueBarcodeMap[code];
+      if (existingByCode && normNameKey(existingByCode.tradeName) !== normNameKey(name)) {
+        alert(
+          `تنبيه: الباركود (${code}) مسجل بالفعل لصنف مميز آخر:\n` +
+          `«${existingByCode.tradeName}»\n` +
+          `كل صنف يجب أن يكون له باركود مميز خاص به.`
+        );
+        nameEl.value = existingByCode.tradeName;
+        nameEl.dispatchEvent(new Event('change', { bubbles: true }));
+        return;
+      }
+
+      const existingByName = Object.values(uniqueBarcodeMap).find(
+        entry => normNameKey(entry.tradeName) === normNameKey(name) && entry.barcode !== code
+      );
+      if (existingByName) {
+        alert(
+          `تنبيه: الصنف «${existingByName.tradeName}» مرتبط بالفعل بالباركود المميز:\n` +
+          `(${existingByName.barcode})\n` +
+          `لا يمكن ربط نفس الصنف بباركود مختلف.`
+        );
+        barcodeEl.value = existingByName.barcode;
+        barcodeEl.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    }
+
+    function commitUniquePair() {
+      const barcodeEl = document.getElementById('barcode');
+      const nameEl = document.getElementById('tradeName');
+      if (!barcodeEl || !nameEl) return;
+
+      const code = digitsOnly(barcodeEl.value);
+      const name = String(nameEl.value || '').trim();
+      if (!code || !name) return;
+
+      const existingByCode = uniqueBarcodeMap[code];
+      if (existingByCode && normNameKey(existingByCode.tradeName) !== normNameKey(name)) {
+        return;
+      }
+
+      const existingByName = Object.values(uniqueBarcodeMap).find(
+        entry => normNameKey(entry.tradeName) === normNameKey(name) && entry.barcode !== code
+      );
+      if (existingByName) {
+        return;
+      }
+
+      uniqueBarcodeMap[code] = {
+        barcode: code,
+        tradeName: name,
+        unit: String(document.getElementById('unit')?.value || '').trim() || existingByCode?.unit || '',
+        shelfNote: String(document.getElementById('shelfNote')?.value || '').trim() || existingByCode?.shelfNote || '',
+        mainCategory: String(document.getElementById('mainCategory')?.value || '').trim() || existingByCode?.mainCategory || '',
+        subCategory: String(document.getElementById('subCategory')?.value || '').trim() || existingByCode?.subCategory || '',
+        usageNote: String(document.getElementById('usageNote')?.value || '').trim() || existingByCode?.usageNote || ''
+      };
+      saveUniqueMap();
+    }
+
+    function bindNumericBarcodeRules() {
+      enforceNumericBarcodeInput();
+      seedUniqueMapFromExistingData();
+
+      const barcodeEl = document.getElementById('barcode');
+      const nameEl = document.getElementById('tradeName');
+
+      if (barcodeEl && !barcodeEl.dataset.uniqueRuleBound) {
+        barcodeEl.dataset.uniqueRuleBound = '1';
+        barcodeEl.addEventListener('change', () => {
+          const clean = digitsOnly(barcodeEl.value);
+          if (clean && uniqueBarcodeMap[clean] && nameEl && !String(nameEl.value || '').trim()) {
+            nameEl.value = uniqueBarcodeMap[clean].tradeName;
+            nameEl.dispatchEvent(new Event('change', { bubbles: true }));
+          }
+          validateUniquePairOnInput();
+        });
+      }
+
+      if (nameEl && !nameEl.dataset.uniqueRuleBound) {
+        nameEl.dataset.uniqueRuleBound = '1';
+        nameEl.addEventListener('change', () => {
+          validateUniquePairOnInput();
+          commitUniquePair();
+        });
+        nameEl.addEventListener('blur', () => {
+          validateUniquePairOnInput();
+          commitUniquePair();
+        });
+      }
+
+      const form = barcodeEl ? barcodeEl.closest('form') : null;
+      if (form && !form.dataset.uniqueFormBound) {
+        form.dataset.uniqueFormBound = '1';
+        form.addEventListener('submit', function(e) {
+          const clean = digitsOnly(barcodeEl.value);
+          if (!clean) {
+            e.preventDefault();
+            alert('من فضلك أدخل باركودًا مكونًا من أرقام فقط.');
+            return;
+          }
+          barcodeEl.value = clean;
+          const nameVal = String(nameEl?.value || '').trim();
+          if (nameVal) {
+            const existingByCode = uniqueBarcodeMap[clean];
+            if (existingByCode && normNameKey(existingByCode.tradeName) !== normNameKey(nameVal)) {
+              e.preventDefault();
+              alert(`هذا الباركود (${clean}) مخصص للصنف «${existingByCode.tradeName}» فقط.`);
+              return;
+            }
+            const existingByName = Object.values(uniqueBarcodeMap).find(
+              entry => normNameKey(entry.tradeName) === normNameKey(nameVal) && entry.barcode !== clean
+            );
+            if (existingByName) {
+              e.preventDefault();
+              alert(`هذا الصنف «${existingByName.tradeName}» له باركود مميز (${existingByName.barcode}) ولا يمكن تكراره بباركود آخر.`);
+              return;
+            }
+            commitUniquePair();
+          }
+        });
+      }
+    }
+
+    if (typeof window.refreshAll === 'function') {
+      const origRefreshAll = window.refreshAll;
+      window.refreshAll = function() {
+        origRefreshAll();
+        bindNumericBarcodeRules();
+      };
+    }
+
+    if (typeof window.persistData === 'function') {
+      const origPersistData = window.persistData;
+      window.persistData = function() {
+        commitUniquePair();
+        seedUniqueMapFromExistingData();
+        origPersistData();
+      };
+    }
+
+    bindNumericBarcodeRules();
+  })();
+</script>
+<script>
+  (function() {
+    const PHONE_BACKUP_PREF_KEY = 'pharma_phone_backup_location_pref_v1';
+
+    function loadBackupPref() {
+      try {
+        return JSON.parse(localStorage.getItem(PHONE_BACKUP_PREF_KEY) || '{}') || {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveBackupPref(pref) {
+      localStorage.setItem(PHONE_BACKUP_PREF_KEY, JSON.stringify(pref));
+    }
+
+    function collectFullBackupObject() {
+      if (typeof window.buildBackupPayloadObject === 'function') {
+        return window.buildBackupPayloadObject();
+      }
+      let archive = [];
+      try {
+        archive = JSON.parse(localStorage.getItem('pharma_presaved_expiry_archive') || '[]');
+      } catch (e) {}
+      return {
+        exportedAt: new Date().toISOString(),
+        batches: typeof batches !== 'undefined' && Array.isArray(batches) ? batches : [],
+        systemStock: typeof systemStock !== 'undefined' && Array.isArray(systemStock) ? systemStock : [],
+        presavedExpiryArchive: archive
+      };
+    }
+
+    function buildSuggestedFilename(folderTag) {
+      const dateStr = new Date().toISOString().slice(0, 10);
+      const cleanTag = String(folderTag || '')
+        .trim()
+        .replace(/[\\/:*?"<>|\s]+/g, '_');
+      return cleanTag
+        ? `${cleanTag}_pharmacy-backup_${dateStr}.json`
+        : `pharmacy-backup_${dateStr}.json`;
+    }
+
+    async function saveBackupToPhoneLocation() {
+      const pref = loadBackupPref();
+      const inputEl = document.getElementById('phoneBackupFolderInput');
+      const folderTag = String((inputEl ? inputEl.value : pref.folderTag) || '').trim();
+      saveBackupPref({ folderTag, lastUpdated: new Date().toLocaleString('ar-EG') });
+
+      const payload = collectFullBackupObject();
+      payload.preferredPhoneFolder = folderTag;
+      const jsonText = JSON.stringify(payload, null, 2);
+      const fileName = buildSuggestedFilename(folderTag);
+
+      // محاولة فتح نافذة اختيار مكان الحفظ إن كانت مدعومة في المتصفح
+      if (typeof window.showSaveFilePicker === 'function') {
+        try {
+          const handle = await window.showSaveFilePicker({
+            suggestedName: fileName,
+            types: [{
+              description: 'JSON Backup File',
+              accept: { 'application/json': ['.json'] }
+            }]
+          });
+          const writable = await handle.createWritable();
+          await writable.write(jsonText);
+          await writable.close();
+          updatePhoneBackupStatus(`تم حفظ النسخة في المكان المحدد (${fileName})`);
+          alert('تم حفظ النسخة الاحتياطية في المكان الذي اخترته على الهاتف.');
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') {
+            updatePhoneBackupStatus('تم إلغاء اختيار مكان الحفظ.');
+            return;
+          }
+          // في حال عدم دعم أو فشل Picker على بعض الأجهزة، ننتقل للتحميل المباشر
+        }
+      }
+
+      const blob = new Blob([jsonText], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+
+      updatePhoneBackupStatus(
+        folderTag
+          ? `تم تنزيل ${fileName} (المجلد المرجعي: ${folderTag})`
+          : `تم تنزيل ${fileName}`
+      );
+      alert(
+        folderTag
+          ? `تم تنزيل النسخة الاحتياطية باسم:\n${fileName}\nيمكنك نقلها مباشرة إلى مجلد (${folderTag}) من مدير الملفات على الهاتف.`
+          : `تم تنزيل النسخة الاحتياطية باسم:\n${fileName}\nيمكنك اختيار أو نقل الملف إلى أي مجلد على هاتفك من التنزيلات.`
+      );
+    }
+
+    function updatePhoneBackupStatus(msg) {
+      const statusEl = document.getElementById('phoneBackupLocationStatus');
+      if (statusEl) statusEl.textContent = msg;
+    }
+
+    function ensurePhoneBackupLocationUI() {
+      if (document.getElementById('phone-backup-location-card')) return;
+
+      const targetContainer =
+        document.getElementById('dashboard') ||
+        document.querySelector('main') ||
+        document.body;
+
+      const pref = loadBackupPref();
+      const card = document.createElement('div');
+      card.id = 'phone-backup-location-card';
+      card.className = 'card';
+      card.style.marginTop = '10px';
+      card.innerHTML = `
+        <h2 style="margin-top:0;">📱 مكان النسخ الاحتياطي على الهاتف</h2>
+        <div class="form-group" style="margin-bottom:8px;">
+          <label for="phoneBackupFolderInput">اسم المجلد / المسار المرجعي على الهاتف (اختياري)</label>
+          <input
+            type="text"
+            id="phoneBackupFolderInput"
+            placeholder="مثال: Pharmacy_Backups أو Download/Pharmacy"
+            value="${String(pref.folderTag || '').replace(/"/g, '&quot;')}"
+          />
+        </div>
+        <div class="btn-row" style="margin-top:0;">
+          <button type="button" class="btn btn-primary" id="savePhoneBackupNowBtn">
+            💾 حفظ نسخة احتياطية / تحديد المكان
+          </button>
+        </div>
+        <p id="phoneBackupLocationStatus" style="font-size:0.8rem; color:var(--muted); margin:8px 0 0;">
+          ${pref.folderTag ? `المجلد المرجعي الحالي: ${pref.folderTag}` : 'جاهز لحفظ نسخة JSON على هاتفك'}
+        </p>
+      `;
+
+      targetContainer.appendChild(card);
+
+      const inputEl = document.getElementById('phoneBackupFolderInput');
+      inputEl.addEventListener('change', function() {
+        const current = loadBackupPref();
+        saveBackupPref({ ...current, folderTag: this.value.trim() });
+        updatePhoneBackupStatus(
+          this.value.trim()
+            ? `المجلد المرجعي الحالي: ${this.value.trim()}`
+            : 'جاهز لحفظ نسخة JSON على هاتفك'
+        );
+      });
+
+      document.getElementById('savePhoneBackupNowBtn').addEventListener('click', saveBackupToPhoneLocation);
+    }
+
+    if (typeof window.refreshAll === 'function') {
+      const origRefreshAll = window.refreshAll;
+      window.refreshAll = function() {
+        origRefreshAll();
+        ensurePhoneBackupLocationUI();
+      };
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', ensurePhoneBackupLocationUI);
+    } else {
+      ensurePhoneBackupLocationUI();
+    }
+  })();
+</script>
 </body>
 </html>
