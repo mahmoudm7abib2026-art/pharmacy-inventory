@@ -7316,5 +7316,245 @@
     });
   })();
 </script>
+  <script>
+  (function() {
+    function parseDaysRemaining(batch) {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
+      const rawExp =
+        batch?.expiryDate ||
+        batch?.expiry ||
+        batch?.expDate ||
+        batch?.expirationDate ||
+        batch?.exp ||
+        '';
+
+      if (typeof batch?.daysLeft === 'number' && !Number.isNaN(batch.daysLeft)) {
+        return Math.round(batch.daysLeft);
+      }
+
+      if (!rawExp) return null;
+
+      const str = String(rawExp).trim();
+      let target = null;
+
+      // دعم صيغ YYYY-MM-DD أو YYYY/MM/DD أو MM/YYYY أو YYYY-MM
+      const ymdMatch = str.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+      const dmyMatch = str.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+      const ymMatch = str.match(/^(\d{4})[-/](\d{1,2})$/);
+
+      if (ymdMatch) {
+        target = new Date(Number(ymdMatch[1]), Number(ymdMatch[2]) - 1, Number(ymdMatch[3]));
+      } else if (dmyMatch) {
+        target = new Date(Number(dmyMatch[3]), Number(dmyMatch[2]) - 1, Number(dmyMatch[1]));
+      } else if (ymMatch) {
+        // نهاية الشهر في حال كتابة شهر وسنة فقط
+        target = new Date(Number(ymMatch[1]), Number(ymMatch[2]), 0);
+      } else {
+        const parsed = new Date(str);
+        if (!Number.isNaN(parsed.getTime())) {
+          target = parsed;
+        }
+      }
+
+      if (!target || Number.isNaN(target.getTime())) return null;
+      target.setHours(0, 0, 0, 0);
+      return Math.round((target.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+    }
+
+    function getBatchQty(batch) {
+      const q = Number(
+        batch?.qty ??
+        batch?.quantity ??
+        batch?.actualQty ??
+        batch?.stock ??
+        batch?.count ??
+        0
+      );
+      return Number.isNaN(q) ? 0 : q;
+    }
+
+    function isBatchArchivedOrDisposed(batch) {
+      if (!batch) return false;
+      if (batch.archived === true || batch.disposed === true) return true;
+      const st = String(batch.status || '').toLowerCase();
+      return st.includes('arch') || st.includes('disp') || st.includes('sold') || st.includes('مصر');
+    }
+
+    function getAllActiveBatches() {
+      const source =
+        (typeof batches !== 'undefined' && Array.isArray(batches) && batches) ||
+        (typeof window.batches !== 'undefined' && Array.isArray(window.batches) && window.batches) ||
+        [];
+
+      return source
+        .filter(b => b && !isBatchArchivedOrDisposed(b) && getBatchQty(b) > 0)
+        .map(b => {
+          const days = parseDaysRemaining(b);
+          return {
+            raw: b,
+            barcode: String(b.barcode || b.code || '').trim(),
+            tradeName: String(b.tradeName || b.name || b.itemName || '').trim(),
+            qty: getBatchQty(b),
+            expiry: String(b.expiryDate || b.expiry || b.expDate || b.expirationDate || b.exp || '').trim(),
+            daysLeft: days,
+            location: String(b.location || b.shelf || b.place || '').trim()
+          };
+        });
+    }
+
+    function mapBatchToRow(item) {
+      return {
+        'الباركود': item.barcode,
+        'الاسم التجاري': item.tradeName,
+        'الكمية': item.qty,
+        'تاريخ الصلاحية': item.expiry || '—',
+        'الأيام المتبقية': item.daysLeft !== null ? item.daysLeft : '—',
+        'المكان': item.location || '—'
+      };
+    }
+
+    function safeSheetName(name) {
+      return String(name || 'Sheet')
+        .replace(/[\\/?*[\]:]/g, ' ')
+        .trim()
+        .slice(0, 31);
+    }
+
+    function exportExpiryCardsWorkbook() {
+      if (typeof XLSX === 'undefined') {
+        alert('مكتبة تصدير Excel غير متوفرة في الصفحة.');
+        return;
+      }
+
+      const items = getAllActiveBatches();
+
+      const buckets = [
+        {
+          sheet: '1-الرصيد الفعلي',
+          title: 'الرصيد الفعلي',
+          rows: items
+        },
+        {
+          sheet: '2-منتهية غير مصروفة',
+          title: 'دفعات منتهية (غير مصروفة)',
+          rows: items.filter(i => i.daysLeft !== null && i.daysLeft < 0)
+        },
+        {
+          sheet: '3-خلال شهر (0-30)',
+          title: 'تنتهي خلال شهر (0 - 30 يومًا)',
+          rows: items.filter(i => i.daysLeft !== null && i.daysLeft >= 0 && i.daysLeft <= 30)
+        },
+        {
+          sheet: '4-خلال شهرين (31-60)',
+          title: 'تنتهي خلال شهرين (31 - 60 يومًا)',
+          rows: items.filter(i => i.daysLeft !== null && i.daysLeft >= 31 && i.daysLeft <= 60)
+        },
+        {
+          sheet: '5-خلال 3 شهور (61-90)',
+          title: 'تنتهي خلال 3 شهور (61 - 90 يومًا)',
+          rows: items.filter(i => i.daysLeft !== null && i.daysLeft >= 61 && i.daysLeft <= 90)
+        },
+        {
+          sheet: '6-خلال 6 شهور (91-180)',
+          title: 'تنتهي خلال 6 شهور (91 - 180 يومًا)',
+          rows: items.filter(i => i.daysLeft !== null && i.daysLeft >= 91 && i.daysLeft <= 180)
+        },
+        {
+          sheet: '7-خلال 9 شهور (181-270)',
+          title: 'تنتهي خلال 9 شهور (181 - 270 يومًا)',
+          rows: items.filter(i => i.daysLeft !== null && i.daysLeft >= 181 && i.daysLeft <= 270)
+        },
+        {
+          sheet: '8-خلال سنة (271-365)',
+          title: 'تنتهي خلال سنة (271 - 365 يومًا)',
+          rows: items.filter(i => i.daysLeft !== null && i.daysLeft >= 271 && i.daysLeft <= 365)
+        },
+        {
+          sheet: '9-خلال سنتين (366-730)',
+          title: 'تنتهي خلال سنتين (366 - 730 يومًا)',
+          rows: items.filter(i => i.daysLeft !== null && i.daysLeft >= 366 && i.daysLeft <= 730)
+        },
+        {
+          sheet: '10-أكثر من سنتين (730+)',
+          title: 'تنتهي أكثر من سنتين (> 730 يومًا)',
+          rows: items.filter(i => i.daysLeft !== null && i.daysLeft > 730)
+        },
+        {
+          sheet: '11-ملخص 90 يوما',
+          title: 'ملخص المخاطر القريبة (خلال 90 يومًا القادمة)',
+          rows: items.filter(i => i.daysLeft !== null && i.daysLeft >= 0 && i.daysLeft <= 90)
+        }
+      ];
+
+      const wb = XLSX.utils.book_new();
+
+      buckets.forEach(b => {
+        const formatted = b.rows.map(mapBatchToRow);
+        const ws = XLSX.utils.json_to_sheet(
+          formatted.length
+            ? formatted
+            : [{ 'ملاحظة': `لا توجد دفعات ضمن (${b.title})`, 'الكمية': 0 }]
+        );
+        XLSX.utils.book_append_sheet(wb, ws, safeSheetName(b.sheet));
+      });
+
+      const dateStamp = new Date().toISOString().slice(0, 10);
+      XLSX.writeFile(wb, `ملخص_الرصيد_والصلاحية_${dateStamp}.xlsx`);
+    }
+
+    function injectExportButtonBelowCards() {
+      if (document.getElementById('expiry-cards-multi-excel-btn')) return;
+
+      const headings = Array.from(document.querySelectorAll('h1, h2, h3, h4, div, span, p'));
+      const riskHeader = headings.find(el => {
+        const t = String(el.textContent || '').trim();
+        return t.includes('ملخص المخاطر القريبة') && t.includes('90');
+      });
+
+      const twoYearCards = Array.from(document.querySelectorAll('div, section, article')).filter(el => {
+        const t = String(el.textContent || '');
+        return t.includes('تنتهي خلال سنتين') && t.includes('تنتهي أكثر من سنتين') && el.children.length >= 2;
+      });
+
+      const targetContainer =
+        (twoYearCards.length ? twoYearCards[twoYearCards.length - 1] : null) ||
+        riskHeader?.closest('section, .card, .panel, main') ||
+        null;
+
+      if (!targetContainer) return;
+
+      const wrap = document.createElement('div');
+      wrap.id = 'expiry-cards-export-wrap';
+      wrap.style.cssText = 'margin: 12px 0 18px; display: flex; justify-content: center; flex-wrap: wrap; gap: 8px;';
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'expiry-cards-multi-excel-btn';
+      btn.className = 'btn btn-excel';
+      btn.style.cssText = 'width: 100%; max-width: 480px; padding: 11px 16px; font-weight: 700;';
+      btn.textContent = '📊 تصدير البطاقات إلى Excel (عدة شيتات بنفس الترتيب)';
+      btn.addEventListener('click', exportExpiryCardsWorkbook);
+
+      wrap.appendChild(btn);
+      targetContainer.insertAdjacentElement('afterend', wrap);
+    }
+
+    if (typeof window.refreshAll === 'function') {
+      const orig = window.refreshAll;
+      window.refreshAll = function() {
+        orig();
+        injectExportButtonBelowCards();
+      };
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', () => setTimeout(injectExportButtonBelowCards, 150));
+    } else {
+      setTimeout(injectExportButtonBelowCards, 150);
+    }
+  })();
+</script>
 </body>
 </html>
