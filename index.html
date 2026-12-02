@@ -7140,5 +7140,181 @@
     }
   })();
 </script>
+  <style>
+  /* توحيد شكل زر تبويبة بيانات سريعة مع باقي التبويبات */
+  #quick-data-tab-btn {
+    white-space: nowrap !important;
+    writing-mode: horizontal-tb !important;
+    min-width: fit-content !important;
+    padding: 10px 16px !important;
+    font-size: 0.9rem !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex: 0 0 auto !important;
+  }
+
+  /* توحيد حاوية التبويبات لتكون متناسقة ومرنة */
+  #quick-data-tab-btn {
+    order: 99;
+  }
+</style>
+
+<script>
+  (function() {
+    function getPresetOptionsFromSettings() {
+      const catSet = new Set();
+      const formSet = new Set();
+      const usageSet = new Set();
+
+      // 1. جمع الخيارات من أي <select> أو <datalist> أو عناصر داخل قسم الإعدادات
+      const settingsRoot =
+        document.getElementById('settings') ||
+        document.getElementById('settings-section') ||
+        document.querySelector('[id*="setting" i], [class*="setting" i]');
+
+      if (settingsRoot) {
+        settingsRoot.querySelectorAll('select option, datalist option, li, span, .tag, .chip, .pill').forEach(el => {
+          const txt = String(el.textContent || el.value || '').trim();
+          if (!txt || txt.length > 60) return;
+          const idOrCtx = ((el.closest('[id],[class]')?.id || '') + ' ' + (el.closest('[id],[class]')?.className || '')).toLowerCase();
+          if (idOrCtx.includes('cat') || idOrCtx.includes('main')) catSet.add(txt);
+          else if (idOrCtx.includes('dosage') || idOrCtx.includes('form') || idOrCtx.includes('sub')) formSet.add(txt);
+          else if (idOrCtx.includes('usage') || idOrCtx.includes('use')) usageSet.add(txt);
+        });
+      }
+
+      // 2. جمع الخيارات من القوائم المنسدلة أو الداتا ليست في النموذج الأساسي
+      document.querySelectorAll('select, datalist').forEach(el => {
+        if (el.id && el.id.startsWith('quick')) return;
+        const meta = ((el.id || '') + ' ' + (el.name || '') + ' ' + (el.getAttribute('aria-label') || '')).toLowerCase();
+        el.querySelectorAll('option').forEach(opt => {
+          const val = String(opt.value || opt.textContent || '').trim();
+          if (!val) return;
+          if (meta.includes('cat') || meta.includes('main')) catSet.add(val);
+          else if (meta.includes('dosage') || meta.includes('form') || meta.includes('sub')) formSet.add(val);
+          else if (meta.includes('usage') || meta.includes('use')) usageSet.add(val);
+        });
+      });
+
+      // 3. جمع أي قيم موجودة بالفعل في localStorage من الإعدادات أو الكتالوج أو الدفعات
+      try {
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i) || '';
+          const kl = k.toLowerCase();
+          if (kl.includes('setting') || kl.includes('option') || kl.includes('preset') || kl.includes('category') || kl.includes('dosage') || kl.includes('usage')) {
+            const raw = localStorage.getItem(k);
+            if (!raw) continue;
+            try {
+              const parsed = JSON.parse(raw);
+              const extractStrings = (obj, hint = '') => {
+                if (!obj) return;
+                if (typeof obj === 'string') {
+                  const s = obj.trim();
+                  if (!s || s.length > 60) return;
+                  const h = (kl + ' ' + hint).toLowerCase();
+                  if (h.includes('cat') || h.includes('main')) catSet.add(s);
+                  else if (h.includes('dosage') || h.includes('form') || h.includes('sub')) formSet.add(s);
+                  else if (h.includes('usage') || h.includes('use')) usageSet.add(s);
+                } else if (Array.isArray(obj)) {
+                  obj.forEach(x => extractStrings(x, hint));
+                } else if (typeof obj === 'object') {
+                  Object.keys(obj).forEach(prop => extractStrings(obj[prop], hint + ' ' + prop));
+                }
+              };
+              extractStrings(parsed);
+            } catch (e) {}
+          }
+        }
+      } catch (e) {}
+
+      return {
+        categories: Array.from(catSet).sort((a, b) => a.localeCompare(b, 'en')),
+        dosageForms: Array.from(formSet).sort((a, b) => a.localeCompare(b, 'en')),
+        usages: Array.from(usageSet).sort((a, b) => a.localeCompare(b, 'en'))
+      };
+    }
+
+    function replaceQuickFieldWithSelect(fieldId, placeholderLabel, optionsList) {
+      const currentEl = document.getElementById(fieldId);
+      if (!currentEl || !currentEl.parentElement) return;
+
+      const selectedPrev = String(currentEl.value || '').trim();
+      const mergedOptions = Array.from(new Set([
+        ...optionsList,
+        ...(selectedPrev ? [selectedPrev] : [])
+      ]));
+
+      let selectEl = currentEl;
+      if (currentEl.tagName.toLowerCase() !== 'select') {
+        selectEl = document.createElement('select');
+        selectEl.id = fieldId;
+        selectEl.className = currentEl.className || '';
+        selectEl.style.cssText = 'width:100%; padding:10px 12px; border-radius:10px; border:1px solid #cbd5e1; background:#fff; font-size:0.92rem;';
+        currentEl.replaceWith(selectEl);
+      }
+
+      selectEl.innerHTML =
+        `<option value="">${placeholderLabel}</option>` +
+        mergedOptions.map(opt =>
+          `<option value="${String(opt).replace(/"/g, '&quot;')}">${opt}</option>`
+        ).join('');
+
+      if (selectedPrev && mergedOptions.includes(selectedPrev)) {
+        selectEl.value = selectedPrev;
+      }
+    }
+
+    function syncQuickTabStyleAndDropdowns() {
+      // 1. مطابقة شكل زر تبويبة بيانات سريعة مع أقرب زر تبويب آخر
+      const quickBtn = document.getElementById('quick-data-tab-btn');
+      if (quickBtn) {
+        const siblingBtn = Array.from(document.querySelectorAll('button, a, [role="tab"]')).find(el =>
+          el !== quickBtn &&
+          el.offsetParent !== null &&
+          (el.textContent || '').includes('الإعدادات')
+        );
+        if (siblingBtn) {
+          quickBtn.className = siblingBtn.className;
+          const sStyle = getComputedStyle(siblingBtn);
+          quickBtn.style.borderRadius = sStyle.borderRadius;
+          quickBtn.style.boxShadow = sStyle.boxShadow;
+          quickBtn.style.border = sStyle.border;
+          quickBtn.style.backgroundColor = quickBtn.classList.contains('active') ? sStyle.backgroundColor : sStyle.backgroundColor;
+          quickBtn.style.color = sStyle.color;
+          quickBtn.style.fontWeight = sStyle.fontWeight;
+        }
+      }
+
+      // 2. تحويل Category و Dosage Form و Usage لقوائم منسدلة مرتبطة بالإعدادات
+      const presets = getPresetOptionsFromSettings();
+      replaceQuickFieldWithSelect('quickCategory', 'اختر Category (Optional)', presets.categories);
+      replaceQuickFieldWithSelect('quickDosageForm', 'اختر Dosage Form (Optional)', presets.dosageForms);
+      replaceQuickFieldWithSelect('quickUsage', 'اختر Usage (Optional)', presets.usages);
+    }
+
+    if (typeof window.refreshAll === 'function') {
+      const origRefreshAll = window.refreshAll;
+      window.refreshAll = function() {
+        origRefreshAll();
+        syncQuickTabStyleAndDropdowns();
+      };
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', () => setTimeout(syncQuickTabStyleAndDropdowns, 150));
+    } else {
+      setTimeout(syncQuickTabStyleAndDropdowns, 150);
+    }
+
+    // تحديث القوائم عند فتح تبويبة بيانات سريعة
+    document.addEventListener('click', function(e) {
+      const btn = e.target.closest('#quick-data-tab-btn, [id*="setting" i], [data-tab*="setting" i]');
+      if (btn) {
+        setTimeout(syncQuickTabStyleAndDropdowns, 120);
+      }
+    });
+  })();
+</script>
 </body>
 </html>
