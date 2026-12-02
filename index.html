@@ -8621,5 +8621,335 @@
     }
   })();
 </script>
+  <script>
+  (function() {
+    const LANG_KEY = 'pharma_ui_lang_v1';
+    let currentLang = 'ar';
+    let isTranslating = false;
+
+    try {
+      const saved = localStorage.getItem(LANG_KEY);
+      if (saved === 'en' || saved === 'ar') {
+        currentLang = saved;
+      }
+    } catch (e) {}
+
+    // قاموس ثنائي الاتجاه شامل للعبارات الواضحة والواجهة
+    const PHRASES_AR_TO_EN = {
+      'إدارة مخزون الصيدلية': 'Pharmacy Inventory Manager',
+      'متصل بالإنترنت': 'Online',
+      'غير متصل بالإنترنت': 'Offline',
+      'لوحة التحكم': 'Dashboard',
+      'الرصيد الفعلي': 'Actual Stock',
+      'رصيد السيستم': 'System Stock',
+      'العجز / الزيادة': 'Variance',
+      'الصلاحية': 'Expiry',
+      'الإعدادات': 'Settings',
+      'النسخ الاحتياطي': 'Backup',
+      'بيانات سريعة': 'Quick Data',
+      'نسخ ملخص الجرد والأرشيف': 'Copy Inventory & Archive Summary',
+      'فحص سلامة البيانات': 'Data Integrity Check',
+      'سجل اليوم واللقطات': 'Daily Log & Snapshots',
+      'ملخص المخاطر القريبة (خلال 90 يومًا القادمة)': 'Upcoming Risk Summary (Next 90 Days)',
+      'دفعات منتهية (غير مصروفة)': 'Expired Batches (Undisposed)',
+      'تنتهي خلال شهر': 'Expiring Within 1 Month',
+      'تنتهي خلال شهرين': 'Expiring Within 2 Months',
+      'تنتهي خلال 3 شهور': 'Expiring Within 3 Months',
+      'تنتهي خلال 6 شهور': 'Expiring Within 6 Months',
+      'تنتهي خلال 9 شهور': 'Expiring Within 9 Months',
+      'تنتهي خلال سنة': 'Expiring Within 1 Year',
+      'تنتهي خلال سنتين': 'Expiring Within 2 Years',
+      'تنتهي أكثر من سنتين': 'Expiring Over 2 Years',
+      'إجمالي الوحدات:': 'Total Units:',
+      'تنبيهات الصلاحية (تصنيف مستقل لكل فترة)': 'Expiry Alerts (Independent Period Classification)',
+      'فلترة الفترة': 'Period Filter',
+      'جميع الدفعات': 'All Batches',
+      'فلترة حسب التصنيف الرئيسي': 'Main Category Filter',
+      'كل التصنيفات': 'All Categories',
+      'ترتيب العرض': 'Sort Order',
+      'الدفعات المطابقة:': 'Matching Batches:',
+      'تصدير سجل الإكسبير المصرّف Excel': 'Export Disposed Expiry Excel',
+      'تصريف كل المنتهية الظاهرة': 'Dispose All Visible Expired',
+      'تصفية بالمكان / الرف:': 'Filter by Location / Shelf:',
+      'الكل': 'All',
+      'منتهي': 'Expired',
+      'خلال 30 يومًا': 'Within 30 Days',
+      'خلال 60 يومًا': 'Within 60 Days',
+      'خلال 90 يومًا': 'Within 90 Days',
+      'تصدير Excel': 'Export Excel',
+      'تصدير CSV': 'Export CSV',
+      'فلتر البحث بالباركود (منفصل)': 'Barcode Search Filter (Isolated)',
+      'فلتر البحث باسم الصنف (منفصل)': 'Trade Name Search Filter (Isolated)',
+      'اكتب الباركود لعرض الصلاحيات والكمية...': 'Enter barcode to view expiries and quantity...',
+      'اكتب اسم الصنف للبحث في القائمة...': 'Enter trade name to search list...',
+      'رجوع للتبويبات': 'Back to Tabs',
+      'حفظ وربط بالفعلي والسيستم': 'Save & Link to Actual & System',
+      'رفع ملف Excel من الهاتف': 'Upload Excel from Phone',
+      'بحث في البيانات السريعة': 'Search Quick Data',
+      'تعديل': 'Edit',
+      'حذف': 'Delete',
+      'السابق': 'Prev',
+      'التالي': 'Next'
+    };
+
+    const PHRASES_EN_TO_AR = {};
+    Object.keys(PHRASES_AR_TO_EN).forEach(ar => {
+      const en = PHRASES_AR_TO_EN[ar];
+      if (!PHRASES_EN_TO_AR[en]) {
+        PHRASES_EN_TO_AR[en] = ar;
+      }
+    });
+
+    // ترجمة الأنماط الديناميكية بالكامل بحيث لا يبقى جزء عربي داخل الإنجليزي أو العكس
+    function translateDynamicString(str, targetLang) {
+      let out = String(str || '');
+      const trimmed = out.trim();
+      if (!trimmed) return out;
+
+      if (targetLang === 'en') {
+        if (PHRASES_AR_TO_EN[trimmed]) {
+          return out.replace(trimmed, PHRASES_AR_TO_EN[trimmed]);
+        }
+
+        // "(4) تصدير تقرير شامل (Excel) شيتات" -> "Export Full Report (4 Excel Sheets)"
+        const fullRepMatch = trimmed.match(/^\((\d+)\)\s*تصدير تقرير شامل\s*\(Excel\)\s*شيتات$/);
+        if (fullRepMatch) {
+          return out.replace(trimmed, `Export Full Report (${fullRepMatch[1]} Excel Sheets)`);
+        }
+
+        // "دفعة 0" / "دفعات 3" -> "0 Batch(es)"
+        const batchMatch = trimmed.match(/^(?:دفعة|دفعات)\s*(\d+)$/);
+        if (batchMatch) {
+          const n = Number(batchMatch[1]);
+          return out.replace(trimmed, `${n} ${n === 1 ? 'Batch' : 'Batches'}`);
+        }
+
+        // "وحدة 0" / "وحدات 15" -> "0 Unit(s)"
+        const unitMatch = trimmed.match(/^(?:وحدة|وحدات)\s*(\d+)$/);
+        if (unitMatch) {
+          const n = Number(unitMatch[1]);
+          return out.replace(trimmed, `${n} ${n === 1 ? 'Unit' : 'Units'}`);
+        }
+
+        // "61 - 90 يومًا" -> "61 - 90 Days"
+        const daysRangeMatch = trimmed.match(/^(\d+\s*-\s*\d+)\s*يومًا$/);
+        if (daysRangeMatch) {
+          return out.replace(trimmed, `${daysRangeMatch[1]} Days`);
+        }
+
+        // "الإجمالي التراكمي حتى 90 يومًا: 0 دفعة بإجمالي 0 وحدة."
+        const cumMatch = trimmed.match(/^الإجمالي التراكمي حتى (\d+) يومًا:\s*(\d+)\s*دفعة بإجمالي\s*(\d+)\s*وحدة\.?$/);
+        if (cumMatch) {
+          return out.replace(
+            trimmed,
+            `Cumulative Total up to ${cumMatch[1]} Days: ${cumMatch[2]} Batches, ${cumMatch[3]} Total Units.`
+          );
+        }
+
+        // "صفحة 1 من 2 (10 صنف)" -> "Page 1 of 2 (10 items)"
+        const pageEnMatch = trimmed.match(/^صفحة\s+(\d+)\s+من\s+(\d+)(?:\s*\((\d+)\s*صنف\))?$/);
+        if (pageEnMatch) {
+          const extra = pageEnMatch[3] ? ` (${pageEnMatch[3]} items)` : '';
+          return out.replace(trimmed, `Page ${pageEnMatch[1]} of ${pageEnMatch[2]}${extra}`);
+        }
+
+        // استبدال أي عبارة معروفة متبقية داخل النص
+        Object.keys(PHRASES_AR_TO_EN).forEach(arKey => {
+          if (out.includes(arKey)) {
+            out = out.split(arKey).join(PHRASES_AR_TO_EN[arKey]);
+          }
+        });
+
+        return out;
+      } else {
+        if (PHRASES_EN_TO_AR[trimmed]) {
+          return out.replace(trimmed, PHRASES_EN_TO_AR[trimmed]);
+        }
+
+        // "Export Full Report (4 Excel Sheets)" -> "(4) تصدير تقرير شامل (Excel) شيتات"
+        const fullRepArMatch = trimmed.match(/^Export Full Report \((\d+) Excel Sheets\)$/i);
+        if (fullRepArMatch) {
+          return out.replace(trimmed, `(${fullRepArMatch[1]}) تصدير تقرير شامل (Excel) شيتات`);
+        }
+
+        // "0 Batch(es)" -> "دفعة 0"
+        const batchArMatch = trimmed.match(/^(\d+)\s+(?:Batch\(es\)|Batches|Batch)$/i);
+        if (batchArMatch) {
+          return out.replace(trimmed, `دفعة ${batchArMatch[1]}`);
+        }
+
+        // "0 Unit(s)" -> "وحدة 0"
+        const unitArMatch = trimmed.match(/^(\d+)\s+(?:Unit\(s\)|Units|Unit)$/i);
+        if (unitArMatch) {
+          return out.replace(trimmed, `وحدة ${unitArMatch[1]}`);
+        }
+
+        // "61 - 90 Days" -> "61 - 90 يومًا"
+        const daysRangeArMatch = trimmed.match(/^(\d+\s*-\s*\d+)\s*Days$/i);
+        if (daysRangeArMatch) {
+          return out.replace(trimmed, `${daysRangeArMatch[1]} يومًا`);
+        }
+
+        // "Within 30 Days" -> "خلال 30 يومًا"
+        const withinArMatch = trimmed.match(/^Within\s+(\d+)\s*Days$/i);
+        if (withinArMatch) {
+          return out.replace(trimmed, `خلال ${withinArMatch[1]} يومًا`);
+        }
+
+        // "Page 1 of 2 (10 items)" -> "صفحة 1 من 2 (10 صنف)"
+        const pageArMatch = trimmed.match(/^Page\s+(\d+)\s+of\s+(\d+)(?:\s*\((\d+)\s*items\))?$/i);
+        if (pageArMatch) {
+          const extra = pageArMatch[3] ? ` (${pageArMatch[3]} صنف)` : '';
+          return out.replace(trimmed, `صفحة ${pageArMatch[1]} من ${pageArMatch[2]}${extra}`);
+        }
+
+        // استبدال أي عبارة إنجليزية معروفة متبقية داخل النص
+        Object.keys(PHRASES_EN_TO_AR).forEach(enKey => {
+          if (out.includes(enKey)) {
+            out = out.split(enKey).join(PHRASES_EN_TO_AR[enKey]);
+          }
+        });
+
+        return out;
+      }
+    }
+
+    function translateTree(root, targetLang) {
+      if (!root) return;
+      isTranslating = true;
+      try {
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+          acceptNode(node) {
+            const parent = node.parentElement;
+            if (!parent) return NodeFilter.FILTER_REJECT;
+            const tag = parent.tagName;
+            if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'NOSCRIPT') {
+              return NodeFilter.FILTER_REJECT;
+            }
+            if (parent.closest('#pharma-lang-switcher-btn')) {
+              return NodeFilter.FILTER_REJECT;
+            }
+            return NodeFilter.FILTER_ACCEPT;
+          }
+        });
+
+        let node;
+        while ((node = walker.nextNode())) {
+          const nextVal = translateDynamicString(node.nodeValue, targetLang);
+          if (nextVal !== node.nodeValue) {
+            node.nodeValue = nextVal;
+          }
+        }
+
+        root.querySelectorAll('input[placeholder], textarea[placeholder]').forEach(el => {
+          const ph = el.getAttribute('placeholder') || '';
+          const nextPh = translateDynamicString(ph, targetLang);
+          if (nextPh !== ph) {
+            el.setAttribute('placeholder', nextPh);
+          }
+        });
+      } finally {
+        isTranslating = false;
+      }
+    }
+
+    function updateSwitcherLabel() {
+      const btn = document.getElementById('pharma-lang-switcher-btn');
+      if (!btn) return;
+      btn.textContent = currentLang === 'ar' ? '🌐 English' : '🌐 العربية';
+      btn.title = currentLang === 'ar' ? 'Switch to English' : 'التحويل إلى العربية';
+    }
+
+    function applyFullLanguage(lang, save = true) {
+      currentLang = lang === 'en' ? 'en' : 'ar';
+      if (save) {
+        try {
+          localStorage.setItem(LANG_KEY, currentLang);
+        } catch (e) {}
+      }
+
+      document.documentElement.lang = currentLang;
+      document.documentElement.dir = currentLang === 'en' ? 'ltr' : 'rtl';
+      document.body.dir = currentLang === 'en' ? 'ltr' : 'rtl';
+
+      translateTree(document.body, currentLang);
+      updateSwitcherLabel();
+    }
+
+    function ensureSwitcherButton() {
+      if (document.getElementById('pharma-lang-switcher-btn')) {
+        updateSwitcherLabel();
+        return;
+      }
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'pharma-lang-switcher-btn';
+      btn.style.cssText =
+        'position:fixed; top:10px; left:10px; z-index:9999; ' +
+        'padding:6px 12px; border-radius:999px; border:1px solid #cbd5e1; ' +
+        'background:#ffffff; color:#0f172a; font-weight:700; font-size:0.82rem; ' +
+        'box-shadow:0 2px 8px rgba(0,0,0,0.12); cursor:pointer;';
+
+      btn.addEventListener('click', () => {
+        applyFullLanguage(currentLang === 'ar' ? 'en' : 'ar', true);
+      });
+
+      document.body.appendChild(btn);
+      updateSwitcherLabel();
+    }
+
+    // مراقبة أي تغييرات في النصوص وتطبيق اللغة المختارة تلقائيًا
+    const observer = new MutationObserver((mutations) => {
+      if (isTranslating) return;
+      for (const m of mutations) {
+        if (m.type === 'characterData' && m.target) {
+          const parent = m.target.parentElement;
+          if (!parent || parent.closest('#pharma-lang-switcher-btn')) continue;
+          const next = translateDynamicString(m.target.nodeValue, currentLang);
+          if (next !== m.target.nodeValue) {
+            isTranslating = true;
+            m.target.nodeValue = next;
+            isTranslating = false;
+          }
+        } else if (m.type === 'childList' && m.addedNodes.length) {
+          m.addedNodes.forEach(added => {
+            if (added.nodeType === Node.TEXT_NODE) {
+              const parent = added.parentElement;
+              if (!parent || parent.closest('#pharma-lang-switcher-btn')) return;
+              const next = translateDynamicString(added.nodeValue, currentLang);
+              if (next !== added.nodeValue) {
+                isTranslating = true;
+                added.nodeValue = next;
+                isTranslating = false;
+              }
+            } else if (added.nodeType === Node.ELEMENT_NODE && !added.closest('#pharma-lang-switcher-btn')) {
+              translateTree(added, currentLang);
+            }
+          });
+        }
+      }
+    });
+
+    if (typeof window.refreshAll === 'function') {
+      const orig = window.refreshAll;
+      window.refreshAll = function() {
+        orig();
+        setTimeout(() => applyFullLanguage(currentLang, false), 60);
+      };
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', () => {
+        ensureSwitcherButton();
+        applyFullLanguage(currentLang, false);
+        observer.observe(document.body, { childList: true, characterData: true, subtree: true });
+      });
+    } else {
+      ensureSwitcherButton();
+      applyFullLanguage(currentLang, false);
+      observer.observe(document.body, { childList: true, characterData: true, subtree: true });
+    }
+  })();
+</script>
 </body>
 </html>
