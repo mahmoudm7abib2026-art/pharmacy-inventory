@@ -7936,5 +7936,250 @@
     }
   })();
 </script>
+  <script>
+  (function() {
+    function removeHeaderSubtitle() {
+      const targetPhrase = 'إدارة الرصيد الفعلي ورصيد السيستم والعجز/الزيادة والصلاحية';
+      const candidates = Array.from(document.querySelectorAll('p, div, span, small, h2, h3'));
+
+      candidates.forEach(el => {
+        const txt = String(el.textContent || '').trim();
+        if (
+          txt.includes(targetPhrase) &&
+          el.children.length === 0
+        ) {
+          el.style.display = 'none';
+          el.remove();
+        }
+      });
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', removeHeaderSubtitle);
+    } else {
+      removeHeaderSubtitle();
+    }
+
+    setTimeout(removeHeaderSubtitle, 120);
+  })();
+</script>
+<script>
+  (function() {
+    let barcodeFilterQuery = '';
+    let nameFilterQuery = '';
+
+    function onlyDigits(v) {
+      return String(v || '').replace(/\D+/g, '').trim();
+    }
+
+    function cleanStr(v) {
+      return String(v || '').trim();
+    }
+
+    function getExpiryRoot() {
+      const heading = Array.from(document.querySelectorAll('h1, h2, h3, h4, div')).find(el =>
+        String(el.textContent || '').includes('تنبيهات الصلاحية')
+      );
+      return heading ? (heading.closest('section, .card, .panel, main') || heading.parentElement) : null;
+    }
+
+    function getBatchListContainer(root) {
+      return (
+        document.getElementById('expiry-list') ||
+        (root && Array.from(root.querySelectorAll('div, section')).find(el => el.querySelector('.item-row'))) ||
+        root
+      );
+    }
+
+    function getSourceBatches() {
+      const src =
+        (typeof batches !== 'undefined' && Array.isArray(batches) && batches) ||
+        (typeof window.batches !== 'undefined' && Array.isArray(window.batches) && window.batches) ||
+        [];
+
+      return src.filter(b => {
+        if (!b) return false;
+        const q = Number(b.qty ?? b.quantity ?? b.actualQty ?? b.stock ?? 0);
+        const st = String(b.status || '').toLowerCase();
+        const archived =
+          b.archived === true ||
+          b.disposed === true ||
+          st.includes('arch') ||
+          st.includes('disp') ||
+          st.includes('مصر');
+        return !archived && q > 0;
+      });
+    }
+
+    function renderBarcodeExpiryPreview(code) {
+      const previewEl = document.getElementById('expiry-barcode-live-preview');
+      if (!previewEl) return;
+
+      const cleanCode = onlyDigits(code);
+      if (!cleanCode) {
+        previewEl.style.display = 'none';
+        previewEl.innerHTML = '';
+        return;
+      }
+
+      const matched = getSourceBatches().filter(b =>
+        onlyDigits(b.barcode || b.code || '').includes(cleanCode)
+      );
+
+      previewEl.style.display = 'block';
+
+      if (matched.length === 0) {
+        previewEl.innerHTML = `
+          <div style="font-size:0.88rem; color:#991b1b; font-weight:700;">
+            لا توجد دفعات نشطة مطابقة للباركود (${cleanCode}).
+          </div>
+        `;
+        return;
+      }
+
+      const totalQty = matched.reduce((sum, b) => sum + Number(b.qty ?? b.quantity ?? b.actualQty ?? b.stock ?? 0), 0);
+      const itemTitle = cleanStr(matched[0].tradeName || matched[0].name || matched[0].itemName || 'صنف بدون اسم');
+
+      const linesHtml = matched.map(b => {
+        const exp = cleanStr(b.expiryDate || b.expiry || b.expDate || b.expirationDate || b.exp || '—');
+        const qty = Number(b.qty ?? b.quantity ?? b.actualQty ?? b.stock ?? 0);
+        const loc = cleanStr(b.location || b.shelf || b.place || '');
+        return `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:6px 8px; background:#fff; border:1px solid #e2e8f0; border-radius:8px; font-size:0.86rem;">
+            <div>
+              <strong>الصلاحية:</strong> ${exp}
+              ${loc ? `<span style="color:#475569;"> · المكان: ${loc}</span>` : ''}
+            </div>
+            <span style="background:#dcfce7; color:#166534; padding:2px 8px; border-radius:999px; font-weight:700;">
+              الكمية: ${qty}
+            </span>
+          </div>
+        `;
+      }).join('');
+
+      previewEl.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+          <div style="font-weight:700; color:#0f172a; font-size:0.92rem;">
+            ${itemTitle} <span style="color:#64748b; font-weight:600;">(${cleanCode})</span>
+          </div>
+          <span style="background:#0f766e; color:#fff; padding:3px 10px; border-radius:999px; font-size:0.82rem; font-weight:700;">
+            إجمالي الكمية: ${totalQty} (${matched.length} دفعة)
+          </span>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:6px;">
+          ${linesHtml}
+        </div>
+      `;
+    }
+
+    function applyExpirySearchFilters() {
+      const root = getExpiryRoot();
+      if (!root) return;
+
+      const listContainer = getBatchListContainer(root);
+      if (!listContainer) return;
+
+      const rows = Array.from(listContainer.querySelectorAll('.item-row'));
+      const bQuery = onlyDigits(barcodeFilterQuery);
+      const nQuery = cleanStr(nameFilterQuery).toLowerCase();
+
+      rows.forEach(row => {
+        const text = String(row.textContent || '');
+        const textLower = text.toLowerCase();
+        const digitsInRow = onlyDigits(text);
+
+        const matchBarcode = !bQuery || digitsInRow.includes(bQuery);
+        const matchName = !nQuery || textLower.includes(nQuery);
+
+        const isVisible = matchBarcode && matchName;
+        row.dataset.searchHidden = isVisible ? '' : '1';
+        if (!isVisible) {
+          row.style.display = 'none';
+        } else if (!row.dataset.scaleHidden) {
+          row.style.display = '';
+        }
+      });
+
+      renderBarcodeExpiryPreview(bQuery);
+    }
+
+    function injectExpirySearchInputs() {
+      const root = getExpiryRoot();
+      if (!root || document.getElementById('expiry-search-filters-box')) return;
+
+      const listContainer = getBatchListContainer(root);
+      if (!listContainer) return;
+
+      const box = document.createElement('div');
+      box.id = 'expiry-search-filters-box';
+      box.style.cssText = 'margin:10px 0 12px; padding:10px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px;';
+
+      box.innerHTML = `
+        <div class="form-row-2" style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <div class="form-group" style="margin-bottom:0;">
+            <label for="expiryBarcodeSearch" style="display:block; font-size:0.85rem; font-weight:700; margin-bottom:4px;">بحث بالباركود</label>
+            <input
+              type="text"
+              id="expiryBarcodeSearch"
+              inputmode="numeric"
+              pattern="[0-9]*"
+              placeholder="اكتب الباركود..."
+              style="width:100%; padding:9px 11px; border-radius:10px; border:1px solid #cbd5e1; background:#fff;"
+            />
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label for="expiryNameSearch" style="display:block; font-size:0.85rem; font-weight:700; margin-bottom:4px;">بحث باسم الصنف</label>
+            <input
+              type="text"
+              id="expiryNameSearch"
+              placeholder="اكتب اسم الصنف..."
+              style="width:100%; padding:9px 11px; border-radius:10px; border:1px solid #cbd5e1; background:#fff;"
+            />
+          </div>
+        </div>
+        <div
+          id="expiry-barcode-live-preview"
+          style="display:none; margin-top:10px; padding:10px; background:#f0fdf4; border:1px solid #bbf7d0; border-radius:10px;"
+        ></div>
+      `;
+
+      listContainer.insertAdjacentElement('beforebegin', box);
+
+      const bInput = document.getElementById('expiryBarcodeSearch');
+      const nInput = document.getElementById('expiryNameSearch');
+
+      bInput.addEventListener('input', () => {
+        const clean = onlyDigits(bInput.value);
+        if (bInput.value !== clean) bInput.value = clean;
+        barcodeFilterQuery = clean;
+        applyExpirySearchFilters();
+      });
+
+      nInput.addEventListener('input', () => {
+        nameFilterQuery = cleanStr(nInput.value);
+        applyExpirySearchFilters();
+      });
+    }
+
+    function initExpirySearch() {
+      injectExpirySearchInputs();
+      applyExpirySearchFilters();
+    }
+
+    if (typeof window.refreshAll === 'function') {
+      const orig = window.refreshAll;
+      window.refreshAll = function() {
+        orig();
+        setTimeout(initExpirySearch, 80);
+      };
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', () => setTimeout(initExpirySearch, 180));
+    } else {
+      setTimeout(initExpirySearch, 180);
+    }
+  })();
+</script>
 </body>
 </html>
