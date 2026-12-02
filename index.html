@@ -7556,5 +7556,385 @@
     }
   })();
 </script>
+  <script>
+  (function() {
+    function cleanExpiryPeriodSelectOptions() {
+      document.querySelectorAll('select').forEach(sel => {
+        const opts = Array.from(sel.options || []);
+        const looksLikeExpirySelect = opts.some(o =>
+          /تنتهي خلال|أكثر من سنتين|منتهية/.test(String(o.textContent || ''))
+        );
+        if (!looksLikeExpirySelect) return;
+
+        opts.forEach(opt => {
+          const original = String(opt.textContent || '');
+          // إزالة أي مقطع بين قوسين يحتوي على "يوم" أو "فقط" أو نطاق أيام
+          let cleaned = original
+            .replace(/\s*\([^)]*(?:يوم|فقط|0\s*[-–]|31\s*[-–]|61\s*[-–]|91\s*[-–]|181\s*[-–]|271\s*[-–]|366\s*[-–]|730)[^)]*\)/gi, '')
+            .replace(/\s*\(\s*أكثر من\s*\d+\s*يومًا?\s*\)/gi, '')
+            .replace(/\s{2,}/g, ' ')
+            .trim();
+
+          if (cleaned && cleaned !== original) {
+            opt.textContent = cleaned;
+          }
+        });
+      });
+    }
+
+    if (typeof window.refreshAll === 'function') {
+      const orig = window.refreshAll;
+      window.refreshAll = function() {
+        orig();
+        cleanExpiryPeriodSelectOptions();
+      };
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', () => setTimeout(cleanExpiryPeriodSelectOptions, 120));
+    } else {
+      setTimeout(cleanExpiryPeriodSelectOptions, 120);
+    }
+
+    // تحديث فوري عند فتح أو لمس أي قائمة منسدلة
+    document.addEventListener('pointerdown', function(e) {
+      if (e.target && e.target.closest('select')) {
+        cleanExpiryPeriodSelectOptions();
+      }
+    });
+  })();
+</script>
+  <script>
+  (function() {
+    const PAGE_SIZE = 25;
+    let currentExpiryPage = 1;
+
+    function getExpiryTabRoot() {
+      const heading = Array.from(document.querySelectorAll('h1, h2, h3, h4, div')).find(el =>
+        String(el.textContent || '').includes('تنبيهات الصلاحية')
+      );
+      return heading ? (heading.closest('section, .card, .panel, main') || heading.parentElement) : null;
+    }
+
+    function getExpiryPeriodSelect(root) {
+      if (!root) return null;
+      return Array.from(root.querySelectorAll('select')).find(sel =>
+        Array.from(sel.options || []).some(o => /جميع الدفعات|تنتهي خلال|منتهية/.test(String(o.textContent || '')))
+      ) || null;
+    }
+
+    function parseDaysLeft(batch) {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const rawExp = batch?.expiryDate || batch?.expiry || batch?.expDate || batch?.expirationDate || batch?.exp || '';
+      if (!rawExp) return null;
+
+      const str = String(rawExp).trim();
+      let target = null;
+      const ymd = str.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+      const dmy = str.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+      const ym = str.match(/^(\d{4})[-/](\d{1,2})$/);
+
+      if (ymd) target = new Date(Number(ymd[1]), Number(ymd[2]) - 1, Number(ymd[3]));
+      else if (dmy) target = new Date(Number(dmy[3]), Number(dmy[2]) - 1, Number(dmy[1]));
+      else if (ym) target = new Date(Number(ym[1]), Number(ym[2]), 0);
+      else {
+        const d = new Date(str);
+        if (!Number.isNaN(d.getTime())) target = d;
+      }
+
+      if (!target || Number.isNaN(target.getTime())) return null;
+      target.setHours(0, 0, 0, 0);
+      return Math.round((target.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+    }
+
+    function getActiveBatchesNormalized() {
+      const src =
+        (typeof batches !== 'undefined' && Array.isArray(batches) && batches) ||
+        (typeof window.batches !== 'undefined' && Array.isArray(window.batches) && window.batches) ||
+        [];
+
+      return src
+        .filter(b => {
+          if (!b) return false;
+          const q = Number(b.qty ?? b.quantity ?? b.actualQty ?? b.stock ?? 0);
+          const st = String(b.status || '').toLowerCase();
+          const archived = b.archived === true || b.disposed === true || st.includes('arch') || st.includes('disp') || st.includes('مصر');
+          return !archived && q > 0;
+        })
+        .map((b, idx) => ({
+          idx,
+          barcode: String(b.barcode || b.code || '').trim(),
+          tradeName: String(b.tradeName || b.name || b.itemName || '').trim(),
+          qty: Number(b.qty ?? b.quantity ?? b.actualQty ?? b.stock ?? 0),
+          expiry: String(b.expiryDate || b.expiry || b.expDate || b.expirationDate || b.exp || '').trim(),
+          daysLeft: parseDaysLeft(b),
+          location: String(b.location || b.shelf || b.place || '').trim(),
+          category: String(b.mainCategory || b.category || '').trim()
+        }));
+    }
+
+    function mapBatchToExportRow(item) {
+      return {
+        'الباركود': item.barcode,
+        'الاسم التجاري': item.tradeName,
+        'الكمية': item.qty,
+        'تاريخ الصلاحية': item.expiry || '—',
+        'الأيام المتبقية': item.daysLeft !== null ? item.daysLeft : '—',
+        'المكان': item.location || '—'
+      };
+    }
+
+    function detectSelectedPeriodBucket(selectEl) {
+      const text = selectEl ? String(selectEl.options[selectEl.selectedIndex]?.textContent || '').trim() : 'جميع الدفعات';
+      const val = selectEl ? String(selectEl.value || '').toLowerCase() : 'all';
+
+      if (!selectEl || val === 'all' || text.includes('جميع الدفعات')) {
+        return { isAll: true, label: 'جميع الدفعات', filterFn: () => true };
+      }
+      if (text.includes('غير مصروفة') || (text.includes('منتهية') && !text.includes('تم التصرف'))) {
+        return { isAll: false, label: 'منتهية غير مصروفة', filterFn: i => i.daysLeft !== null && i.daysLeft < 0 };
+      }
+      if (text.includes('خلال شهرين')) {
+        return { isAll: false, label: 'تنتهي خلال شهرين', filterFn: i => i.daysLeft !== null && i.daysLeft >= 31 && i.daysLeft <= 60 };
+      }
+      if (text.includes('خلال شهر')) {
+        return { isAll: false, label: 'تنتهي خلال شهر', filterFn: i => i.daysLeft !== null && i.daysLeft >= 0 && i.daysLeft <= 30 };
+      }
+      if (text.includes('خلال 3 شهور')) {
+        return { isAll: false, label: 'تنتهي خلال 3 شهور', filterFn: i => i.daysLeft !== null && i.daysLeft >= 61 && i.daysLeft <= 90 };
+      }
+      if (text.includes('خلال 6 شهور')) {
+        return { isAll: false, label: 'تنتهي خلال 6 شهور', filterFn: i => i.daysLeft !== null && i.daysLeft >= 91 && i.daysLeft <= 180 };
+      }
+      if (text.includes('خلال 9 شهور')) {
+        return { isAll: false, label: 'تنتهي خلال 9 شهور', filterFn: i => i.daysLeft !== null && i.daysLeft >= 181 && i.daysLeft <= 270 };
+      }
+      if (text.includes('خلال سنتين')) {
+        return { isAll: false, label: 'تنتهي خلال سنتين', filterFn: i => i.daysLeft !== null && i.daysLeft >= 366 && i.daysLeft <= 730 };
+      }
+      if (text.includes('أكثر من سنتين')) {
+        return { isAll: false, label: 'تنتهي أكثر من سنتين', filterFn: i => i.daysLeft !== null && i.daysLeft > 730 };
+      }
+      if (text.includes('خلال سنة')) {
+        return { isAll: false, label: 'تنتهي خلال سنة', filterFn: i => i.daysLeft !== null && i.daysLeft >= 271 && i.daysLeft <= 365 };
+      }
+      return { isAll: true, label: text || 'جميع الدفعات', filterFn: () => true };
+    }
+
+    function exportFilteredExpiry(format) {
+      if (typeof XLSX === 'undefined') {
+        alert('مكتبة التصدير غير محملة.');
+        return;
+      }
+
+      const root = getExpiryTabRoot();
+      const sel = getExpiryPeriodSelect(root);
+      const bucket = detectSelectedPeriodBucket(sel);
+      const items = getActiveBatchesNormalized().reverse(); // من الأحدث إلى الأقدم
+      const dateStamp = new Date().toISOString().slice(0, 10);
+
+      if (format === 'csv') {
+        const filtered = items.filter(bucket.filterFn).map(mapBatchToExportRow);
+        const ws = XLSX.utils.json_to_sheet(filtered.length ? filtered : [{ 'ملاحظة': `لا توجد دفعات ضمن (${bucket.label})` }]);
+        const csv = XLSX.utils.sheet_to_csv(ws);
+        const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = `الصلاحية_${bucket.label.replace(/\s+/g, '_')}_${dateStamp}.csv`;
+        link.click();
+        return;
+      }
+
+      // تصدير Excel
+      const wb = XLSX.utils.book_new();
+      const safeName = (s) => String(s).replace(/[\\/?*[\]:]/g, ' ').trim().slice(0, 31);
+
+      if (!bucket.isAll) {
+        const filtered = items.filter(bucket.filterFn).map(mapBatchToExportRow);
+        const ws = XLSX.utils.json_to_sheet(filtered.length ? filtered : [{ 'ملاحظة': `لا توجد دفعات ضمن (${bucket.label})` }]);
+        XLSX.utils.book_append_sheet(wb, ws, safeName(bucket.label));
+        XLSX.writeFile(wb, `الصلاحية_${bucket.label.replace(/\s+/g, '_')}_${dateStamp}.xlsx`);
+        return;
+      }
+
+      // في حالة اختيار "جميع الدفعات" يصدر مجمعًا متعدد الشيتات بنفس ترتيب البطاقات
+      const allSheets = [
+        { name: '1-الرصيد الفعلي', rows: items },
+        { name: '2-منتهية غير مصروفة', rows: items.filter(i => i.daysLeft !== null && i.daysLeft < 0) },
+        { name: '3-خلال شهر', rows: items.filter(i => i.daysLeft !== null && i.daysLeft >= 0 && i.daysLeft <= 30) },
+        { name: '4-خلال شهرين', rows: items.filter(i => i.daysLeft !== null && i.daysLeft >= 31 && i.daysLeft <= 60) },
+        { name: '5-خلال 3 شهور', rows: items.filter(i => i.daysLeft !== null && i.daysLeft >= 61 && i.daysLeft <= 90) },
+        { name: '6-خلال 6 شهور', rows: items.filter(i => i.daysLeft !== null && i.daysLeft >= 91 && i.daysLeft <= 180) },
+        { name: '7-خلال 9 شهور', rows: items.filter(i => i.daysLeft !== null && i.daysLeft >= 181 && i.daysLeft <= 270) },
+        { name: '8-خلال سنة', rows: items.filter(i => i.daysLeft !== null && i.daysLeft >= 271 && i.daysLeft <= 365) },
+        { name: '9-خلال سنتين', rows: items.filter(i => i.daysLeft !== null && i.daysLeft >= 366 && i.daysLeft <= 730) },
+        { name: '10-أكثر من سنتين', rows: items.filter(i => i.daysLeft !== null && i.daysLeft > 730) },
+        { name: '11-ملخص 90 يوما', rows: items.filter(i => i.daysLeft !== null && i.daysLeft >= 0 && i.daysLeft <= 90) }
+      ];
+
+      allSheets.forEach(s => {
+        const rows = s.rows.map(mapBatchToExportRow);
+        const ws = XLSX.utils.json_to_sheet(rows.length ? rows : [{ 'ملاحظة': `لا توجد دفعات ضمن (${s.name})` }]);
+        XLSX.utils.book_append_sheet(wb, ws, safeName(s.name));
+      });
+
+      XLSX.writeFile(wb, `الصلاحية_مجمع_${dateStamp}.xlsx`);
+    }
+
+    function placeExportButtonsBelowFilters(root) {
+      if (!root) return;
+
+      // إزالة الزر القديم من مكانه العلوي داخل الصلاحية
+      const oldBtn = document.getElementById('expiry-cards-multi-excel-btn');
+      if (oldBtn && root.contains(oldBtn)) {
+        const oldWrap = document.getElementById('expiry-cards-export-wrap');
+        if (oldWrap) oldWrap.remove();
+        else oldBtn.remove();
+      }
+
+      if (document.getElementById('expiry-filter-export-bar')) return;
+
+      // إيجاد آخر فلتر قبل قائمة النتائج (فلتر المكان/الرف أو أزرار 90 يومًا)
+      const shelfFilter = document.getElementById('scaleShelfFilterExpiry');
+      const ninetyBtn = Array.from(root.querySelectorAll('button')).find(b =>
+        String(b.textContent || '').includes('خلال 90 يومًا')
+      );
+      const anchor =
+        (ninetyBtn && ninetyBtn.parentElement) ||
+        (shelfFilter && shelfFilter.parentElement) ||
+        root.querySelector('select')?.parentElement;
+
+      if (!anchor) return;
+
+      const bar = document.createElement('div');
+      bar.id = 'expiry-filter-export-bar';
+      bar.style.cssText = 'display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:10px 0 12px;';
+
+      const excelBtn = document.createElement('button');
+      excelBtn.type = 'button';
+      excelBtn.className = 'btn btn-excel';
+      excelBtn.style.cssText = 'padding:10px 12px; font-weight:700;';
+      excelBtn.textContent = '📊 تصدير Excel';
+      excelBtn.onclick = () => exportFilteredExpiry('excel');
+
+      const csvBtn = document.createElement('button');
+      csvBtn.type = 'button';
+      csvBtn.className = 'btn btn-secondary';
+      csvBtn.style.cssText = 'padding:10px 12px; font-weight:700; border:1px solid #cbd5e1;';
+      csvBtn.textContent = '📄 تصدير CSV';
+      csvBtn.onclick = () => exportFilteredExpiry('csv');
+
+      bar.appendChild(excelBtn);
+      bar.appendChild(csvBtn);
+      anchor.insertAdjacentElement('afterend', bar);
+    }
+
+    function paginateAndSortExpiryList(root) {
+      if (!root) return;
+      const listContainer =
+        document.getElementById('expiry-list') ||
+        root.querySelector('[id*="expiry" i][id*="list" i]') ||
+        root;
+
+      const rows = Array.from(listContainer.querySelectorAll('.item-row'));
+      if (rows.length === 0) {
+        const oldPager = document.getElementById('expiry-pagination-bar');
+        if (oldPager) oldPager.remove();
+        return;
+      }
+
+      // ترتيب من الأحدث إلى الأقدم
+      if (!listContainer.dataset.reversedOrderDone) {
+        const parent = rows[0].parentElement;
+        rows.slice().reverse().forEach(r => parent.appendChild(r));
+        listContainer.dataset.reversedOrderDone = '1';
+      }
+
+      const orderedRows = Array.from(listContainer.querySelectorAll('.item-row')).filter(r => !r.dataset.scaleHidden);
+      const totalItems = orderedRows.length;
+      const totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE));
+      if (currentExpiryPage > totalPages) currentExpiryPage = totalPages;
+      if (currentExpiryPage < 1) currentExpiryPage = 1;
+
+      const startIdx = (currentExpiryPage - 1) * PAGE_SIZE;
+      const endIdx = startIdx + PAGE_SIZE;
+
+      orderedRows.forEach((row, idx) => {
+        if (idx >= startIdx && idx < endIdx) {
+          row.style.display = '';
+        } else {
+          row.style.display = 'none';
+        }
+      });
+
+      let pager = document.getElementById('expiry-pagination-bar');
+      if (!pager) {
+        pager = document.createElement('div');
+        pager.id = 'expiry-pagination-bar';
+        pager.style.cssText = 'display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:12px; padding:8px; background:#f8fafc; border-radius:10px; border:1px solid #e2e8f0;';
+        rows[0].parentElement.insertAdjacentElement('afterend', pager);
+      }
+
+      if (totalPages <= 1) {
+        pager.style.display = 'none';
+        return;
+      }
+
+      pager.style.display = 'flex';
+      pager.innerHTML = `
+        <button type="button" class="btn btn-secondary" id="expPrevPageBtn" ${currentExpiryPage <= 1 ? 'disabled' : ''}>◀ السابق</button>
+        <span style="font-size:0.88rem; font-weight:700;">صفحة ${currentExpiryPage} من ${totalPages} (${totalItems} صنف)</span>
+        <button type="button" class="btn btn-secondary" id="expNextPageBtn" ${currentExpiryPage >= totalPages ? 'disabled' : ''}>التالي ▶</button>
+      `;
+
+      document.getElementById('expPrevPageBtn').onclick = () => {
+        if (currentExpiryPage > 1) {
+          currentExpiryPage--;
+          paginateAndSortExpiryList(root);
+        }
+      };
+      document.getElementById('expNextPageBtn').onclick = () => {
+        if (currentExpiryPage < totalPages) {
+          currentExpiryPage++;
+          paginateAndSortExpiryList(root);
+        }
+      };
+    }
+
+    function applyExpiryEnhancements() {
+      const root = getExpiryTabRoot();
+      if (!root) return;
+      placeExportButtonsBelowFilters(root);
+
+      const listContainer = document.getElementById('expiry-list') || root;
+      delete listContainer.dataset.reversedOrderDone;
+      paginateAndSortExpiryList(root);
+    }
+
+    if (typeof window.refreshAll === 'function') {
+      const orig = window.refreshAll;
+      window.refreshAll = function() {
+        orig();
+        currentExpiryPage = 1;
+        setTimeout(applyExpiryEnhancements, 60);
+      };
+    }
+
+    document.addEventListener('change', function(e) {
+      const root = getExpiryTabRoot();
+      if (root && root.contains(e.target)) {
+        currentExpiryPage = 1;
+        setTimeout(applyExpiryEnhancements, 60);
+      }
+    });
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', () => setTimeout(applyExpiryEnhancements, 180));
+    } else {
+      setTimeout(applyExpiryEnhancements, 180);
+    }
+  })();
+</script>
 </body>
 </html>
