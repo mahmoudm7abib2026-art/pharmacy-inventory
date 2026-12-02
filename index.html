@@ -8,7 +8,6 @@
   <style>
     :root {
       --primary: #14532d;
-      --primary-light: #166534;
       --bg: #f1f5f9;
       --card: #ffffff;
       --text: #0f172a;
@@ -16,13 +15,8 @@
       --border: #e2e8f0;
       --danger: #b91c1c;
       --danger-bg: #fef2f2;
-      --success-bg: #f0fdf4;
     }
-
-    * {
-      box-sizing: border-box;
-    }
-
+    * { box-sizing: border-box; }
     body {
       margin: 0;
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -30,29 +24,21 @@
       color: var(--text);
       line-height: 1.5;
     }
-
     .app-header {
       background: var(--primary);
-      color: #ffffff;
+      color: #fff;
       padding: 14px 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      flex-wrap: wrap;
       position: sticky;
       top: 0;
       z-index: 50;
     }
-
-    .app-title {
-      margin: 0;
-      font-size: 1.15rem;
-      font-weight: 700;
-    }
-
+    .app-title { margin: 0; font-size: 1.1rem; font-weight: 700; }
     .lang-toggle-btn {
-      background: #ffffff;
+      background: #fff;
       color: var(--primary);
       border: none;
       border-radius: 999px;
@@ -61,115 +47,54 @@
       font-size: 0.85rem;
       cursor: pointer;
     }
-
     .nav-bar {
       display: flex;
       gap: 8px;
       overflow-x: auto;
       padding: 10px 14px;
-      background: #ffffff;
+      background: #fff;
       border-bottom: 1px solid var(--border);
       white-space: nowrap;
     }
-
     .tab-btn {
       background: #f8fafc;
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 8px 14px;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       font-weight: 600;
       cursor: pointer;
       flex: 0 0 auto;
     }
-
-    .tab-btn.active {
-      background: var(--primary);
-      color: #ffffff;
-      border-color: var(--primary);
-    }
-
-    .container {
-      max-width: 1100px;
-      margin: 0 auto;
-      padding: 14px;
-    }
-
-    .tab-panel {
-      display: none;
-    }
-
-    .tab-panel.active {
-      display: block;
-    }
-
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .container { max-width: 1100px; margin: 0 auto; padding: 14px; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
     .card {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 14px;
       margin-bottom: 14px;
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
     }
-
-    .section-title {
-      margin: 0 0 12px;
-      font-size: 1rem;
-      font-weight: 700;
-    }
-
-    .grid-2 {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 10px;
-    }
-
-    .grid-cards {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
-      gap: 10px;
-    }
-
-    .stat-card {
-      background: #f8fafc;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
-    }
-
-    .stat-label {
-      font-size: 0.82rem;
-      color: var(--muted);
-      margin-bottom: 4px;
-    }
-
-    .stat-value {
-      font-size: 1.35rem;
-      font-weight: 800;
-    }
-
-    .form-group {
-      margin-bottom: 10px;
-    }
-
-    label {
-      display: block;
-      font-size: 0.85rem;
-      font-weight: 600;
-      margin-bottom: 4px;
-    }
-
+    .section-title { margin: 0 0 12px; font-size: 1rem; font-weight: 700; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+    .grid-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+    .stat-card { background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+    .stat-label { font-size: 0.82rem; color: var(--muted); margin-bottom: 4px; }
+    .stat-value { font-size: 1.35rem; font-weight: 800; }
+    .form-group { margin-bottom: 10px; }
+    label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 4px; }
     input, select {
       width: 100%;
       padding: 9px 11px;
       border: 1px solid #cbd5e1;
       border-radius: 10px;
       font-size: 0.92rem;
-      background: #ffffff;
+      background: #fff;
       color: var(--text);
     }
-
     .btn {
       border: 1px solid transparent;
       border-radius: 10px;
@@ -182,167 +107,106 @@
       justify-content: center;
       gap: 6px;
     }
-
-    .btn-primary {
-      background: var(--primary);
-      color: #ffffff;
-    }
-
-    .btn-secondary {
-      background: #f1f5f9;
-      color: var(--text);
-      border-color: #cbd5e1;
-    }
-
-    .btn-danger {
-      background: var(--danger-bg);
-      color: var(--danger);
-      border-color: #fecaca;
-    }
-
-    .btn-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 10px;
-    }
-
-    .item-row {
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
-      margin-bottom: 10px;
-      background: #ffffff;
-    }
-
-    .item-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .item-title {
-      font-weight: 700;
-      font-size: 0.98rem;
-    }
-
-    .item-meta {
-      font-size: 0.84rem;
-      color: var(--muted);
-      margin-top: 6px;
-    }
-
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-secondary { background: #f1f5f9; color: var(--text); border-color: #cbd5e1; }
+    .btn-danger { background: var(--danger-bg); color: var(--danger); border-color: #fecaca; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .item-row { border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 10px; background: #fff; }
+    .item-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: wrap; }
+    .item-title { font-weight: 700; font-size: 0.96rem; }
+    .item-meta { font-size: 0.84rem; color: var(--muted); margin-top: 6px; }
     .pager {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-top: 12px;
-      padding: 8px 10px;
-      background: #f8fafc;
-      border: 1px solid var(--border);
-      border-radius: 10px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      margin-top: 12px; padding: 8px 10px; background: #f8fafc; border: 1px solid var(--border); border-radius: 10px;
     }
-
-    .badge-warn {
-      background: #fef3c7;
-      color: #92400e;
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 0.78rem;
-      font-weight: 700;
-    }
+    .badge-warn { background: #fef3c7; color: #92400e; padding: 2px 8px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; }
   </style>
 </head>
 <body>
   <header class="app-header">
-    <h1 class="app-title" data-i18n="appTitle">Pharmacy Inventory Manager</h1>
+    <h1 class="app-title">Pharmacy Inventory Manager</h1>
     <button type="button" id="langSwitchBtn" class="lang-toggle-btn">العربية</button>
   </header>
 
   <nav class="nav-bar" id="mainTabsBar">
-    <button type="button" class="tab-btn active" data-tab="dashboardTab" data-i18n="tabDashboard">Dashboard</button>
-    <button type="button" class="tab-btn" data-tab="actualTab" data-i18n="tabActual">Actual Stock</button>
-    <button type="button" class="tab-btn" data-tab="systemTab" data-i18n="tabSystem">System Stock</button>
-    <button type="button" class="tab-btn" data-tab="varianceTab" data-i18n="tabVariance">Variance</button>
-    <button type="button" class="tab-btn" data-tab="expiryTab" data-i18n="tabExpiry">Expiry</button>
-    <button type="button" class="tab-btn" data-tab="quickTab" data-i18n="tabQuick">Quick Data</button>
-    <button type="button" class="tab-btn" data-tab="backupTab" data-i18n="tabBackup">Backup</button>
-    <button type="button" class="tab-btn" data-tab="settingsTab" data-i18n="tabSettings">Settings</button>
+    <button type="button" class="tab-btn active" data-tab="dashboardTab">Dashboard</button>
+    <button type="button" class="tab-btn" data-tab="actualTab">Actual Stock</button>
+    <button type="button" class="tab-btn" data-tab="systemTab">System Stock</button>
+    <button type="button" class="tab-btn" data-tab="varianceTab">Variance</button>
+    <button type="button" class="tab-btn" data-tab="expiryTab">Expiry</button>
+    <button type="button" class="tab-btn" data-tab="quickTab">Quick Data</button>
+    <button type="button" class="tab-btn" data-tab="backupTab">Backup</button>
+    <button type="button" class="tab-btn" data-tab="settingsTab">Settings</button>
   </nav>
 
   <main class="container">
-    <!-- Dashboard -->
     <section id="dashboardTab" class="tab-panel active">
       <div class="card">
-        <h2 class="section-title" data-i18n="dashTitle">Inventory Overview</h2>
+        <h2 class="section-title">Inventory Overview</h2>
         <div class="grid-cards" id="dashboardStatsGrid"></div>
       </div>
       <div class="card">
-        <h2 class="section-title" data-i18n="archiveTitle">Disposed / Archive Log</h2>
+        <h2 class="section-title">Disposed / Archive Log</h2>
         <div id="archiveSummaryBox" class="item-meta"></div>
         <div class="btn-row">
-          <button type="button" class="btn btn-primary" id="exportArchiveExcelBtn" data-i18n="exportArchiveExcel">Export Archive Excel</button>
-          <button type="button" class="btn btn-secondary" id="exportArchiveCsvBtn" data-i18n="exportArchiveCsv">Export Archive CSV</button>
+          <button type="button" class="btn btn-primary" id="exportArchiveExcelBtn">Export Archive Excel</button>
+          <button type="button" class="btn btn-secondary" id="exportArchiveCsvBtn">Export Archive CSV</button>
         </div>
         <div id="archiveListContainer" style="margin-top:10px;"></div>
       </div>
     </section>
 
-    <!-- Actual Stock -->
     <section id="actualTab" class="tab-panel">
       <div class="card">
-        <h2 class="section-title" data-i18n="actualFormTitle">Add / Update Actual Stock Batch</h2>
+        <h2 class="section-title">Add / Update Actual Stock Batch</h2>
         <form id="actualBatchForm">
           <div class="grid-2">
             <div class="form-group">
-              <label for="actualBarcode" data-i18n="lblBarcode">Barcode (Digits Only)</label>
+              <label for="actualBarcode">Barcode (Digits Only)</label>
               <input type="text" id="actualBarcode" inputmode="numeric" pattern="[0-9]*" required />
             </div>
             <div class="form-group">
-              <label for="actualTradeName" data-i18n="lblTradeName">Trade Name</label>
+              <label for="actualTradeName">Trade Name</label>
               <input type="text" id="actualTradeName" required />
             </div>
           </div>
           <div class="grid-2">
             <div class="form-group">
-              <label for="actualExpiry" data-i18n="lblExpiry">Expiry Date (YYYY-MM or YYYY-MM-DD)</label>
+              <label for="actualExpiry">Expiry Date (YYYY-MM or YYYY-MM-DD)</label>
               <input type="text" id="actualExpiry" placeholder="2027-08" required />
             </div>
             <div class="form-group">
-              <label for="actualQty" data-i18n="lblQty">Quantity</label>
+              <label for="actualQty">Quantity</label>
               <input type="number" id="actualQty" min="0" step="1" required />
             </div>
           </div>
           <div class="grid-2">
             <div class="form-group">
-              <label for="actualLocation" data-i18n="lblLocationOptional">Location (Optional)</label>
+              <label for="actualLocation">Location (Optional)</label>
               <input type="text" id="actualLocation" />
             </div>
             <div class="form-group">
-              <label for="actualBatchNo" data-i18n="lblBatchOptional">Batch Number (Optional)</label>
+              <label for="actualBatchNo">Batch Number (Optional)</label>
               <input type="text" id="actualBatchNo" />
             </div>
           </div>
           <div class="grid-2">
             <div class="form-group">
-              <label for="actualCategory" data-i18n="lblCategoryOpt">Category (Optional)</label>
+              <label for="actualCategory">Category (Optional)</label>
               <select id="actualCategory"></select>
             </div>
             <div class="form-group">
-              <label for="actualDosageForm" data-i18n="lblDosageOpt">Dosage Form (Optional)</label>
+              <label for="actualDosageForm">Dosage Form (Optional)</label>
               <select id="actualDosageForm"></select>
             </div>
           </div>
           <div class="form-group">
-            <label for="actualUsage" data-i18n="lblUsageOpt">Usage (Optional)</label>
+            <label for="actualUsage">Usage (Optional)</label>
             <select id="actualUsage"></select>
           </div>
           <div class="btn-row">
-            <button type="submit" class="btn btn-primary" data-i18n="btnSaveBatch">Save Batch</button>
-            <button type="button" class="btn btn-secondary" id="importActualExcelBtn" data-i18n="btnImportExcel">Import Excel / CSV</button>
+            <button type="submit" class="btn btn-primary">Save Batch</button>
+            <button type="button" class="btn btn-secondary" id="importActualExcelBtn">Import Excel / CSV</button>
             <input type="file" id="actualExcelInput" accept=".xlsx,.xls,.csv" style="display:none;" />
           </div>
         </form>
@@ -351,132 +215,123 @@
       <div class="card">
         <div class="grid-2">
           <div class="form-group">
-            <label for="actualSearchInput" data-i18n="lblSearchAll">Search Barcode or Trade Name</label>
+            <label for="actualSearchInput">Search Barcode or Trade Name</label>
             <input type="text" id="actualSearchInput" />
           </div>
           <div class="form-group">
-            <label for="actualShelfFilter" data-i18n="lblFilterLocation">Filter by Location</label>
+            <label for="actualShelfFilter">Filter by Location</label>
             <select id="actualShelfFilter"></select>
           </div>
         </div>
         <div id="actualBatchesList"></div>
-        <div id="actualPager"></div>
       </div>
     </section>
 
-    <!-- System Stock -->
     <section id="systemTab" class="tab-panel">
       <div class="card">
-        <h2 class="section-title" data-i18n="systemTitle">System Stock</h2>
+        <h2 class="section-title">System Stock</h2>
         <div class="btn-row">
-          <button type="button" class="btn btn-primary" id="importSystemExcelBtn" data-i18n="btnImportSystemExcel">Import System Excel / CSV</button>
+          <button type="button" class="btn btn-primary" id="importSystemExcelBtn">Import System Excel / CSV</button>
           <input type="file" id="systemExcelInput" accept=".xlsx,.xls,.csv" style="display:none;" />
         </div>
         <div class="form-group" style="margin-top:10px;">
-          <label for="systemSearchInput" data-i18n="lblSearchAll">Search Barcode or Trade Name</label>
+          <label for="systemSearchInput">Search Barcode or Trade Name</label>
           <input type="text" id="systemSearchInput" />
         </div>
         <div id="systemStockList"></div>
-        <div id="systemPager"></div>
       </div>
     </section>
 
-    <!-- Variance -->
     <section id="varianceTab" class="tab-panel">
       <div class="card">
-        <h2 class="section-title" data-i18n="varianceTitle">Stock Variance (Actual vs System)</h2>
+        <h2 class="section-title">Stock Variance (Actual vs System)</h2>
         <div class="btn-row">
-          <button type="button" class="btn btn-secondary" data-var-filter="all" data-i18n="filterAll">All</button>
-          <button type="button" class="btn btn-secondary" data-var-filter="deficit" data-i18n="filterDeficit">Deficit Only</button>
-          <button type="button" class="btn btn-secondary" data-var-filter="surplus" data-i18n="filterSurplus">Surplus Only</button>
-          <button type="button" class="btn btn-secondary" data-var-filter="uncounted" data-i18n="filterUncounted">In System Only</button>
-          <button type="button" class="btn btn-primary" id="exportVarianceExcelBtn" data-i18n="exportExcel">Export Excel</button>
+          <button type="button" class="btn btn-secondary" data-var-filter="all">All</button>
+          <button type="button" class="btn btn-secondary" data-var-filter="deficit">Deficit Only</button>
+          <button type="button" class="btn btn-secondary" data-var-filter="surplus">Surplus Only</button>
+          <button type="button" class="btn btn-secondary" data-var-filter="uncounted">In System Only</button>
+          <button type="button" class="btn btn-primary" id="exportVarianceExcelBtn">Export Excel</button>
         </div>
         <div id="varianceSummaryStrip" class="item-meta" style="margin-top:10px;"></div>
         <div id="varianceList" style="margin-top:10px;"></div>
       </div>
     </section>
 
-    <!-- Expiry -->
     <section id="expiryTab" class="tab-panel">
       <div class="card">
-        <h2 class="section-title" data-i18n="expiryTitle">Expiry Alerts</h2>
+        <h2 class="section-title">Expiry Alerts</h2>
         <div class="grid-2">
           <div class="form-group">
-            <label for="expiryPeriodSelect" data-i18n="lblPeriodFilter">Period Filter</label>
+            <label for="expiryPeriodSelect">Period Filter</label>
             <select id="expiryPeriodSelect">
-              <option value="all" data-i18n="periodAll">All Batches</option>
-              <option value="expired" data-i18n="periodExpired">Expired</option>
-              <option value="1m" data-i18n="period1m">Within 1 Month</option>
-              <option value="2m" data-i18n="period2m">Within 2 Months</option>
-              <option value="3m" data-i18n="period3m">Within 3 Months</option>
-              <option value="6m" data-i18n="period6m">Within 6 Months</option>
-              <option value="9m" data-i18n="period9m">Within 9 Months</option>
-              <option value="1y" data-i18n="period1y">Within 1 Year</option>
-              <option value="2y" data-i18n="period2y">Within 2 Years</option>
-              <option value="over2y" data-i18n="periodOver2y">Over 2 Years</option>
+              <option value="all">All Batches</option>
+              <option value="expired">Expired</option>
+              <option value="1m">Within 1 Month</option>
+              <option value="2m">Within 2 Months</option>
+              <option value="3m">Within 3 Months</option>
+              <option value="6m">Within 6 Months</option>
+              <option value="9m">Within 9 Months</option>
+              <option value="1y">Within 1 Year</option>
+              <option value="2y">Within 2 Years</option>
+              <option value="over2y">Over 2 Years</option>
             </select>
           </div>
           <div class="form-group">
-            <label for="expiryShelfFilter" data-i18n="lblFilterLocation">Filter by Location</label>
+            <label for="expiryShelfFilter">Filter by Location</label>
             <select id="expiryShelfFilter"></select>
           </div>
         </div>
-
         <div class="btn-row">
-          <button type="button" class="btn btn-primary" id="exportExpiryExcelBtn" data-i18n="exportExcel">Export Excel</button>
-          <button type="button" class="btn btn-secondary" id="exportExpiryCsvBtn" data-i18n="exportCsv">Export CSV</button>
+          <button type="button" class="btn btn-primary" id="exportExpiryExcelBtn">Export Excel</button>
+          <button type="button" class="btn btn-secondary" id="exportExpiryCsvBtn">Export CSV</button>
         </div>
-
         <div class="grid-2" style="margin-top:12px;">
           <div class="form-group">
-            <label for="expiryBarcodeSearch" data-i18n="lblBarcodeSearch">Barcode Search</label>
+            <label for="expiryBarcodeSearch">Barcode Search</label>
             <input type="text" id="expiryBarcodeSearch" inputmode="numeric" pattern="[0-9]*" />
           </div>
           <div class="form-group">
-            <label for="expiryNameSearch" data-i18n="lblNameSearch">Trade Name Search</label>
+            <label for="expiryNameSearch">Trade Name Search</label>
             <input type="text" id="expiryNameSearch" />
           </div>
         </div>
-
         <div id="expiryBarcodePreview" style="display:none; margin-bottom:10px;"></div>
         <div id="expiryListContainer"></div>
         <div id="expiryPager"></div>
       </div>
     </section>
 
-    <!-- Quick Data -->
     <section id="quickTab" class="tab-panel">
       <div class="card">
-        <h2 class="section-title" data-i18n="quickTitle">Quick Data & Sync</h2>
+        <h2 class="section-title">Quick Data & Sync</h2>
         <form id="quickDataForm">
           <div class="grid-2">
             <div class="form-group">
-              <label for="quickBarcode" data-i18n="lblBarcode">Barcode (Digits Only)</label>
+              <label for="quickBarcode">Barcode (Digits Only)</label>
               <input type="text" id="quickBarcode" inputmode="numeric" pattern="[0-9]*" required />
             </div>
             <div class="form-group">
-              <label for="quickTradeName" data-i18n="lblTradeName">Trade Name</label>
+              <label for="quickTradeName">Trade Name</label>
               <input type="text" id="quickTradeName" required />
             </div>
           </div>
           <div class="grid-2">
             <div class="form-group">
-              <label for="quickCategory" data-i18n="lblCategoryOpt">Category (Optional)</label>
+              <label for="quickCategory">Category (Optional)</label>
               <select id="quickCategory"></select>
             </div>
             <div class="form-group">
-              <label for="quickDosageForm" data-i18n="lblDosageOpt">Dosage Form (Optional)</label>
+              <label for="quickDosageForm">Dosage Form (Optional)</label>
               <select id="quickDosageForm"></select>
             </div>
           </div>
           <div class="form-group">
-            <label for="quickUsage" data-i18n="lblUsageOpt">Usage (Optional)</label>
+            <label for="quickUsage">Usage (Optional)</label>
             <select id="quickUsage"></select>
           </div>
           <div class="btn-row">
-            <button type="submit" class="btn btn-primary" data-i18n="btnSaveAndLink">Save & Link to Stock</button>
-            <button type="button" class="btn btn-secondary" id="quickExcelBtn" data-i18n="btnImportExcel">Import Excel / CSV</button>
+            <button type="submit" class="btn btn-primary">Save & Link to Stock</button>
+            <button type="button" class="btn btn-secondary" id="quickExcelBtn">Import Excel / CSV</button>
             <input type="file" id="quickExcelInput" accept=".xlsx,.xls,.csv" style="display:none;" />
           </div>
         </form>
@@ -484,1806 +339,890 @@
       </div>
     </section>
 
-    <!-- Backup -->
     <section id="backupTab" class="tab-panel">
       <div class="card">
-        <h2 class="section-title" data-i18n="backupTitle">Backup & Restore</h2>
+        <h2 class="section-title">Backup & Restore</h2>
         <div class="btn-row">
-          <button type="button" class="btn btn-primary" id="exportJsonBackupBtn" data-i18n="btnDownloadJson">Download JSON Backup</button>
-          <button type="button" class="btn btn-secondary" id="importJsonBackupBtn" data-i18n="btnRestoreJson">Restore JSON Backup</button>
+          <button type="button" class="btn btn-primary" id="exportJsonBackupBtn">Download JSON Backup</button>
+          <button type="button" class="btn btn-secondary" id="importJsonBackupBtn">Restore JSON Backup</button>
           <input type="file" id="jsonBackupInput" accept=".json" style="display:none;" />
         </div>
         <div id="backupStatusText" class="item-meta" style="margin-top:10px;"></div>
       </div>
     </section>
 
-    <!-- Settings -->
     <section id="settingsTab" class="tab-panel">
       <div class="card">
-        <h2 class="section-title" data-i18n="settingsTitle">Presets (Category, Dosage Form, Usage)</h2>
+        <h2 class="section-title">Presets (Category, Dosage Form, Usage)</h2>
         <div class="grid-2">
           <div class="form-group">
-            <label for="presetCategoriesInput" data-i18n="lblPresetCats">Categories (comma separated)</label>
+            <label for="presetCategoriesInput">Categories (comma separated)</label>
             <input type="text" id="presetCategoriesInput" />
           </div>
           <div class="form-group">
-            <label for="presetFormsInput" data-i18n="lblPresetForms">Dosage Forms (comma separated)</label>
+            <label for="presetFormsInput">Dosage Forms (comma separated)</label>
             <input type="text" id="presetFormsInput" />
           </div>
         </div>
         <div class="form-group">
-          <label for="presetUsagesInput" data-i18n="lblPresetUsages">Usages (comma separated)</label>
+          <label for="presetUsagesInput">Usages (comma separated)</label>
           <input type="text" id="presetUsagesInput" />
         </div>
         <div class="btn-row">
-          <button type="button" class="btn btn-primary" id="savePresetsBtn" data-i18n="btnSavePresets">Save Presets</button>
+          <button type="button" class="btn btn-primary" id="savePresetsBtn">Save Presets</button>
         </div>
       </div>
     </section>
   </main>
-<script>
-  (function () {
-    const STORAGE_KEY = 'pim_v2_state_v1';
 
-    const state = window.__PIM_STATE__ || {
-      batches: [],
-      systemStock: [],
-      archive: [],
-      quickLinks: {},
-      presets: {
-        categories: ['Drug', 'Skincare', 'Haircare', 'Makeup', 'Mother & Baby'],
-        dosageForms: ['Tablets', 'Capsules', 'Syrup', 'Cream', 'Gel', 'Drops', 'Spray'],
-        usages: ['Analgesic & Antipyretic', 'Antibiotic', 'Moisturizer', 'Sunscreen', 'Cleanser']
-      }
-    };
-    window.__PIM_STATE__ = state;
+  <script>
+    (function () {
+      const STORAGE_KEY = 'pim_v2_state_v1';
+      const LANG_KEY = 'pim_v2_lang_v1';
+      const TAB_KEY = 'pim_v2_active_tab_v1';
+      const PAGE_SIZE = 25;
 
-    function onlyDigits(val) {
-      return String(val || '').replace(/\D+/g, '').trim();
-    }
-
-    function cleanStr(val) {
-      return String(val || '').trim();
-    }
-
-    function saveState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (e) {}
-      if (typeof window.__PIM_RENDER_ALL__ === 'function') {
-        window.__PIM_RENDER_ALL__();
-      }
-    }
-
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return;
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed.batches)) state.batches = parsed.batches;
-        if (Array.isArray(parsed.systemStock)) state.systemStock = parsed.systemStock;
-        if (Array.isArray(parsed.archive)) state.archive = parsed.archive;
-        if (parsed.quickLinks && typeof parsed.quickLinks === 'object') state.quickLinks = parsed.quickLinks;
-        if (parsed.presets && typeof parsed.presets === 'object') {
-          state.presets = {
-            categories: Array.isArray(parsed.presets.categories) ? parsed.presets.categories : state.presets.categories,
-            dosageForms: Array.isArray(parsed.presets.dosageForms) ? parsed.presets.dosageForms : state.presets.dosageForms,
-            usages: Array.isArray(parsed.presets.usages) ? parsed.presets.usages : state.presets.usages
-          };
+      const state = {
+        batches: [],
+        systemStock: [],
+        archive: [],
+        quickLinks: {},
+        presets: {
+          categories: ['Drug', 'Skincare', 'Haircare', 'Makeup', 'Mother & Baby'],
+          dosageForms: ['Tablets', 'Capsules', 'Syrup', 'Cream', 'Gel', 'Drops', 'Spray'],
+          usages: ['Analgesic & Antipyretic', 'Antibiotic', 'Moisturizer', 'Sunscreen', 'Cleanser']
         }
-      } catch (e) {}
-    }
-
-    function validateBarcodeNameMapping(barcode, tradeName) {
-      const code = onlyDigits(barcode);
-      const name = cleanStr(tradeName);
-      if (!code || !name) {
-        return { ok: false, message: 'Barcode (digits only) and Trade Name are required.' };
-      }
-
-      const allKnown = [
-        ...Object.values(state.quickLinks || {}),
-        ...state.batches,
-        ...state.systemStock
-      ];
-
-      for (const item of allKnown) {
-        const itemCode = onlyDigits(item.barcode);
-        const itemName = cleanStr(item.tradeName);
-        if (!itemCode || !itemName) continue;
-
-        if (itemCode === code && itemName.toLowerCase() !== name.toLowerCase()) {
-          return {
-            ok: false,
-            message: `Barcode (${code}) is already linked to "${itemName}". Each barcode must map to a single trade name.`
-          };
-        }
-        if (itemName.toLowerCase() === name.toLowerCase() && itemCode !== code) {
-          return {
-            ok: false,
-            message: `Trade name "${itemName}" is already linked to barcode (${itemCode}).`
-          };
-        }
-      }
-
-      return { ok: true, code, name };
-    }
-
-    function autofillFromBarcode(code) {
-      const clean = onlyDigits(code);
-      if (!clean) return;
-      const match =
-        state.quickLinks[clean] ||
-        state.batches.find(b => onlyDigits(b.barcode) === clean) ||
-        state.systemStock.find(s => onlyDigits(s.barcode) === clean);
-
-      if (!match) return;
-      const nameEl = document.getElementById('actualTradeName');
-      const catEl = document.getElementById('actualCategory');
-      const formEl = document.getElementById('actualDosageForm');
-      const useEl = document.getElementById('actualUsage');
-      const locEl = document.getElementById('actualLocation');
-
-      if (nameEl && !cleanStr(nameEl.value) && match.tradeName) nameEl.value = match.tradeName;
-      if (catEl && !cleanStr(catEl.value) && match.category) catEl.value = match.category;
-      if (formEl && !cleanStr(formEl.value) && match.dosageForm) formEl.value = match.dosageForm;
-      if (useEl && !cleanStr(useEl.value) && match.usage) useEl.value = match.usage;
-      if (locEl && !cleanStr(locEl.value) && match.location) locEl.value = match.location;
-    }
-
-    function populateActualShelfFilter() {
-      const sel = document.getElementById('actualShelfFilter');
-      if (!sel) return;
-      const prev = sel.value;
-      const shelves = Array.from(
-        new Set(state.batches.map(b => cleanStr(b.location)).filter(Boolean))
-      ).sort();
-
-      sel.innerHTML =
-        '<option value="">All Locations</option>' +
-        shelves.map(s => `<option value="${s.replace(/"/g, '&quot;')}">${s}</option>`).join('');
-      if (prev && shelves.includes(prev)) sel.value = prev;
-    }
-
-    function renderActualStock() {
-      populateActualShelfFilter();
-      const listEl = document.getElementById('actualBatchesList');
-      if (!listEl) return;
-
-      const q = cleanStr(document.getElementById('actualSearchInput')?.value).toLowerCase();
-      const shelf = cleanStr(document.getElementById('actualShelfFilter')?.value);
-
-      const filtered = state.batches
-        .filter(b => Number(b.qty || 0) > 0)
-        .filter(b => {
-          const matchShelf = !shelf || cleanStr(b.location) === shelf;
-          const matchQ =
-            !q ||
-            onlyDigits(b.barcode).includes(q) ||
-            cleanStr(b.tradeName).toLowerCase().includes(q);
-          return matchShelf && matchQ;
-        })
-        .slice()
-        .reverse();
-
-      if (!filtered.length) {
-        listEl.innerHTML = '<div class="item-meta">No matching batches found.</div>';
-        return;
-      }
-
-      listEl.innerHTML = filtered.slice(0, 50).map(b => `
-        <div class="item-row">
-          <div class="item-top">
-            <div>
-              <div class="item-title">${cleanStr(b.tradeName) || 'Unnamed Item'}</div>
-              <div style="font-size:0.84rem; font-weight:600;">Barcode: ${onlyDigits(b.barcode)}</div>
-            </div>
-            <div class="btn-row" style="margin-top:0;">
-              <button type="button" class="btn btn-secondary" onclick="window.__pimAdjustActual('${b.id}', 1)">+1</button>
-              <button type="button" class="btn btn-secondary" onclick="window.__pimAdjustActual('${b.id}', -1)">-1</button>
-              <button type="button" class="btn btn-danger" onclick="window.__pimDeleteActual('${b.id}')">Delete</button>
-            </div>
-          </div>
-          <div class="item-meta">
-            Qty: <strong>${Number(b.qty || 0)}</strong> | Expiry: <strong>${cleanStr(b.expiry) || '—'}</strong>
-            ${b.location ? ` | Location: <strong>${cleanStr(b.location)}</strong>` : ''}
-            ${b.batchNo ? ` | Batch: <strong>${cleanStr(b.batchNo)}</strong>` : ''}
-            ${b.category ? ` | Category: <strong>${cleanStr(b.category)}</strong>` : ''}
-            ${b.dosageForm ? ` | Form: <strong>${cleanStr(b.dosageForm)}</strong>` : ''}
-            ${b.usage ? ` | Usage: <strong>${cleanStr(b.usage)}</strong>` : ''}
-          </div>
-        </div>
-      `).join('');
-    }
-
-    window.__pimAdjustActual = function (id, delta) {
-      const target = state.batches.find(b => b.id === id);
-      if (!target) return;
-      target.qty = Math.max(0, Number(target.qty || 0) + Number(delta || 0));
-      saveState();
-    };
-
-    window.__pimDeleteActual = function (id) {
-      state.batches = state.batches.filter(b => b.id !== id);
-      saveState();
-    };
-
-    function upsertActualBatch(data) {
-      const check = validateBarcodeNameMapping(data.barcode, data.tradeName);
-      if (!check.ok) {
-        alert(check.message);
-        return false;
-      }
-
-      const qty = Math.max(0, Number(data.qty || 0));
-      const expiry = cleanStr(data.expiry);
-      const location = cleanStr(data.location);
-      const batchNo = cleanStr(data.batchNo);
-      const category = cleanStr(data.category);
-      const dosageForm = cleanStr(data.dosageForm);
-      const usage = cleanStr(data.usage);
-
-      state.quickLinks[check.code] = {
-        barcode: check.code,
-        tradeName: check.name,
-        category,
-        dosageForm,
-        usage,
-        location
       };
 
-      const existingBatch = state.batches.find(
-        b =>
-          onlyDigits(b.barcode) === check.code &&
-          cleanStr(b.expiry) === expiry &&
-          cleanStr(b.batchNo) === batchNo
-      );
-
-      if (existingBatch) {
-        existingBatch.qty = qty;
-        existingBatch.location = location || existingBatch.location;
-        existingBatch.category = category || existingBatch.category;
-        existingBatch.dosageForm = dosageForm || existingBatch.dosageForm;
-        existingBatch.usage = usage || existingBatch.usage;
-      } else {
-        state.batches.push({
-          id: 'b_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-          barcode: check.code,
-          tradeName: check.name,
-          expiry,
-          qty,
-          location,
-          batchNo,
-          category,
-          dosageForm,
-          usage,
-          createdAt: new Date().toISOString()
-        });
-      }
-
-      saveState();
-      return true;
-    }
-
-    async function handleActualExcel(e) {
-      const file = e.target.files && e.target.files[0];
-      if (!file || typeof XLSX === 'undefined') return;
-
-      try {
-        const buf = await file.arrayBuffer();
-        const wb = XLSX.read(buf, { type: 'array' });
-        const sheet = wb.Sheets[wb.SheetNames[0]];
-        const rows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
-
-        let imported = 0;
-        for (const row of rows) {
-          const keys = Object.keys(row);
-          const pick = (patterns) => {
-            for (const k of keys) {
-              const kl = k.toLowerCase().trim();
-              if (patterns.some(p => kl.includes(p))) {
-                const v = cleanStr(row[k]);
-                if (v) return v;
-              }
-            }
-            return '';
-          };
-
-          const barcode = onlyDigits(pick(['barcode', 'code', 'باركود']));
-          const tradeName = pick(['trade', 'name', 'item', 'الاسم', 'صنف']);
-          const qty = Number(pick(['qty', 'quantity', 'stock', 'الكمية', 'كمية']) || 0);
-          const expiry = pick(['expiry', 'exp', 'date', 'صلاحية']);
-          const location = pick(['location', 'shelf', 'place', 'مكان', 'رف']);
-          const batchNo = pick(['batch', 'lot', 'تشغيلة']);
-          const category = pick(['category', 'cat', 'تصنيف']);
-          const dosageForm = pick(['dosage', 'form', 'شكل']);
-          const usage = pick(['usage', 'use', 'استخدام']);
-
-          if (barcode && tradeName) {
-            const ok = upsertActualBatch({
-              barcode,
-              tradeName,
-              qty,
-              expiry,
-              location,
-              batchNo,
-              category,
-              dosageForm,
-              usage
-            });
-            if (ok) imported++;
-          }
-        }
-        alert(`Imported ${imported} batch(es).`);
-      } catch (err) {
-        alert('Failed to read Excel/CSV file.');
-      } finally {
-        e.target.value = '';
-      }
-    }
-
-    function bindActualModule() {
-      loadState();
-
-      const barcodeInput = document.getElementById('actualBarcode');
-      if (barcodeInput && !barcodeInput.dataset.bound) {
-        barcodeInput.dataset.bound = '1';
-        barcodeInput.addEventListener('input', () => {
-          const cleaned = onlyDigits(barcodeInput.value);
-          if (barcodeInput.value !== cleaned) barcodeInput.value = cleaned;
-          autofillFromBarcode(cleaned);
-        });
-      }
-
-      const form = document.getElementById('actualBatchForm');
-      if (form && !form.dataset.bound) {
-        form.dataset.bound = '1';
-        form.addEventListener('submit', (ev) => {
-          ev.preventDefault();
-          const ok = upsertActualBatch({
-            barcode: document.getElementById('actualBarcode').value,
-            tradeName: document.getElementById('actualTradeName').value,
-            expiry: document.getElementById('actualExpiry').value,
-            qty: document.getElementById('actualQty').value,
-            location: document.getElementById('actualLocation').value,
-            batchNo: document.getElementById('actualBatchNo').value,
-            category: document.getElementById('actualCategory').value,
-            dosageForm: document.getElementById('actualDosageForm').value,
-            usage: document.getElementById('actualUsage').value
-          });
-          if (ok) {
-            form.reset();
-            barcodeInput?.focus();
-          }
-        });
-      }
-
-      const impBtn = document.getElementById('importActualExcelBtn');
-      const impInput = document.getElementById('actualExcelInput');
-      if (impBtn && impInput && !impBtn.dataset.bound) {
-        impBtn.dataset.bound = '1';
-        impBtn.addEventListener('click', () => impInput.click());
-        impInput.addEventListener('change', handleActualExcel);
-      }
-
-      document.getElementById('actualSearchInput')?.addEventListener('input', renderActualStock);
-      document.getElementById('actualShelfFilter')?.addEventListener('change', renderActualStock);
-
-      const prevRender = window.__PIM_RENDER_ALL__;
-      window.__PIM_RENDER_ALL__ = function () {
-        if (typeof prevRender === 'function') prevRender();
-        renderActualStock();
-      };
-
-      renderActualStock();
-    }
-
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', bindActualModule);
-    } else {
-      bindActualModule();
-    }
-  })();
-</script>
-<script>
-  (function () {
-    const STORAGE_KEY = 'pim_v2_state_v1';
-    const state = window.__PIM_STATE__ || {};
-    let activeVarianceFilter = 'all';
-
-    function onlyDigits(val) {
-      return String(val || '').replace(/\D+/g, '').trim();
-    }
-
-    function cleanStr(val) {
-      return String(val || '').trim();
-    }
-
-    function saveState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (e) {}
-      if (typeof window.__PIM_RENDER_ALL__ === 'function') {
-        window.__PIM_RENDER_ALL__();
-      }
-    }
-
-    function getActualTotalsByBarcode() {
-      const map = new Map();
-      for (const b of (state.batches || [])) {
-        const qty = Number(b.qty || 0);
-        if (qty <= 0) continue;
-        const code = onlyDigits(b.barcode);
-        if (!code) continue;
-        const prev = map.get(code) || { barcode: code, tradeName: cleanStr(b.tradeName), actualQty: 0 };
-        prev.actualQty += qty;
-        if (!prev.tradeName && b.tradeName) prev.tradeName = cleanStr(b.tradeName);
-        map.set(code, prev);
-      }
-      return map;
-    }
-
-    function getSystemTotalsByBarcode() {
-      const map = new Map();
-      for (const s of (state.systemStock || [])) {
-        const code = onlyDigits(s.barcode);
-        if (!code) continue;
-        const qty = Number(s.qty || 0);
-        const prev = map.get(code) || {
-          barcode: code,
-          tradeName: cleanStr(s.tradeName) || cleanStr(state.quickLinks?.[code]?.tradeName) || 'Unnamed Item',
-          systemQty: 0
-        };
-        prev.systemQty += qty;
-        if (cleanStr(s.tradeName)) prev.tradeName = cleanStr(s.tradeName);
-        map.set(code, prev);
-      }
-      return map;
-    }
-
-    function upsertSystemItem(barcode, tradeName, qty) {
-      const code = onlyDigits(barcode);
-      const name = cleanStr(tradeName) || cleanStr(state.quickLinks?.[code]?.tradeName);
-      if (!code) return false;
-
-      if (name && state.quickLinks) {
-        const linked = state.quickLinks[code];
-        if (linked && cleanStr(linked.tradeName) && cleanStr(linked.tradeName).toLowerCase() !== name.toLowerCase()) {
-          return false;
-        }
-        state.quickLinks[code] = {
-          ...(linked || {}),
-          barcode: code,
-          tradeName: name
-        };
-      }
-
-      const cleanQty = Number(qty || 0);
-      const existing = (state.systemStock || []).find(s => onlyDigits(s.barcode) === code);
-      if (existing) {
-        existing.qty = cleanQty;
-        if (name) existing.tradeName = name;
-      } else {
-        state.systemStock.push({
-          id: 's_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-          barcode: code,
-          tradeName: name || 'Unnamed Item',
-          qty: cleanQty
-        });
-      }
-      return true;
-    }
-
-    async function handleSystemExcel(e) {
-      const file = e.target.files && e.target.files[0];
-      if (!file || typeof XLSX === 'undefined') return;
-
-      try {
-        const buf = await file.arrayBuffer();
-        const wb = XLSX.read(buf, { type: 'array' });
-        const sheet = wb.Sheets[wb.SheetNames[0]];
-        const rows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
-
-        let count = 0;
-        for (const row of rows) {
-          const keys = Object.keys(row);
-          const pick = (patterns) => {
-            for (const k of keys) {
-              const kl = k.toLowerCase().trim();
-              if (patterns.some(p => kl.includes(p))) {
-                const v = cleanStr(row[k]);
-                if (v) return v;
-              }
-            }
-            return '';
-          };
-
-          const barcode = onlyDigits(pick(['barcode', 'code', 'باركود']));
-          const tradeName = pick(['trade', 'name', 'item', 'الاسم', 'صنف']);
-          const qty = Number(pick(['qty', 'quantity', 'system', 'stock', 'الكمية', 'كمية', 'رصيد']) || 0);
-
-          if (barcode && upsertSystemItem(barcode, tradeName, qty)) {
-            count++;
-          }
-        }
-        saveState();
-        alert(`Imported ${count} system item(s).`);
-      } catch (err) {
-        alert('Failed to read System Excel/CSV file.');
-      } finally {
-        e.target.value = '';
-      }
-    }
-
-    function renderSystemStock() {
-      const listEl = document.getElementById('systemStockList');
-      if (!listEl) return;
-
-      const q = cleanStr(document.getElementById('systemSearchInput')?.value).toLowerCase();
-      const items = (state.systemStock || [])
-        .filter(s => {
-          if (!q) return true;
-          return (
-            onlyDigits(s.barcode).includes(q) ||
-            cleanStr(s.tradeName).toLowerCase().includes(q)
-          );
-        })
-        .slice()
-        .reverse();
-
-      if (!items.length) {
-        listEl.innerHTML = '<div class="item-meta">No system stock items found.</div>';
-        return;
-      }
-
-      listEl.innerHTML = items.slice(0, 50).map(s => `
-        <div class="item-row">
-          <div class="item-top">
-            <div>
-              <div class="item-title">${cleanStr(s.tradeName) || 'Unnamed Item'}</div>
-              <div style="font-size:0.84rem; font-weight:600;">Barcode: ${onlyDigits(s.barcode)}</div>
-            </div>
-            <div class="btn-row" style="margin-top:0;">
-              <button type="button" class="btn btn-secondary" onclick="window.__pimEditSystemQty('${s.id}')">Set Qty</button>
-              <button type="button" class="btn btn-danger" onclick="window.__pimDeleteSystem('${s.id}')">Delete</button>
-            </div>
-          </div>
-          <div class="item-meta">System Qty: <strong>${Number(s.qty || 0)}</strong></div>
-        </div>
-      `).join('');
-    }
-
-    window.__pimEditSystemQty = function (id) {
-      const item = (state.systemStock || []).find(s => s.id === id);
-      if (!item) return;
-      const next = prompt('Enter new System Quantity:', String(Number(item.qty || 0)));
-      if (next === null) return;
-      const num = Number(next);
-      if (Number.isNaN(num)) return;
-      item.qty = num;
-      saveState();
-    };
-
-    window.__pimDeleteSystem = function (id) {
-      state.systemStock = (state.systemStock || []).filter(s => s.id !== id);
-      saveState();
-    };
-
-    function computeVarianceRows() {
-      const actualMap = getActualTotalsByBarcode();
-      const systemMap = getSystemTotalsByBarcode();
-      const allCodes = new Set([...actualMap.keys(), ...systemMap.keys()]);
-      const rows = [];
-
-      for (const code of allCodes) {
-        const act = actualMap.get(code);
-        const sys = systemMap.get(code);
-        const actualQty = act ? act.actualQty : 0;
-        const systemQty = sys ? sys.systemQty : 0;
-        const diff = actualQty - systemQty;
-        const tradeName =
-          (act && act.tradeName) ||
-          (sys && sys.tradeName) ||
-          cleanStr(state.quickLinks?.[code]?.tradeName) ||
-          'Unnamed Item';
-
-        let status = 'matched';
-        if (!act && sys && systemQty > 0) status = 'uncounted';
-        else if (diff < 0) status = 'deficit';
-        else if (diff > 0) status = 'surplus';
-
-        rows.push({
-          barcode: code,
-          tradeName,
-          actualQty,
-          systemQty,
-          diff,
-          status
-        });
-      }
-
-      if (activeVarianceFilter === 'deficit') return rows.filter(r => r.diff < 0);
-      if (activeVarianceFilter === 'surplus') return rows.filter(r => r.diff > 0);
-      if (activeVarianceFilter === 'uncounted') return rows.filter(r => r.status === 'uncounted');
-      return rows;
-    }
-
-    function renderVariance() {
-      const stripEl = document.getElementById('varianceSummaryStrip');
-      const listEl = document.getElementById('varianceList');
-      if (!stripEl || !listEl) return;
-
-      const rows = computeVarianceRows();
-      const totalDeficit = rows.filter(r => r.diff < 0).reduce((acc, r) => acc + Math.abs(r.diff), 0);
-      const totalSurplus = rows.filter(r => r.diff > 0).reduce((acc, r) => acc + r.diff, 0);
-
-      stripEl.innerHTML = `
-        Items: <strong>${rows.length}</strong> |
-        Total Deficit Units: <strong>${totalDeficit}</strong> |
-        Total Surplus Units: <strong>${totalSurplus}</strong>
-      `;
-
-      if (!rows.length) {
-        listEl.innerHTML = '<div class="item-meta">No variance items for this filter.</div>';
-        return;
-      }
-
-      listEl.innerHTML = rows.slice(0, 60).map(r => {
-        const badge =
-          r.diff < 0
-            ? `<span class="badge-warn">Deficit (${r.diff})</span>`
-            : r.diff > 0
-            ? `<span class="badge-warn">Surplus (+${r.diff})</span>`
-            : `<span class="badge-warn">${r.status === 'uncounted' ? 'In System Only' : 'Matched'}</span>`;
-
-        return `
-          <div class="item-row">
-            <div class="item-top">
-              <div>
-                <div class="item-title">${r.tradeName}</div>
-                <div style="font-size:0.84rem; font-weight:600;">Barcode: ${r.barcode}</div>
-              </div>
-              <div>${badge}</div>
-            </div>
-            <div class="item-meta">
-              Actual: <strong>${r.actualQty}</strong> | System: <strong>${r.systemQty}</strong> | Diff: <strong>${r.diff > 0 ? '+' + r.diff : r.diff}</strong>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    function exportVarianceExcel() {
-      if (typeof XLSX === 'undefined') return;
-      const rows = computeVarianceRows().map(r => ({
-        Barcode: r.barcode,
-        Trade_Name: r.tradeName,
-        Actual_Qty: r.actualQty,
-        System_Qty: r.systemQty,
-        Variance: r.diff,
-        Status: r.status
-      }));
-      const ws = XLSX.utils.json_to_sheet(rows.length ? rows : [{ Note: 'No data' }]);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'Variance');
-      XLSX.writeFile(wb, `variance_report_${activeVarianceFilter}.xlsx`);
-    }
-
-    function bindSystemAndVariance() {
-      const impBtn = document.getElementById('importSystemExcelBtn');
-      const impInput = document.getElementById('systemExcelInput');
-      if (impBtn && impInput && !impBtn.dataset.bound) {
-        impBtn.dataset.bound = '1';
-        impBtn.addEventListener('click', () => impInput.click());
-        impInput.addEventListener('change', handleSystemExcel);
-      }
-
-      document.getElementById('systemSearchInput')?.addEventListener('input', renderSystemStock);
-
-      document.querySelectorAll('[data-var-filter]').forEach(btn => {
-        if (btn.dataset.bound) return;
-        btn.dataset.bound = '1';
-        btn.addEventListener('click', () => {
-          activeVarianceFilter = btn.getAttribute('data-var-filter') || 'all';
-          renderVariance();
-        });
-      });
-
-      const expBtn = document.getElementById('exportVarianceExcelBtn');
-      if (expBtn && !expBtn.dataset.bound) {
-        expBtn.dataset.bound = '1';
-        expBtn.addEventListener('click', exportVarianceExcel);
-      }
-
-      const prevRender = window.__PIM_RENDER_ALL__;
-      window.__PIM_RENDER_ALL__ = function () {
-        if (typeof prevRender === 'function') prevRender();
-        renderSystemStock();
-        renderVariance();
-      };
-
-      renderSystemStock();
-      renderVariance();
-    }
-
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', bindSystemAndVariance);
-    } else {
-      bindSystemAndVariance();
-    }
-  })();
-</script>
-<script>
-  (function () {
-    const STORAGE_KEY = 'pim_v2_state_v1';
-    const PAGE_SIZE = 25;
-    const state = window.__PIM_STATE__ || {};
-    let currentExpiryPage = 1;
-
-    function onlyDigits(val) {
-      return String(val || '').replace(/\D+/g, '').trim();
-    }
-
-    function cleanStr(val) {
-      return String(val || '').trim();
-    }
-
-    function saveState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (e) {}
-      if (typeof window.__PIM_RENDER_ALL__ === 'function') {
-        window.__PIM_RENDER_ALL__();
-      }
-    }
-
-    // تحويل صيغة YYYY-MM أو YYYY-MM-DD إلى آخر يوم في الشهر لتوحيد حساب الصلاحية
-    function parseExpiryToEndOfMonth(expStr) {
-      const s = cleanStr(expStr);
-      if (!s) return null;
-      const ym = s.match(/^(\d{4})[-/](\d{1,2})(?:[-/](\d{1,2}))?$/);
-      if (!ym) return null;
-      const year = Number(ym[1]);
-      const month = Number(ym[2]);
-      if (!year || month < 1 || month > 12) return null;
-      // اليوم 0 من الشهر التالي يمثل آخر يوم في الشهر المطلوب
-      return new Date(year, month, 0, 23, 59, 59, 999);
-    }
-
-    function classifyExpiryBucket(expStr) {
-      const target = parseExpiryToEndOfMonth(expStr);
-      if (!target) return 'unknown';
-
-      const now = new Date();
-      const diffDays = Math.ceil((target.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
-
-      if (diffDays < 0) return 'expired';
-      if (diffDays <= 30) return '1m';
-      if (diffDays <= 60) return '2m';
-      if (diffDays <= 90) return '3m';
-      if (diffDays <= 180) return '6m';
-      if (diffDays <= 270) return '9m';
-      if (diffDays <= 365) return '1y';
-      if (diffDays <= 730) return '2y';
-      return 'over2y';
-    }
-
-    function populateExpiryShelfFilter() {
-      const sel = document.getElementById('expiryShelfFilter');
-      if (!sel) return;
-      const prev = sel.value;
-      const shelves = Array.from(
-        new Set((state.batches || []).filter(b => Number(b.qty || 0) > 0).map(b => cleanStr(b.location)).filter(Boolean))
-      ).sort();
-
-      sel.innerHTML =
-        '<option value="">All Locations</option>' +
-        shelves.map(s => `<option value="${s.replace(/"/g, '&quot;')}">${s}</option>`).join('');
-      if (prev && shelves.includes(prev)) sel.value = prev;
-    }
-
-    function getFilteredExpiryBatches() {
-      const period = cleanStr(document.getElementById('expiryPeriodSelect')?.value || 'all');
-      const shelf = cleanStr(document.getElementById('expiryShelfFilter')?.value || '');
-      const barcodeQ = onlyDigits(document.getElementById('expiryBarcodeSearch')?.value || '');
-      const nameQ = cleanStr(document.getElementById('expiryNameSearch')?.value || '').toLowerCase();
-
-      return (state.batches || [])
-        .filter(b => Number(b.qty || 0) > 0)
-        .filter(b => {
-          const bucket = classifyExpiryBucket(b.expiry);
-          const matchPeriod = period === 'all' || bucket === period;
-          const matchShelf = !shelf || cleanStr(b.location) === shelf;
-          const matchBarcode = !barcodeQ || onlyDigits(b.barcode).includes(barcodeQ);
-          const matchName = !nameQ || cleanStr(b.tradeName).toLowerCase().includes(nameQ);
-          return matchPeriod && matchShelf && matchBarcode && matchName;
-        })
-        .slice()
-        .reverse(); // الأحدث أولًا
-    }
-
-    function renderBarcodePreview() {
-      const previewEl = document.getElementById('expiryBarcodePreview');
-      const barcodeQ = onlyDigits(document.getElementById('expiryBarcodeSearch')?.value || '');
-      if (!previewEl) return;
-
-      if (!barcodeQ) {
-        previewEl.style.display = 'none';
-        previewEl.innerHTML = '';
-        return;
-      }
-
-      const matches = (state.batches || []).filter(
-        b => Number(b.qty || 0) > 0 && onlyDigits(b.barcode) === barcodeQ
-      );
-
-      previewEl.style.display = 'block';
-      if (!matches.length) {
-        previewEl.innerHTML = `<div class="item-meta">No active batches for exact barcode (${barcodeQ}).</div>`;
-        return;
-      }
-
-      const totalQty = matches.reduce((sum, b) => sum + Number(b.qty || 0), 0);
-      previewEl.innerHTML = `
-        <div class="item-row" style="background:#f8fafc;">
-          <div class="item-title">${cleanStr(matches[0].tradeName) || 'Unnamed Item'} — Barcode: ${barcodeQ}</div>
-          <div class="item-meta">
-            Total Active Qty: <strong>${totalQty}</strong> | Batches: <strong>${matches.length}</strong><br/>
-            Expiries: ${matches.map(m => `<strong>${cleanStr(m.expiry) || '—'}</strong> (${Number(m.qty || 0)})`).join(' , ')}
-          </div>
-        </div>
-      `;
-    }
-
-    function renderExpiry() {
-      populateExpiryShelfFilter();
-      renderBarcodePreview();
-
-      const listEl = document.getElementById('expiryListContainer');
-      const pagerEl = document.getElementById('expiryPager');
-      if (!listEl || !pagerEl) return;
-
-      const filtered = getFilteredExpiryBatches();
-      const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-      if (currentExpiryPage > totalPages) currentExpiryPage = totalPages;
-      if (currentExpiryPage < 1) currentExpiryPage = 1;
-
-      const startIdx = (currentExpiryPage - 1) * PAGE_SIZE;
-      const pageItems = filtered.slice(startIdx, startIdx + PAGE_SIZE);
-
-      if (!pageItems.length) {
-        listEl.innerHTML = '<div class="item-meta">No batches match the active expiry filters.</div>';
-        pagerEl.innerHTML = '';
-        return;
-      }
-
-      listEl.innerHTML = pageItems.map(b => {
-        const bucket = classifyExpiryBucket(b.expiry);
-        return `
-          <div class="item-row">
-            <div class="item-top">
-              <div>
-                <div class="item-title">${cleanStr(b.tradeName) || 'Unnamed Item'}</div>
-                <div style="font-size:0.84rem; font-weight:600;">Barcode: ${onlyDigits(b.barcode)}</div>
-              </div>
-              <div class="btn-row" style="margin-top:0;">
-                <span class="badge-warn">${bucket}</span>
-                <button type="button" class="btn btn-secondary" onclick="window.__pimDisposeBatch('${b.id}')">Dispose</button>
-              </div>
-            </div>
-            <div class="item-meta">
-              Expiry: <strong>${cleanStr(b.expiry) || '—'}</strong> | Qty: <strong>${Number(b.qty || 0)}</strong>
-              ${b.location ? ` | Location: <strong>${cleanStr(b.location)}</strong>` : ''}
-            </div>
-          </div>
-        `;
-      }).join('');
-
-      pagerEl.innerHTML = `
-        <div class="pager">
-          <button type="button" class="btn btn-secondary" ${currentExpiryPage <= 1 ? 'disabled' : ''} id="expiryPrevBtn">Prev</button>
-          <span style="font-size:0.85rem; font-weight:700;">Page ${currentExpiryPage} of ${totalPages} (${filtered.length})</span>
-          <button type="button" class="btn btn-secondary" ${currentExpiryPage >= totalPages ? 'disabled' : ''} id="expiryNextBtn">Next</button>
-        </div>
-      `;
-
-      document.getElementById('expiryPrevBtn')?.addEventListener('click', () => {
-        if (currentExpiryPage > 1) {
-          currentExpiryPage--;
-          renderExpiry();
-        }
-      });
-
-      document.getElementById('expiryNextBtn')?.addEventListener('click', () => {
-        if (currentExpiryPage < totalPages) {
-          currentExpiryPage++;
-          renderExpiry();
-        }
-      });
-    }
-
-    window.__pimDisposeBatch = function (id) {
-      const idx = (state.batches || []).findIndex(b => b.id === id);
-      if (idx === -1) return;
-      const [removed] = state.batches.splice(idx, 1);
-      state.archive = state.archive || [];
-      state.archive.push({
-        ...removed,
-        disposedAt: new Date().toISOString()
-      });
-      saveState();
-    };
-
-    function exportExpiryExcel() {
-      if (typeof XLSX === 'undefined') return;
-      const activeRows = getFilteredExpiryBatches().map(b => ({
-        Barcode: onlyDigits(b.barcode),
-        Trade_Name: cleanStr(b.tradeName),
-        Expiry: cleanStr(b.expiry),
-        Bucket: classifyExpiryBucket(b.expiry),
-        Qty: Number(b.qty || 0),
-        Location: cleanStr(b.location)
-      }));
-
-      const wb = XLSX.utils.book_new();
-      const wsFiltered = XLSX.utils.json_to_sheet(activeRows.length ? activeRows : [{ Note: 'No batches' }]);
-      XLSX.utils.book_append_sheet(wb, wsFiltered, 'Filtered_Expiry');
-
-      const buckets = ['expired', '1m', '2m', '3m', '6m', '9m', '1y', '2y', 'over2y'];
-      for (const bk of buckets) {
-        const bkRows = (state.batches || [])
-          .filter(b => Number(b.qty || 0) > 0 && classifyExpiryBucket(b.expiry) === bk)
-          .map(b => ({
-            Barcode: onlyDigits(b.barcode),
-            Trade_Name: cleanStr(b.tradeName),
-            Expiry: cleanStr(b.expiry),
-            Qty: Number(b.qty || 0),
-            Location: cleanStr(b.location)
-          }));
-        if (bkRows.length) {
-          XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(bkRows), bk);
-        }
-      }
-
-      XLSX.writeFile(wb, 'expiry_report_multisheet.xlsx');
-    }
-
-    function exportExpiryCsv() {
-      const rows = getFilteredExpiryBatches();
-      const header = ['Barcode', 'Trade_Name', 'Expiry', 'Bucket', 'Qty', 'Location'];
-      const lines = [
-        header.join(','),
-        ...rows.map(b => [
-          `"${onlyDigits(b.barcode)}"`,
-          `"${cleanStr(b.tradeName).replace(/"/g, '""')}"`,
-          `"${cleanStr(b.expiry)}"`,
-          `"${classifyExpiryBucket(b.expiry)}"`,
-          Number(b.qty || 0),
-          `"${cleanStr(b.location).replace(/"/g, '""')}"`
-        ].join(','))
-      ];
-      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'expiry_filtered.csv';
-      a.click();
-      URL.revokeObjectURL(url);
-    }
-
-    function renderArchiveAndDashboard() {
-      const statsEl = document.getElementById('dashboardStatsGrid');
-      const archSummaryEl = document.getElementById('archiveSummaryBox');
-      const archListEl = document.getElementById('archiveListContainer');
-
-      const activeBatches = (state.batches || []).filter(b => Number(b.qty || 0) > 0);
-      const actualUnits = activeBatches.reduce((s, b) => s + Number(b.qty || 0), 0);
-      const systemUnits = (state.systemStock || []).reduce((s, x) => s + Number(x.qty || 0), 0);
-      const expiredCount = activeBatches.filter(b => classifyExpiryBucket(b.expiry) === 'expired').length;
-      const archiveList = (state.archive || []).slice().reverse();
-
-      if (statsEl) {
-        statsEl.innerHTML = `
-          <div class="stat-card"><div class="stat-label">Active Batches</div><div class="stat-value">${activeBatches.length}</div></div>
-          <div class="stat-card"><div class="stat-label">Actual Units</div><div class="stat-value">${actualUnits}</div></div>
-          <div class="stat-card"><div class="stat-label">System Units</div><div class="stat-value">${systemUnits}</div></div>
-          <div class="stat-card"><div class="stat-label">Expired Batches</div><div class="stat-value">${expiredCount}</div></div>
-        `;
-      }
-
-      if (archSummaryEl) {
-        const archUnits = archiveList.reduce((s, a) => s + Number(a.qty || 0), 0);
-        archSummaryEl.innerHTML = `Archived Batches: <strong>${archiveList.length}</strong> | Archived Units: <strong>${archUnits}</strong>`;
-      }
-
-      if (archListEl) {
-        archListEl.innerHTML = archiveList.slice(0, 20).map(a => `
-          <div class="item-row">
-            <div class="item-title">${cleanStr(a.tradeName) || 'Unnamed Item'} — Barcode: ${onlyDigits(a.barcode)}</div>
-            <div class="item-meta">Expiry: <strong>${cleanStr(a.expiry) || '—'}</strong> | Qty: <strong>${Number(a.qty || 0)}</strong></div>
-          </div>
-        `).join('');
-      }
-    }
-
-    function exportArchiveExcel() {
-      if (typeof XLSX === 'undefined') return;
-      const rows = (state.archive || []).map(a => ({
-        Barcode: onlyDigits(a.barcode),
-        Trade_Name: cleanStr(a.tradeName),
-        Expiry: cleanStr(a.expiry),
-        Qty: Number(a.qty || 0),
-        Location: cleanStr(a.location),
-        Disposed_At: cleanStr(a.disposedAt)
-      }));
-      const ws = XLSX.utils.json_to_sheet(rows.length ? rows : [{ Note: 'Empty archive' }]);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'Archive');
-      XLSX.writeFile(wb, 'disposed_archive.xlsx');
-    }
-
-    function exportArchiveCsv() {
-      const rows = state.archive || [];
-      const header = ['Barcode', 'Trade_Name', 'Expiry', 'Qty', 'Location', 'Disposed_At'];
-      const lines = [
-        header.join(','),
-        ...rows.map(a => [
-          `"${onlyDigits(a.barcode)}"`,
-          `"${cleanStr(a.tradeName).replace(/"/g, '""')}"`,
-          `"${cleanStr(a.expiry)}"`,
-          Number(a.qty || 0),
-          `"${cleanStr(a.location).replace(/"/g, '""')}"`,
-          `"${cleanStr(a.disposedAt)}"`
-        ].join(','))
-      ];
-      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'disposed_archive.csv';
-      a.click();
-      URL.revokeObjectURL(url);
-    }
-
-    function bindExpiryAndDashboard() {
-      const bcInput = document.getElementById('expiryBarcodeSearch');
-      if (bcInput && !bcInput.dataset.bound) {
-        bcInput.dataset.bound = '1';
-        bcInput.addEventListener('input', () => {
-          const cleaned = onlyDigits(bcInput.value);
-          if (bcInput.value !== cleaned) bcInput.value = cleaned;
-          currentExpiryPage = 1;
-          renderExpiry();
-        });
-      }
-
-      document.getElementById('expiryNameSearch')?.addEventListener('input', () => {
-        currentExpiryPage = 1;
-        renderExpiry();
-      });
-
-      document.getElementById('expiryPeriodSelect')?.addEventListener('change', () => {
-        currentExpiryPage = 1;
-        renderExpiry();
-      });
-
-      document.getElementById('expiryShelfFilter')?.addEventListener('change', () => {
-        currentExpiryPage = 1;
-        renderExpiry();
-      });
-
-      document.getElementById('exportExpiryExcelBtn')?.addEventListener('click', exportExpiryExcel);
-      document.getElementById('exportExpiryCsvBtn')?.addEventListener('click', exportExpiryCsv);
-      document.getElementById('exportArchiveExcelBtn')?.addEventListener('click', exportArchiveExcel);
-      document.getElementById('exportArchiveCsvBtn')?.addEventListener('click', exportArchiveCsv);
-
-      const prevRender = window.__PIM_RENDER_ALL__;
-      window.__PIM_RENDER_ALL__ = function () {
-        if (typeof prevRender === 'function') prevRender();
-        renderExpiry();
-        renderArchiveAndDashboard();
-      };
-
-      renderExpiry();
-      renderArchiveAndDashboard();
-    }
-
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', bindExpiryAndDashboard);
-    } else {
-      bindExpiryAndDashboard();
-    }
-  })();
-</script>
-<script>
-  (function () {
-    const STORAGE_KEY = 'pim_v2_state_v1';
-    const LANG_KEY = 'pim_v2_lang_v1';
-    const TAB_KEY = 'pim_v2_active_tab_v1';
-
-    const state = window.__PIM_STATE__ || {};
-    let currentLang = 'en';
-    let isTranslatingLang = false;
-
-    try {
-      const savedLang = localStorage.getItem(LANG_KEY);
-      if (savedLang === 'en' || savedLang === 'ar') {
-        currentLang = savedLang;
-      }
-    } catch (e) {}
-
-    function onlyDigits(val) {
-      return String(val || '').replace(/\D+/g, '').trim();
-    }
-
-    function cleanStr(val) {
-      return String(val || '').trim();
-    }
-
-    function saveState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (e) {}
-      if (typeof window.__PIM_RENDER_ALL__ === 'function') {
-        window.__PIM_RENDER_ALL__();
-      }
-    }
-
-    // قاموس ترجمة ثنائي الاتجاه (English <-> العربية)
-    const EN_TO_AR = {
-      'Pharmacy Inventory Manager': 'إدارة مخزون الصيدلية',
-      'Dashboard': 'لوحة التحكم',
-      'Actual Stock': 'الرصيد الفعلي',
-      'System Stock': 'رصيد السيستم',
-      'Variance': 'العجز / الزيادة',
-      'Expiry': 'الصلاحية',
-      'Quick Data': 'بيانات سريعة',
-      'Backup': 'النسخ الاحتياطي',
-      'Settings': 'الإعدادات',
-      'Inventory Overview': 'نظرة عامة على المخزون',
-      'Disposed / Archive Log': 'سجل الصلاحية المصرّفة والأرشيف',
-      'Export Archive Excel': 'تصدير الأرشيف Excel',
-      'Export Archive CSV': 'تصدير الأرشيف CSV',
-      'Add / Update Actual Stock Batch': 'إضافة أو تحديث دفعة في الرصيد الفعلي',
-      'Barcode (Digits Only)': 'الباركود (أرقام فقط)',
-      'Trade Name': 'الاسم التجاري',
-      'Expiry Date (YYYY-MM or YYYY-MM-DD)': 'تاريخ الصلاحية (YYYY-MM أو YYYY-MM-DD)',
-      'Quantity': 'الكمية',
-      'Location (Optional)': 'المكان / الرف (اختياري)',
-      'Batch Number (Optional)': 'رقم التشغيلة (اختياري)',
-      'Category (Optional)': 'التصنيف (اختياري)',
-      'Dosage Form (Optional)': 'الشكل الصيدلاني (اختياري)',
-      'Usage (Optional)': 'الاستخدام (اختياري)',
-      'Save Batch': 'حفظ الدفعة',
-      'Import Excel / CSV': 'استيراد Excel / CSV',
-      'Search Barcode or Trade Name': 'بحث بالباركود أو الاسم التجاري',
-      'Filter by Location': 'تصفية حسب المكان / الرف',
-      'Import System Excel / CSV': 'استيراد رصيد السيستم Excel / CSV',
-      'Stock Variance (Actual vs System)': 'فروق الجرد (الفعلي مقابل السيستم)',
-      'All': 'الكل',
-      'Deficit Only': 'العجز فقط',
-      'Surplus Only': 'الزيادة فقط',
-      'In System Only': 'في السيستم فقط',
-      'Export Excel': 'تصدير Excel',
-      'Export CSV': 'تصدير CSV',
-      'Expiry Alerts': 'تنبيهات الصلاحية',
-      'Period Filter': 'فلترة الفترة',
-      'All Batches': 'جميع الدفعات',
-      'Expired': 'منتهي',
-      'Within 1 Month': 'خلال شهر',
-      'Within 2 Months': 'خلال شهرين',
-      'Within 3 Months': 'خلال 3 شهور',
-      'Within 6 Months': 'خلال 6 شهور',
-      'Within 9 Months': 'خلال 9 شهور',
-      'Within 1 Year': 'خلال سنة',
-      'Within 2 Years': 'خلال سنتين',
-      'Over 2 Years': 'أكثر من سنتين',
-      'Barcode Search': 'بحث بالباركود',
-      'Trade Name Search': 'بحث بالاسم التجاري',
-      'Quick Data & Sync': 'البيانات السريعة والربط',
-      'Save & Link to Stock': 'حفظ وربط بالمخزون',
-      'Backup & Restore': 'النسخ الاحتياطي والاستعادة',
-      'Download JSON Backup': 'تحميل نسخة احتياطية JSON',
-      'Restore JSON Backup': 'استعادة نسخة احتياطية JSON',
-      'Presets (Category, Dosage Form, Usage)': 'القوائم الجاهزة (التصنيف، الشكل الصيدلاني، الاستخدام)',
-      'Categories (comma separated)': 'التصنيفات (مفصولة بفاصلة)',
-      'Dosage Forms (comma separated)': 'الأشكال الصيدلانية (مفصولة بفاصلة)',
-      'Usages (comma separated)': 'الاستخدامات (مفصولة بفاصلة)',
-      'Save Presets': 'حفظ القوائم الجاهزة',
-      'All Locations': 'كل الأماكن',
-      'Unnamed Item': 'صنف بدون اسم',
-      'Delete': 'حذف',
-      'Set Qty': 'تعيين الكمية',
-      'Dispose': 'تصريف',
-      'Prev': 'السابق',
-      'Next': 'التالي',
-      'No matching batches found.': 'لا توجد دفعات مطابقة.',
-      'No system stock items found.': 'لا توجد أصناف في رصيد السيستم.',
-      'No variance items for this filter.': 'لا توجد فروق لهذا الفلتر.',
-      'No batches match the active expiry filters.': 'لا توجد دفعات مطابقة لفلاتر الصلاحية.',
-      'Active Batches': 'الدفعات النشطة',
-      'Actual Units': 'وحدات الرصيد الفعلي',
-      'System Units': 'وحدات رصيد السيستم',
-      'Expired Batches': 'الدفعات المنتهية',
-      'Archived Batches': 'الدفعات المؤرشفة',
-      'Archived Units': 'الوحدات المؤرشفة',
-      'Items': 'الأصناف',
-      'Total Deficit Units': 'إجمالي وحدات العجز',
-      'Total Surplus Units': 'إجمالي وحدات الزيادة',
-      'Matched': 'متطابق'
-    };
-
-    const AR_TO_EN = {};
-    Object.keys(EN_TO_AR).forEach((en) => {
-      const ar = EN_TO_AR[en];
-      if (!AR_TO_EN[ar]) AR_TO_EN[ar] = en;
-    });
-
-    const SORTED_EN_KEYS = Object.keys(EN_TO_AR).sort((a, b) => b.length - a.length);
-    const SORTED_AR_KEYS = Object.keys(AR_TO_EN).sort((a, b) => b.length - a.length);
-
-    function translateString(raw, targetLang) {
-      let out = String(raw || '');
-      const trimmed = out.trim();
-      if (!trimmed) return out;
-
-      if (targetLang === 'ar') {
-        if (EN_TO_AR[trimmed]) return out.replace(trimmed, EN_TO_AR[trimmed]);
-        out = out
-          .replace(/\bBarcode:\s*/g, 'الباركود: ')
-          .replace(/\bQty:\s*/g, 'الكمية: ')
-          .replace(/\bExpiry:\s*/g, 'الصلاحية: ')
-          .replace(/\bLocation:\s*/g, 'المكان: ')
-          .replace(/\bBatch:\s*/g, 'التشغيلة: ')
-          .replace(/\bCategory:\s*/g, 'التصنيف: ')
-          .replace(/\bForm:\s*/g, 'الشكل: ')
-          .replace(/\bUsage:\s*/g, 'الاستخدام: ')
-          .replace(/\bActual:\s*/g, 'الفعلي: ')
-          .replace(/\bSystem:\s*/g, 'السيستم: ')
-          .replace(/\bDiff:\s*/g, 'الفرق: ')
-          .replace(/\bPage\s+(\d+)\s+of\s+(\d+)\s*\((\d+)\)/g, 'صفحة $1 من $2 ($3)');
-
-        for (const k of SORTED_EN_KEYS) {
-          if (out.includes(k)) out = out.split(k).join(EN_TO_AR[k]);
-        }
-        return out;
-      } else {
-        if (AR_TO_EN[trimmed]) return out.replace(trimmed, AR_TO_EN[trimmed]);
-        out = out
-          .replace(/الباركود:\s*/g, 'Barcode: ')
-          .replace(/الكمية:\s*/g, 'Qty: ')
-          .replace(/الصلاحية:\s*/g, 'Expiry: ')
-          .replace(/المكان:\s*/g, 'Location: ')
-          .replace(/التشغيلة:\s*/g, 'Batch: ')
-          .replace(/التصنيف:\s*/g, 'Category: ')
-          .replace(/الشكل:\s*/g, 'Form: ')
-          .replace(/الاستخدام:\s*/g, 'Usage: ')
-          .replace(/الفعلي:\s*/g, 'Actual: ')
-          .replace(/السيستم:\s*/g, 'System: ')
-          .replace(/الفرق:\s*/g, 'Diff: ')
-          .replace(/صفحة\s+(\d+)\s+من\s+(\d+)\s*\((\d+)\)/g, 'Page $1 of $2 ($3)');
-
-        for (const k of SORTED_AR_KEYS) {
-          if (out.includes(k)) out = out.split(k).join(AR_TO_EN[k]);
-        }
-        return out;
-      }
-    }
-
-    function applyLocale(lang, persist = true) {
-      currentLang = lang === 'ar' ? 'ar' : 'en';
-      if (persist) {
+      let currentLang = 'en';
+      let currentExpiryPage = 1;
+      let activeVarianceFilter = 'all';
+      let isTranslating = false;
+
+      const onlyDigits = (v) => String(v || '').replace(/\D+/g, '').trim();
+      const cleanStr = (v) => String(v || '').trim();
+
+      function loadState() {
         try {
-          localStorage.setItem(LANG_KEY, currentLang);
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const p = JSON.parse(raw);
+            if (Array.isArray(p.batches)) state.batches = p.batches;
+            if (Array.isArray(p.systemStock)) state.systemStock = p.systemStock;
+            if (Array.isArray(p.archive)) state.archive = p.archive;
+            if (p.quickLinks && typeof p.quickLinks === 'object') state.quickLinks = p.quickLinks;
+            if (p.presets && typeof p.presets === 'object') {
+              state.presets = {
+                categories: Array.isArray(p.presets.categories) ? p.presets.categories : state.presets.categories,
+                dosageForms: Array.isArray(p.presets.dosageForms) ? p.presets.dosageForms : state.presets.dosageForms,
+                usages: Array.isArray(p.presets.usages) ? p.presets.usages : state.presets.usages
+              };
+            }
+          }
+          const l = localStorage.getItem(LANG_KEY);
+          if (l === 'en' || l === 'ar') currentLang = l;
         } catch (e) {}
       }
 
-      isTranslatingLang = true;
-      try {
-        document.documentElement.lang = currentLang;
-        document.documentElement.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
-        document.body.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
+      function saveState() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+        renderAll();
+      }
 
-        const switchBtn = document.getElementById('langSwitchBtn');
-        if (switchBtn) {
-          switchBtn.textContent = currentLang === 'en' ? 'العربية' : 'English';
-        }
+      function parseExpiryEOM(expStr) {
+        const m = cleanStr(expStr).match(/^(\d{4})[-/](\d{1,2})(?:[-/](\d{1,2}))?$/);
+        if (!m) return null;
+        const y = Number(m[1]), mo = Number(m[2]);
+        if (!y || mo < 1 || mo > 12) return null;
+        return new Date(y, mo, 0, 23, 59, 59, 999);
+      }
 
-        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
-          acceptNode(node) {
-            const parent = node.parentElement;
-            if (!parent) return NodeFilter.FILTER_REJECT;
-            if (parent.id === 'langSwitchBtn') return NodeFilter.FILTER_REJECT;
-            const tag = parent.tagName;
-            if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'NOSCRIPT') {
-              return NodeFilter.FILTER_REJECT;
-            }
-            return NodeFilter.FILTER_ACCEPT;
+      function classifyBucket(expStr) {
+        const d = parseExpiryEOM(expStr);
+        if (!d) return 'unknown';
+        const days = Math.ceil((d.getTime() - Date.now()) / 86400000);
+        if (days < 0) return 'expired';
+        if (days <= 30) return '1m';
+        if (days <= 60) return '2m';
+        if (days <= 90) return '3m';
+        if (days <= 180) return '6m';
+        if (days <= 270) return '9m';
+        if (days <= 365) return '1y';
+        if (days <= 730) return '2y';
+        return 'over2y';
+      }
+
+      function validateMapping(barcode, tradeName) {
+        const code = onlyDigits(barcode);
+        const name = cleanStr(tradeName);
+        if (!code || !name) return { ok: false, msg: 'Barcode (digits only) and Trade Name are required.' };
+        const pool = [...Object.values(state.quickLinks || {}), ...state.batches, ...state.systemStock];
+        for (const item of pool) {
+          const ic = onlyDigits(item.barcode);
+          const iname = cleanStr(item.tradeName);
+          if (!ic || !iname) continue;
+          if (ic === code && iname.toLowerCase() !== name.toLowerCase()) {
+            return { ok: false, msg: `Barcode (${code}) is already linked to "${iname}".` };
           }
-        });
-
-        let n;
-        while ((n = walker.nextNode())) {
-          const nextVal = translateString(n.nodeValue, currentLang);
-          if (nextVal !== n.nodeValue) n.nodeValue = nextVal;
-        }
-
-        document.querySelectorAll('input[placeholder], textarea[placeholder]').forEach((el) => {
-          const ph = el.getAttribute('placeholder') || '';
-          const nextPh = translateString(ph, currentLang);
-          if (nextPh !== ph) el.setAttribute('placeholder', nextPh);
-        });
-      } finally {
-        isTranslatingLang = false;
-      }
-    }
-
-    function populatePresetSelects() {
-      const presets = state.presets || { categories: [], dosageForms: [], usages: [] };
-
-      const fillSelect = (id, arr) => {
-        const sel = document.getElementById(id);
-        if (!sel) return;
-        const prev = sel.value;
-        const list = Array.from(new Set((arr || []).map(cleanStr).filter(Boolean)));
-        sel.innerHTML =
-          '<option value="">—</option>' +
-          list.map((v) => `<option value="${v.replace(/"/g, '&quot;')}">${v}</option>`).join('');
-        if (prev && list.includes(prev)) sel.value = prev;
-      };
-
-      fillSelect('actualCategory', presets.categories);
-      fillSelect('actualDosageForm', presets.dosageForms);
-      fillSelect('actualUsage', presets.usages);
-      fillSelect('quickCategory', presets.categories);
-      fillSelect('quickDosageForm', presets.dosageForms);
-      fillSelect('quickUsage', presets.usages);
-
-      const catInp = document.getElementById('presetCategoriesInput');
-      const formInp = document.getElementById('presetFormsInput');
-      const useInp = document.getElementById('presetUsagesInput');
-      if (catInp && document.activeElement !== catInp) catInp.value = (presets.categories || []).join(', ');
-      if (formInp && document.activeElement !== formInp) formInp.value = (presets.dosageForms || []).join(', ');
-      if (useInp && document.activeElement !== useInp) useInp.value = (presets.usages || []).join(', ');
-    }
-
-    function renderQuickDataList() {
-      const listEl = document.getElementById('quickDataList');
-      if (!listEl) return;
-      const entries = Object.values(state.quickLinks || {}).slice().reverse();
-      if (!entries.length) {
-        listEl.innerHTML = '<div class="item-meta">No quick-linked items yet.</div>';
-        return;
-      }
-
-      listEl.innerHTML = entries.slice(0, 40).map((item) => `
-        <div class="item-row">
-          <div class="item-title">${cleanStr(item.tradeName) || 'Unnamed Item'}</div>
-          <div style="font-size:0.84rem; font-weight:600;">Barcode: ${onlyDigits(item.barcode)}</div>
-          <div class="item-meta">
-            ${item.category ? `Category: <strong>${cleanStr(item.category)}</strong>` : ''}
-            ${item.dosageForm ? ` | Form: <strong>${cleanStr(item.dosageForm)}</strong>` : ''}
-            ${item.usage ? ` | Usage: <strong>${cleanStr(item.usage)}</strong>` : ''}
-          </div>
-        </div>
-      `).join('');
-    }
-
-    function applyLinkToExistingItems(code, name, category, dosageForm, usage) {
-      state.quickLinks[code] = {
-        barcode: code,
-        tradeName: name,
-        category,
-        dosageForm,
-        usage
-      };
-
-      for (const b of (state.batches || [])) {
-        if (onlyDigits(b.barcode) === code) {
-          b.tradeName = name;
-          if (category) b.category = category;
-          if (dosageForm) b.dosageForm = dosageForm;
-          if (usage) b.usage = usage;
-        }
-      }
-
-      for (const s of (state.systemStock || [])) {
-        if (onlyDigits(s.barcode) === code) {
-          s.tradeName = name;
-        }
-      }
-    }
-
-    async function handleQuickExcel(e) {
-      const file = e.target.files && e.target.files[0];
-      if (!file || typeof XLSX === 'undefined') return;
-      try {
-        const buf = await file.arrayBuffer();
-        const wb = XLSX.read(buf, { type: 'array' });
-        const sheet = wb.Sheets[wb.SheetNames[0]];
-        const rows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
-
-        let count = 0;
-        for (const row of rows) {
-          const keys = Object.keys(row);
-          const pick = (patterns) => {
-            for (const k of keys) {
-              const kl = k.toLowerCase().trim();
-              if (patterns.some((p) => kl.includes(p))) {
-                const v = cleanStr(row[k]);
-                if (v) return v;
-              }
-            }
-            return '';
-          };
-
-          const code = onlyDigits(pick(['barcode', 'code', 'باركود']));
-          const name = pick(['trade', 'name', 'item', 'الاسم', 'صنف']);
-          const cat = pick(['category', 'cat', 'تصنيف']);
-          const form = pick(['dosage', 'form', 'شكل']);
-          const use = pick(['usage', 'use', 'استخدام']);
-
-          if (code && name) {
-            applyLinkToExistingItems(code, name, cat, form, use);
-            count++;
+          if (iname.toLowerCase() === name.toLowerCase() && ic !== code) {
+            return { ok: false, msg: `Trade name "${iname}" is already linked to barcode (${ic}).` };
           }
         }
-        saveState();
-        alert(`Synced ${count} quick item(s).`);
-      } catch (err) {
-        alert('Failed to import Quick Data Excel/CSV.');
-      } finally {
-        e.target.value = '';
-      }
-    }
-
-    function activateTab(tabId) {
-      document.querySelectorAll('.tab-btn').forEach((btn) => {
-        btn.classList.toggle('active', btn.getAttribute('data-tab') === tabId);
-      });
-      document.querySelectorAll('.tab-panel').forEach((panel) => {
-        panel.classList.toggle('active', panel.id === tabId);
-      });
-      try {
-        localStorage.setItem(TAB_KEY, tabId);
-      } catch (e) {}
-      applyLocale(currentLang, false);
-    }
-
-    function bindFinalModules() {
-      document.querySelectorAll('.tab-btn').forEach((btn) => {
-        if (btn.dataset.tabBound) return;
-        btn.dataset.tabBound = '1';
-        btn.addEventListener('click', () => {
-          const target = btn.getAttribute('data-tab');
-          if (target) activateTab(target);
-        });
-      });
-
-      try {
-        const savedTab = localStorage.getItem(TAB_KEY);
-        if (savedTab && document.getElementById(savedTab)) {
-          activateTab(savedTab);
-        }
-      } catch (e) {}
-
-      const langBtn = document.getElementById('langSwitchBtn');
-      if (langBtn && !langBtn.dataset.bound) {
-        langBtn.dataset.bound = '1';
-        langBtn.addEventListener('click', () => {
-          applyLocale(currentLang === 'en' ? 'ar' : 'en', true);
-        });
+        return { ok: true, code, name };
       }
 
-      const qBarcode = document.getElementById('quickBarcode');
-      if (qBarcode && !qBarcode.dataset.bound) {
-        qBarcode.dataset.bound = '1';
-        qBarcode.addEventListener('input', () => {
-          const cleaned = onlyDigits(qBarcode.value);
-          if (qBarcode.value !== cleaned) qBarcode.value = cleaned;
-          const hit = state.quickLinks?.[cleaned];
-          if (hit) {
-            const qName = document.getElementById('quickTradeName');
-            if (qName && !cleanStr(qName.value)) qName.value = hit.tradeName || '';
-            if (hit.category) document.getElementById('quickCategory').value = hit.category;
-            if (hit.dosageForm) document.getElementById('quickDosageForm').value = hit.dosageForm;
-            if (hit.usage) document.getElementById('quickUsage').value = hit.usage;
-          }
-        });
+      function populatePresets() {
+        const fill = (id, arr) => {
+          const sel = document.getElementById(id);
+          if (!sel) return;
+          const prev = sel.value;
+          const uniq = Array.from(new Set((arr || []).map(cleanStr).filter(Boolean)));
+          sel.innerHTML = '<option value="">—</option>' + uniq.map(v => `<option value="${v.replace(/"/g, '&quot;')}">${v}</option>`).join('');
+          if (prev && uniq.includes(prev)) sel.value = prev;
+        };
+        fill('actualCategory', state.presets.categories);
+        fill('actualDosageForm', state.presets.dosageForms);
+        fill('actualUsage', state.presets.usages);
+        fill('quickCategory', state.presets.categories);
+        fill('quickDosageForm', state.presets.dosageForms);
+        fill('quickUsage', state.presets.usages);
+
+        const cIn = document.getElementById('presetCategoriesInput');
+        const fIn = document.getElementById('presetFormsInput');
+        const uIn = document.getElementById('presetUsagesInput');
+        if (cIn && document.activeElement !== cIn) cIn.value = state.presets.categories.join(', ');
+        if (fIn && document.activeElement !== fIn) fIn.value = state.presets.dosageForms.join(', ');
+        if (uIn && document.activeElement !== uIn) uIn.value = state.presets.usages.join(', ');
       }
 
-      const quickForm = document.getElementById('quickDataForm');
-      if (quickForm && !quickForm.dataset.bound) {
-        quickForm.dataset.bound = '1';
-        quickForm.addEventListener('submit', (ev) => {
-          ev.preventDefault();
-          const code = onlyDigits(document.getElementById('quickBarcode').value);
-          const name = cleanStr(document.getElementById('quickTradeName').value);
-          if (!code || !name) return;
+      function renderDashboard() {
+        const active = state.batches.filter(b => Number(b.qty || 0) > 0);
+        const actualUnits = active.reduce((s, b) => s + Number(b.qty || 0), 0);
+        const systemUnits = state.systemStock.reduce((s, x) => s + Number(x.qty || 0), 0);
+        const expiredCount = active.filter(b => classifyBucket(b.expiry) === 'expired').length;
 
-          const existingLink = state.quickLinks?.[code];
-          if (existingLink && cleanStr(existingLink.tradeName) && cleanStr(existingLink.tradeName).toLowerCase() !== name.toLowerCase()) {
-            alert(`Barcode (${code}) is already linked to "${existingLink.tradeName}".`);
-            return;
-          }
-
-          applyLinkToExistingItems(
-            code,
-            name,
-            cleanStr(document.getElementById('quickCategory').value),
-            cleanStr(document.getElementById('quickDosageForm').value),
-            cleanStr(document.getElementById('quickUsage').value)
-          );
-          saveState();
-          quickForm.reset();
-          qBarcode?.focus();
-        });
-      }
-
-      const qExcelBtn = document.getElementById('quickExcelBtn');
-      const qExcelInp = document.getElementById('quickExcelInput');
-      if (qExcelBtn && qExcelInp && !qExcelBtn.dataset.bound) {
-        qExcelBtn.dataset.bound = '1';
-        qExcelBtn.addEventListener('click', () => qExcelInp.click());
-        qExcelInp.addEventListener('change', handleQuickExcel);
-      }
-
-      const savePresetsBtn = document.getElementById('savePresetsBtn');
-      if (savePresetsBtn && !savePresetsBtn.dataset.bound) {
-        savePresetsBtn.dataset.bound = '1';
-        savePresetsBtn.addEventListener('click', () => {
-          const splitList = (id) =>
-            cleanStr(document.getElementById(id)?.value)
-              .split(',')
-              .map(cleanStr)
-              .filter(Boolean);
-
-          state.presets = {
-            categories: splitList('presetCategoriesInput'),
-            dosageForms: splitList('presetFormsInput'),
-            usages: splitList('presetUsagesInput')
-          };
-          saveState();
-          alert('Presets saved.');
-        });
-      }
-
-      const expJsonBtn = document.getElementById('exportJsonBackupBtn');
-      if (expJsonBtn && !expJsonBtn.dataset.bound) {
-        expJsonBtn.dataset.bound = '1';
-        expJsonBtn.addEventListener('click', () => {
-          const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = `pharmacy_inventory_backup_${new Date().toISOString().slice(0, 10)}.json`;
-          a.click();
-          URL.revokeObjectURL(url);
-          const st = document.getElementById('backupStatusText');
-          if (st) st.textContent = `Last JSON export: ${new Date().toLocaleString()}`;
-        });
-      }
-
-      const impJsonBtn = document.getElementById('importJsonBackupBtn');
-      const impJsonInp = document.getElementById('jsonBackupInput');
-      if (impJsonBtn && impJsonInp && !impJsonBtn.dataset.bound) {
-        impJsonBtn.dataset.bound = '1';
-        impJsonBtn.addEventListener('click', () => impJsonInp.click());
-        impJsonInp.addEventListener('change', async (e) => {
-          const f = e.target.files && e.target.files[0];
-          if (!f) return;
-          try {
-            const parsed = JSON.parse(await f.text());
-            if (Array.isArray(parsed.batches)) state.batches = parsed.batches;
-            if (Array.isArray(parsed.systemStock)) state.systemStock = parsed.systemStock;
-            if (Array.isArray(parsed.archive)) state.archive = parsed.archive;
-            if (parsed.quickLinks) state.quickLinks = parsed.quickLinks;
-            if (parsed.presets) state.presets = parsed.presets;
-            saveState();
-            alert('Backup restored successfully.');
-          } catch (err) {
-            alert('Invalid JSON backup file.');
-          } finally {
-            e.target.value = '';
-          }
-        });
-      }
-
-      const observer = new MutationObserver(() => {
-        if (!isTranslatingLang) {
-          applyLocale(currentLang, false);
-        }
-      });
-      observer.observe(document.body, { childList: true, characterData: true, subtree: true });
-
-      const prevRender = window.__PIM_RENDER_ALL__;
-      window.__PIM_RENDER_ALL__ = function () {
-        populatePresetSelects();
-        renderQuickDataList();
-        if (typeof prevRender === 'function') prevRender();
-        applyLocale(currentLang, false);
-      };
-
-      if (typeof window.__PIM_RENDER_ALL__ === 'function') {
-        window.__PIM_RENDER_ALL__();
-      }
-      applyLocale(currentLang, false);
-    }
-
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', bindFinalModules);
-    } else {
-      bindFinalModules();
-    }
-  })();
-</script>
-  <script>
-  (function () {
-    const STORAGE_KEY = 'pim_v2_state_v1';
-    const LANG_KEY = 'pim_v2_lang_v1';
-    const TAB_KEY = 'pim_v2_active_tab_v1';
-
-    window.__PIM_STATE__ = window.__PIM_STATE__ || {
-      batches: [],
-      systemStock: [],
-      archive: [],
-      quickLinks: {},
-      presets: {
-        categories: ['Drug', 'Skincare', 'Haircare', 'Makeup', 'Mother & Baby'],
-        dosageForms: ['Tablets', 'Capsules', 'Syrup', 'Cream', 'Gel', 'Drops', 'Spray'],
-        usages: ['Analgesic & Antipyretic', 'Antibiotic', 'Moisturizer', 'Sunscreen', 'Cleanser']
-      }
-    };
-
-    const state = window.__PIM_STATE__;
-
-    function safeRun(fn, fallbackMsg) {
-      try {
-        return fn();
-      } catch (err) {
-        console.warn(fallbackMsg || 'Module error:', err);
-      }
-    }
-
-    function onlyDigits(val) {
-      return String(val || '').replace(/\D+/g, '').trim();
-    }
-
-    function cleanStr(val) {
-      return String(val || '').trim();
-    }
-
-    function loadSavedState() {
-      safeRun(() => {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return;
-        const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === 'object') {
-          if (Array.isArray(parsed.batches)) state.batches = parsed.batches;
-          if (Array.isArray(parsed.systemStock)) state.systemStock = parsed.systemStock;
-          if (Array.isArray(parsed.archive)) state.archive = parsed.archive;
-          if (parsed.quickLinks && typeof parsed.quickLinks === 'object') state.quickLinks = parsed.quickLinks;
-          if (parsed.presets && typeof parsed.presets === 'object') {
-            state.presets = {
-              categories: Array.isArray(parsed.presets.categories) ? parsed.presets.categories : state.presets.categories,
-              dosageForms: Array.isArray(parsed.presets.dosageForms) ? parsed.presets.dosageForms : state.presets.dosageForms,
-              usages: Array.isArray(parsed.presets.usages) ? parsed.presets.usages : state.presets.usages
-            };
-          }
-        }
-      }, 'Load state failed');
-    }
-
-    function isExpiredBatch(expStr) {
-      const s = cleanStr(expStr);
-      const m = s.match(/^(\d{4})[-/](\d{1,2})(?:[-/](\d{1,2}))?$/);
-      if (!m) return false;
-      const year = Number(m[1]);
-      const month = Number(m[2]);
-      if (!year || month < 1 || month > 12) return false;
-      const endOfMonth = new Date(year, month, 0, 23, 59, 59, 999);
-      return endOfMonth.getTime() < Date.now();
-    }
-
-    function renderOverviewCards() {
-      safeRun(() => {
         const statsEl = document.getElementById('dashboardStatsGrid');
-        const archSummaryEl = document.getElementById('archiveSummaryBox');
-        const archListEl = document.getElementById('archiveListContainer');
-
-        const batches = Array.isArray(state.batches) ? state.batches : [];
-        const systemStock = Array.isArray(state.systemStock) ? state.systemStock : [];
-        const archive = Array.isArray(state.archive) ? state.archive : [];
-
-        const activeBatches = batches.filter(b => Number(b.qty || 0) > 0);
-        const actualUnits = activeBatches.reduce((sum, b) => sum + Number(b.qty || 0), 0);
-        const systemUnits = systemStock.reduce((sum, s) => sum + Number(s.qty || 0), 0);
-        const expiredCount = activeBatches.filter(b => isExpiredBatch(b.expiry)).length;
-
         if (statsEl) {
           statsEl.innerHTML = `
-            <div class="stat-card"><div class="stat-label">Active Batches</div><div class="stat-value">${activeBatches.length}</div></div>
+            <div class="stat-card"><div class="stat-label">Active Batches</div><div class="stat-value">${active.length}</div></div>
             <div class="stat-card"><div class="stat-label">Actual Units</div><div class="stat-value">${actualUnits}</div></div>
             <div class="stat-card"><div class="stat-label">System Units</div><div class="stat-value">${systemUnits}</div></div>
             <div class="stat-card"><div class="stat-label">Expired Batches</div><div class="stat-value">${expiredCount}</div></div>
           `;
         }
 
-        if (archSummaryEl) {
-          const archUnits = archive.reduce((sum, a) => sum + Number(a.qty || 0), 0);
-          archSummaryEl.innerHTML = `Archived Batches: <strong>${archive.length}</strong> | Archived Units: <strong>${archUnits}</strong>`;
+        const archSum = document.getElementById('archiveSummaryBox');
+        const archList = document.getElementById('archiveListContainer');
+        const archUnits = state.archive.reduce((s, a) => s + Number(a.qty || 0), 0);
+        if (archSum) archSum.innerHTML = `Archived Batches: <strong>${state.archive.length}</strong> | Archived Units: <strong>${archUnits}</strong>`;
+        if (archList) {
+          archList.innerHTML = state.archive.length
+            ? state.archive.slice().reverse().slice(0, 20).map(a => `
+                <div class="item-row">
+                  <div class="item-title">${cleanStr(a.tradeName) || 'Unnamed Item'} — Barcode: ${onlyDigits(a.barcode)}</div>
+                  <div class="item-meta">Expiry: <strong>${cleanStr(a.expiry) || '—'}</strong> | Qty: <strong>${Number(a.qty || 0)}</strong></div>
+                </div>`).join('')
+            : '<div class="item-meta">No archived batches yet.</div>';
+        }
+      }
+
+      function renderActual() {
+        const shelfSel = document.getElementById('actualShelfFilter');
+        if (shelfSel) {
+          const prev = shelfSel.value;
+          const shelves = Array.from(new Set(state.batches.map(b => cleanStr(b.location)).filter(Boolean))).sort();
+          shelfSel.innerHTML = '<option value="">All Locations</option>' + shelves.map(s => `<option value="${s.replace(/"/g, '&quot;')}">${s}</option>`).join('');
+          if (prev && shelves.includes(prev)) shelfSel.value = prev;
         }
 
-        if (archListEl) {
-          if (!archive.length) {
-            archListEl.innerHTML = '<div class="item-meta">No archived batches yet.</div>';
-          } else {
-            archListEl.innerHTML = archive.slice().reverse().slice(0, 15).map(a => `
+        const q = cleanStr(document.getElementById('actualSearchInput')?.value).toLowerCase();
+        const shelf = cleanStr(document.getElementById('actualShelfFilter')?.value);
+        const list = state.batches
+          .filter(b => Number(b.qty || 0) > 0)
+          .filter(b => (!shelf || cleanStr(b.location) === shelf) && (!q || onlyDigits(b.barcode).includes(q) || cleanStr(b.tradeName).toLowerCase().includes(q)))
+          .slice().reverse();
+
+        const el = document.getElementById('actualBatchesList');
+        if (!el) return;
+        el.innerHTML = list.length
+          ? list.slice(0, 50).map(b => `
               <div class="item-row">
-                <div class="item-title">${cleanStr(a.tradeName) || 'Unnamed Item'} — Barcode: ${onlyDigits(a.barcode)}</div>
-                <div class="item-meta">Expiry: <strong>${cleanStr(a.expiry) || '—'}</strong> | Qty: <strong>${Number(a.qty || 0)}</strong></div>
-              </div>
-            `).join('');
+                <div class="item-top">
+                  <div>
+                    <div class="item-title">${cleanStr(b.tradeName) || 'Unnamed Item'}</div>
+                    <div style="font-size:0.84rem;font-weight:600;">Barcode: ${onlyDigits(b.barcode)}</div>
+                  </div>
+                  <div class="btn-row" style="margin-top:0;">
+                    <button type="button" class="btn btn-secondary" onclick="window.__adjAct('${b.id}',1)">+1</button>
+                    <button type="button" class="btn btn-secondary" onclick="window.__adjAct('${b.id}',-1)">-1</button>
+                    <button type="button" class="btn btn-danger" onclick="window.__delAct('${b.id}')">Delete</button>
+                  </div>
+                </div>
+                <div class="item-meta">
+                  Qty: <strong>${Number(b.qty || 0)}</strong> | Expiry: <strong>${cleanStr(b.expiry) || '—'}</strong>
+                  ${b.location ? ` | Location: <strong>${cleanStr(b.location)}</strong>` : ''}
+                  ${b.batchNo ? ` | Batch: <strong>${cleanStr(b.batchNo)}</strong>` : ''}
+                </div>
+              </div>`).join('')
+          : '<div class="item-meta">No matching batches found.</div>';
+      }
+
+      window.__adjAct = (id, d) => {
+        const it = state.batches.find(b => b.id === id);
+        if (!it) return;
+        it.qty = Math.max(0, Number(it.qty || 0) + d);
+        saveState();
+      };
+      window.__delAct = (id) => {
+        state.batches = state.batches.filter(b => b.id !== id);
+        saveState();
+      };
+
+      function renderSystem() {
+        const q = cleanStr(document.getElementById('systemSearchInput')?.value).toLowerCase();
+        const list = state.systemStock
+          .filter(s => !q || onlyDigits(s.barcode).includes(q) || cleanStr(s.tradeName).toLowerCase().includes(q))
+          .slice().reverse();
+        const el = document.getElementById('systemStockList');
+        if (!el) return;
+        el.innerHTML = list.length
+          ? list.slice(0, 50).map(s => `
+              <div class="item-row">
+                <div class="item-top">
+                  <div>
+                    <div class="item-title">${cleanStr(s.tradeName) || 'Unnamed Item'}</div>
+                    <div style="font-size:0.84rem;font-weight:600;">Barcode: ${onlyDigits(s.barcode)}</div>
+                  </div>
+                  <div class="btn-row" style="margin-top:0;">
+                    <button type="button" class="btn btn-secondary" onclick="window.__setSys('${s.id}')">Set Qty</button>
+                    <button type="button" class="btn btn-danger" onclick="window.__delSys('${s.id}')">Delete</button>
+                  </div>
+                </div>
+                <div class="item-meta">System Qty: <strong>${Number(s.qty || 0)}</strong></div>
+              </div>`).join('')
+          : '<div class="item-meta">No system stock items found.</div>';
+      }
+
+      window.__setSys = (id) => {
+        const it = state.systemStock.find(s => s.id === id);
+        if (!it) return;
+        const val = prompt('Enter System Quantity:', String(Number(it.qty || 0)));
+        if (val === null || Number.isNaN(Number(val))) return;
+        it.qty = Number(val);
+        saveState();
+      };
+      window.__delSys = (id) => {
+        state.systemStock = state.systemStock.filter(s => s.id !== id);
+        saveState();
+      };
+
+      function getVarianceRows() {
+        const actMap = new Map();
+        for (const b of state.batches) {
+          if (Number(b.qty || 0) <= 0) continue;
+          const c = onlyDigits(b.barcode);
+          if (!c) continue;
+          const cur = actMap.get(c) || { barcode: c, tradeName: cleanStr(b.tradeName), actualQty: 0 };
+          cur.actualQty += Number(b.qty || 0);
+          if (!cur.tradeName && b.tradeName) cur.tradeName = cleanStr(b.tradeName);
+          actMap.set(c, cur);
+        }
+        const sysMap = new Map();
+        for (const s of state.systemStock) {
+          const c = onlyDigits(s.barcode);
+          if (!c) continue;
+          const cur = sysMap.get(c) || { barcode: c, tradeName: cleanStr(s.tradeName), systemQty: 0 };
+          cur.systemQty += Number(s.qty || 0);
+          if (!cur.tradeName && s.tradeName) cur.tradeName = cleanStr(s.tradeName);
+          sysMap.set(c, cur);
+        }
+        const codes = new Set([...actMap.keys(), ...sysMap.keys()]);
+        const out = [];
+        for (const c of codes) {
+          const a = actMap.get(c), s = sysMap.get(c);
+          const actualQty = a ? a.actualQty : 0;
+          const systemQty = s ? s.systemQty : 0;
+          const diff = actualQty - systemQty;
+          const status = (!a && systemQty > 0) ? 'uncounted' : diff < 0 ? 'deficit' : diff > 0 ? 'surplus' : 'matched';
+          out.push({
+            barcode: c,
+            tradeName: (a && a.tradeName) || (s && s.tradeName) || cleanStr(state.quickLinks[c]?.tradeName) || 'Unnamed Item',
+            actualQty, systemQty, diff, status
+          });
+        }
+        if (activeVarianceFilter === 'deficit') return out.filter(r => r.diff < 0);
+        if (activeVarianceFilter === 'surplus') return out.filter(r => r.diff > 0);
+        if (activeVarianceFilter === 'uncounted') return out.filter(r => r.status === 'uncounted');
+        return out;
+      }
+
+      function renderVariance() {
+        const rows = getVarianceRows();
+        const defUnits = rows.filter(r => r.diff < 0).reduce((s, r) => s + Math.abs(r.diff), 0);
+        const surUnits = rows.filter(r => r.diff > 0).reduce((s, r) => s + r.diff, 0);
+        const strip = document.getElementById('varianceSummaryStrip');
+        const list = document.getElementById('varianceList');
+        if (strip) strip.innerHTML = `Items: <strong>${rows.length}</strong> | Total Deficit Units: <strong>${defUnits}</strong> | Total Surplus Units: <strong>${surUnits}</strong>`;
+        if (!list) return;
+        list.innerHTML = rows.length
+          ? rows.slice(0, 60).map(r => `
+              <div class="item-row">
+                <div class="item-top">
+                  <div>
+                    <div class="item-title">${r.tradeName}</div>
+                    <div style="font-size:0.84rem;font-weight:600;">Barcode: ${r.barcode}</div>
+                  </div>
+                  <span class="badge-warn">${r.diff < 0 ? 'Deficit (' + r.diff + ')' : r.diff > 0 ? 'Surplus (+' + r.diff + ')' : (r.status === 'uncounted' ? 'In System Only' : 'Matched')}</span>
+                </div>
+                <div class="item-meta">Actual: <strong>${r.actualQty}</strong> | System: <strong>${r.systemQty}</strong> | Diff: <strong>${r.diff > 0 ? '+' + r.diff : r.diff}</strong></div>
+              </div>`).join('')
+          : '<div class="item-meta">No variance items for this filter.</div>';
+      }
+
+      function getFilteredExpiry() {
+        const period = cleanStr(document.getElementById('expiryPeriodSelect')?.value || 'all');
+        const shelf = cleanStr(document.getElementById('expiryShelfFilter')?.value || '');
+        const bc = onlyDigits(document.getElementById('expiryBarcodeSearch')?.value || '');
+        const nm = cleanStr(document.getElementById('expiryNameSearch')?.value || '').toLowerCase();
+        return state.batches
+          .filter(b => Number(b.qty || 0) > 0)
+          .filter(b => {
+            const bk = classifyBucket(b.expiry);
+            return (period === 'all' || bk === period)
+              && (!shelf || cleanStr(b.location) === shelf)
+              && (!bc || onlyDigits(b.barcode).includes(bc))
+              && (!nm || cleanStr(b.tradeName).toLowerCase().includes(nm));
+          })
+          .slice().reverse();
+      }
+
+      function renderExpiry() {
+        const shelfSel = document.getElementById('expiryShelfFilter');
+        if (shelfSel) {
+          const prev = shelfSel.value;
+          const shelves = Array.from(new Set(state.batches.filter(b => Number(b.qty || 0) > 0).map(b => cleanStr(b.location)).filter(Boolean))).sort();
+          shelfSel.innerHTML = '<option value="">All Locations</option>' + shelves.map(s => `<option value="${s.replace(/"/g, '&quot;')}">${s}</option>`).join('');
+          if (prev && shelves.includes(prev)) shelfSel.value = prev;
+        }
+
+        const prevBox = document.getElementById('expiryBarcodePreview');
+        const exactBc = onlyDigits(document.getElementById('expiryBarcodeSearch')?.value || '');
+        if (prevBox) {
+          if (!exactBc) {
+            prevBox.style.display = 'none';
+            prevBox.innerHTML = '';
+          } else {
+            const hits = state.batches.filter(b => Number(b.qty || 0) > 0 && onlyDigits(b.barcode) === exactBc);
+            prevBox.style.display = 'block';
+            prevBox.innerHTML = hits.length
+              ? `<div class="item-row" style="background:#f8fafc;"><div class="item-title">${cleanStr(hits[0].tradeName) || 'Unnamed Item'} — Barcode: ${exactBc}</div><div class="item-meta">Total Active Qty: <strong>${hits.reduce((s, x) => s + Number(x.qty || 0), 0)}</strong> | Expiries: ${hits.map(x => `<strong>${cleanStr(x.expiry) || '—'}</strong> (${Number(x.qty || 0)})`).join(', ')}</div></div>`
+              : `<div class="item-meta">No active batches for exact barcode (${exactBc}).</div>`;
           }
         }
-      }, 'Render overview failed');
-    }
 
-    function fixTabsAndLocale() {
-      safeRun(() => {
-        const btns = document.querySelectorAll('.tab-btn');
-        const panels = document.querySelectorAll('.tab-panel');
-        if (!btns.length || !panels.length) return;
+        const filtered = getFilteredExpiry();
+        const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+        if (currentExpiryPage > totalPages) currentExpiryPage = totalPages;
+        const pageItems = filtered.slice((currentExpiryPage - 1) * PAGE_SIZE, currentExpiryPage * PAGE_SIZE);
 
-        let activeId = 'dashboardTab';
-        try {
-          const saved = localStorage.getItem(TAB_KEY);
-          if (saved && document.getElementById(saved)) activeId = saved;
-        } catch (e) {}
-
-        function switchTo(tabId) {
-          btns.forEach(b => b.classList.toggle('active', b.getAttribute('data-tab') === tabId));
-          panels.forEach(p => p.classList.toggle('active', p.id === tabId));
-          try {
-            localStorage.setItem(TAB_KEY, tabId);
-          } catch (e) {}
-          renderOverviewCards();
+        const listEl = document.getElementById('expiryListContainer');
+        const pagerEl = document.getElementById('expiryPager');
+        if (listEl) {
+          listEl.innerHTML = pageItems.length
+            ? pageItems.map(b => `
+                <div class="item-row">
+                  <div class="item-top">
+                    <div>
+                      <div class="item-title">${cleanStr(b.tradeName) || 'Unnamed Item'}</div>
+                      <div style="font-size:0.84rem;font-weight:600;">Barcode: ${onlyDigits(b.barcode)}</div>
+                    </div>
+                    <div class="btn-row" style="margin-top:0;">
+                      <span class="badge-warn">${classifyBucket(b.expiry)}</span>
+                      <button type="button" class="btn btn-secondary" onclick="window.__dispBatch('${b.id}')">Dispose</button>
+                    </div>
+                  </div>
+                  <div class="item-meta">Expiry: <strong>${cleanStr(b.expiry) || '—'}</strong> | Qty: <strong>${Number(b.qty || 0)}</strong>${b.location ? ` | Location: <strong>${cleanStr(b.location)}</strong>` : ''}</div>
+                </div>`).join('')
+            : '<div class="item-meta">No batches match the active expiry filters.</div>';
         }
 
-        btns.forEach(btn => {
-          if (btn.dataset.hotfixTab === '1') return;
-          btn.dataset.hotfixTab = '1';
-          btn.addEventListener('click', (ev) => {
-            ev.preventDefault();
-            const target = btn.getAttribute('data-tab');
-            if (target) switchTo(target);
+        if (pagerEl) {
+          pagerEl.innerHTML = filtered.length
+            ? `<div class="pager"><button type="button" class="btn btn-secondary" ${currentExpiryPage <= 1 ? 'disabled' : ''} id="expPrev">Prev</button><span style="font-size:0.85rem;font-weight:700;">Page ${currentExpiryPage} of ${totalPages} (${filtered.length})</span><button type="button" class="btn btn-secondary" ${currentExpiryPage >= totalPages ? 'disabled' : ''} id="expNext">Next</button></div>`
+            : '';
+          document.getElementById('expPrev')?.addEventListener('click', () => { if (currentExpiryPage > 1) { currentExpiryPage--; renderExpiry(); applyLang(false); } });
+          document.getElementById('expNext')?.addEventListener('click', () => { if (currentExpiryPage < totalPages) { currentExpiryPage++; renderExpiry(); applyLang(false); } });
+        }
+      }
+
+      window.__dispBatch = (id) => {
+        const idx = state.batches.findIndex(b => b.id === id);
+        if (idx === -1) return;
+        const [rem] = state.batches.splice(idx, 1);
+        state.archive.push({ ...rem, disposedAt: new Date().toISOString() });
+        saveState();
+      };
+
+      function renderQuick() {
+        const el = document.getElementById('quickDataList');
+        if (!el) return;
+        const items = Object.values(state.quickLinks).slice().reverse();
+        el.innerHTML = items.length
+          ? items.slice(0, 40).map(it => `
+              <div class="item-row">
+                <div class="item-title">${cleanStr(it.tradeName) || 'Unnamed Item'}</div>
+                <div style="font-size:0.84rem;font-weight:600;">Barcode: ${onlyDigits(it.barcode)}</div>
+                <div class="item-meta">${it.category ? `Category: <strong>${cleanStr(it.category)}</strong>` : ''}${it.dosageForm ? ` | Form: <strong>${cleanStr(it.dosageForm)}</strong>` : ''}${it.usage ? ` | Usage: <strong>${cleanStr(it.usage)}</strong>` : ''}</div>
+              </div>`).join('')
+          : '<div class="item-meta">No quick-linked items yet.</div>';
+      }
+
+      const EN_TO_AR = {
+        'Pharmacy Inventory Manager': 'إدارة مخزون الصيدلية',
+        'Dashboard': 'لوحة التحكم',
+        'Actual Stock': 'الرصيد الفعلي',
+        'System Stock': 'رصيد السيستم',
+        'Variance': 'العجز / الزيادة',
+        'Expiry': 'الصلاحية',
+        'Quick Data': 'بيانات سريعة',
+        'Backup': 'النسخ الاحتياطي',
+        'Settings': 'الإعدادات',
+        'Inventory Overview': 'نظرة عامة على المخزون',
+        'Disposed / Archive Log': 'سجل الصلاحية المصرّفة والأرشيف',
+        'Export Archive Excel': 'تصدير الأرشيف Excel',
+        'Export Archive CSV': 'تصدير الأرشيف CSV',
+        'Add / Update Actual Stock Batch': 'إضافة أو تحديث دفعة في الرصيد الفعلي',
+        'Barcode (Digits Only)': 'الباركود (أرقام فقط)',
+        'Trade Name': 'الاسم التجاري',
+        'Expiry Date (YYYY-MM or YYYY-MM-DD)': 'تاريخ الصلاحية (YYYY-MM أو YYYY-MM-DD)',
+        'Quantity': 'الكمية',
+        'Location (Optional)': 'المكان / الرف (اختياري)',
+        'Batch Number (Optional)': 'رقم التشغيلة (اختياري)',
+        'Category (Optional)': 'التصنيف (اختياري)',
+        'Dosage Form (Optional)': 'الشكل الصيدلاني (اختياري)',
+        'Usage (Optional)': 'الاستخدام (اختياري)',
+        'Save Batch': 'حفظ الدفعة',
+        'Import Excel / CSV': 'استيراد Excel / CSV',
+        'Search Barcode or Trade Name': 'بحث بالباركود أو الاسم التجاري',
+        'Filter by Location': 'تصفية حسب المكان / الرف',
+        'Import System Excel / CSV': 'استيراد رصيد السيستم Excel / CSV',
+        'Stock Variance (Actual vs System)': 'فروق الجرد (الفعلي مقابل السيستم)',
+        'All': 'الكل',
+        'Deficit Only': 'العجز فقط',
+        'Surplus Only': 'الزيادة فقط',
+        'In System Only': 'في السيستم فقط',
+        'Export Excel': 'تصدير Excel',
+        'Export CSV': 'تصدير CSV',
+        'Expiry Alerts': 'تنبيهات الصلاحية',
+        'Period Filter': 'فلترة الفترة',
+        'All Batches': 'جميع الدفعات',
+        'Expired': 'منتهي',
+        'Within 1 Month': 'خلال شهر',
+        'Within 2 Months': 'خلال شهرين',
+        'Within 3 Months': 'خلال 3 شهور',
+        'Within 6 Months': 'خلال 6 شهور',
+        'Within 9 Months': 'خلال 9 شهور',
+        'Within 1 Year': 'خلال سنة',
+        'Within 2 Years': 'خلال سنتين',
+        'Over 2 Years': 'أكثر من سنتين',
+        'Barcode Search': 'بحث بالباركود',
+        'Trade Name Search': 'بحث بالاسم التجاري',
+        'Quick Data & Sync': 'البيانات السريعة والربط',
+        'Save & Link to Stock': 'حفظ وربط بالمخزون',
+        'Backup & Restore': 'النسخ الاحتياطي والاستعادة',
+        'Download JSON Backup': 'تحميل نسخة احتياطية JSON',
+        'Restore JSON Backup': 'استعادة نسخة احتياطية JSON',
+        'Presets (Category, Dosage Form, Usage)': 'القوائم الجاهزة (التصنيف، الشكل الصيدلاني، الاستخدام)',
+        'Categories (comma separated)': 'التصنيفات (مفصولة بفاصلة)',
+        'Dosage Forms (comma separated)': 'الأشكال الصيدلانية (مفصولة بفاصلة)',
+        'Usages (comma separated)': 'الاستخدامات (مفصولة بفاصلة)',
+        'Save Presets': 'حفظ القوائم الجاهزة',
+        'All Locations': 'كل الأماكن',
+        'Unnamed Item': 'صنف بدون اسم',
+        'Delete': 'حذف',
+        'Set Qty': 'تعيين الكمية',
+        'Dispose': 'تصريف',
+        'Prev': 'السابق',
+        'Next': 'التالي',
+        'Active Batches': 'الدفعات النشطة',
+        'Actual Units': 'وحدات الرصيد الفعلي',
+        'System Units': 'وحدات رصيد السيستم',
+        'Expired Batches': 'الدفعات المنتهية',
+        'Archived Batches': 'الدفعات المؤرشفة',
+        'Archived Units': 'الوحدات المؤرشفة',
+        'No archived batches yet.': 'لا توجد دفعات مؤرشفة بعد.',
+        'No matching batches found.': 'لا توجد دفعات مطابقة.',
+        'No system stock items found.': 'لا توجد أصناف في رصيد السيستم.',
+        'No variance items for this filter.': 'لا توجد فروق لهذا الفلتر.',
+        'No batches match the active expiry filters.': 'لا توجد دفعات مطابقة لفلاتر الصلاحية.',
+        'No quick-linked items yet.': 'لا توجد أصناف مرتبطة بعد.'
+      };
+      const AR_TO_EN = {};
+      Object.keys(EN_TO_AR).forEach(k => { if (!AR_TO_EN[EN_TO_AR[k]]) AR_TO_EN[EN_TO_AR[k]] = k; });
+      const SORT_EN = Object.keys(EN_TO_AR).sort((a, b) => b.length - a.length);
+      const SORT_AR = Object.keys(AR_TO_EN).sort((a, b) => b.length - a.length);
+
+      function trStr(raw, target) {
+        let s = String(raw || '');
+        const t = s.trim();
+        if (!t) return s;
+        if (target === 'ar') {
+          if (EN_TO_AR[t]) return s.replace(t, EN_TO_AR[t]);
+          s = s.replace(/\bBarcode:\s*/g, 'الباركود: ').replace(/\bQty:\s*/g, 'الكمية: ').replace(/\bExpiry:\s*/g, 'الصلاحية: ')
+            .replace(/\bLocation:\s*/g, 'المكان: ').replace(/\bBatch:\s*/g, 'التشغيلة: ').replace(/\bActual:\s*/g, 'الفعلي: ')
+            .replace(/\bSystem:\s*/g, 'السيستم: ').replace(/\bDiff:\s*/g, 'الفرق: ')
+            .replace(/\bPage\s+(\d+)\s+of\s+(\d+)\s*\((\d+)\)/g, 'صفحة $1 من $2 ($3)');
+          for (const k of SORT_EN) if (s.includes(k)) s = s.split(k).join(EN_TO_AR[k]);
+          return s;
+        } else {
+          if (AR_TO_EN[t]) return s.replace(t, AR_TO_EN[t]);
+          s = s.replace(/الباركود:\s*/g, 'Barcode: ').replace(/الكمية:\s*/g, 'Qty: ').replace(/الصلاحية:\s*/g, 'Expiry: ')
+            .replace(/المكان:\s*/g, 'Location: ').replace(/التشغيلة:\s*/g, 'Batch: ').replace(/الفعلي:\s*/g, 'Actual: ')
+            .replace(/السيستم:\s*/g, 'System: ').replace(/الفرق:\s*/g, 'Diff: ')
+            .replace(/صفحة\s+(\d+)\s+من\s+(\d+)\s*\((\d+)\)/g, 'Page $1 of $2 ($3)');
+          for (const k of SORT_AR) if (s.includes(k)) s = s.split(k).join(AR_TO_EN[k]);
+          return s;
+        }
+      }
+
+      function applyLang(persist = true) {
+        if (persist) { try { localStorage.setItem(LANG_KEY, currentLang); } catch (e) {} }
+        isTranslating = true;
+        try {
+          document.documentElement.lang = currentLang;
+          document.documentElement.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
+          document.body.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
+          const btn = document.getElementById('langSwitchBtn');
+          if (btn) btn.textContent = currentLang === 'en' ? 'العربية' : 'English';
+
+          const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+            acceptNode(node) {
+              const p = node.parentElement;
+              if (!p || p.id === 'langSwitchBtn' || ['SCRIPT', 'STYLE', 'NOSCRIPT'].includes(p.tagName)) return NodeFilter.FILTER_REJECT;
+              return NodeFilter.FILTER_ACCEPT;
+            }
+          });
+          let n;
+          while ((n = w.nextNode())) {
+            const nx = trStr(n.nodeValue, currentLang);
+            if (nx !== n.nodeValue) n.nodeValue = nx;
+          }
+          document.querySelectorAll('input[placeholder]').forEach(el => {
+            const ph = el.getAttribute('placeholder') || '';
+            const nx = trStr(ph, currentLang);
+            if (nx !== ph) el.setAttribute('placeholder', nx);
+          });
+        } finally {
+          isTranslating = false;
+        }
+      }
+
+      function renderAll() {
+        populatePresets();
+        renderDashboard();
+        renderActual();
+        renderSystem();
+        renderVariance();
+        renderExpiry();
+        renderQuick();
+        applyLang(false);
+      }
+
+      function activateTab(tabId) {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.getAttribute('data-tab') === tabId));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === tabId));
+        try { localStorage.setItem(TAB_KEY, tabId); } catch (e) {}
+        applyLang(false);
+      }
+
+      async function readSpreadsheetRows(file) {
+        if (!file || typeof XLSX === 'undefined') return [];
+        const buf = await file.arrayBuffer();
+        const wb = XLSX.read(buf, { type: 'array' });
+        return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
+      }
+
+      function pickCol(row, pats) {
+        for (const k of Object.keys(row)) {
+          const kl = k.toLowerCase().trim();
+          if (pats.some(p => kl.includes(p))) {
+            const v = cleanStr(row[k]);
+            if (v) return v;
+          }
+        }
+        return '';
+      }
+
+      function bindEvents() {
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const t = btn.getAttribute('data-tab');
+            if (t) activateTab(t);
           });
         });
 
-        switchTo(activeId);
-      }, 'Tab fix failed');
-    }
+        document.getElementById('langSwitchBtn')?.addEventListener('click', () => {
+          currentLang = currentLang === 'en' ? 'ar' : 'en';
+          applyLang(true);
+        });
 
-    function bootHotfix() {
-      loadSavedState();
-      fixTabsAndLocale();
-      renderOverviewCards();
+        const actBc = document.getElementById('actualBarcode');
+        actBc?.addEventListener('input', () => {
+          const c = onlyDigits(actBc.value);
+          if (actBc.value !== c) actBc.value = c;
+          const hit = state.quickLinks[c] || state.batches.find(b => onlyDigits(b.barcode) === c) || state.systemStock.find(s => onlyDigits(s.barcode) === c);
+          if (hit) {
+            const nm = document.getElementById('actualTradeName');
+            if (nm && !cleanStr(nm.value) && hit.tradeName) nm.value = hit.tradeName;
+            if (hit.category) document.getElementById('actualCategory').value = hit.category;
+            if (hit.dosageForm) document.getElementById('actualDosageForm').value = hit.dosageForm;
+            if (hit.usage) document.getElementById('actualUsage').value = hit.usage;
+          }
+        });
 
-      const originalRender = window.__PIM_RENDER_ALL__;
-      window.__PIM_RENDER_ALL__ = function () {
-        safeRun(() => {
-          if (typeof originalRender === 'function') originalRender();
-        }, 'Original render error');
-        renderOverviewCards();
-      };
-    }
+        document.getElementById('actualBatchForm')?.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const v = validateMapping(document.getElementById('actualBarcode').value, document.getElementById('actualTradeName').value);
+          if (!v.ok) { alert(v.msg); return; }
+          const expiry = cleanStr(document.getElementById('actualExpiry').value);
+          const qty = Math.max(0, Number(document.getElementById('actualQty').value || 0));
+          const location = cleanStr(document.getElementById('actualLocation').value);
+          const batchNo = cleanStr(document.getElementById('actualBatchNo').value);
+          const category = cleanStr(document.getElementById('actualCategory').value);
+          const dosageForm = cleanStr(document.getElementById('actualDosageForm').value);
+          const usage = cleanStr(document.getElementById('actualUsage').value);
 
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', bootHotfix);
-    } else {
-      bootHotfix();
-    }
-  })();
-</script>
+          state.quickLinks[v.code] = { barcode: v.code, tradeName: v.name, category, dosageForm, usage, location };
+          const ex = state.batches.find(b => onlyDigits(b.barcode) === v.code && cleanStr(b.expiry) === expiry && cleanStr(b.batchNo) === batchNo);
+          if (ex) {
+            ex.qty = qty;
+            if (location) ex.location = location;
+            if (category) ex.category = category;
+            if (dosageForm) ex.dosageForm = dosageForm;
+            if (usage) ex.usage = usage;
+          } else {
+            state.batches.push({ id: 'b_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), barcode: v.code, tradeName: v.name, expiry, qty, location, batchNo, category, dosageForm, usage });
+          }
+          saveState();
+          e.target.reset();
+          actBc?.focus();
+        });
+
+        const actImpBtn = document.getElementById('importActualExcelBtn');
+        const actImpInp = document.getElementById('actualExcelInput');
+        actImpBtn?.addEventListener('click', () => actImpInp?.click());
+        actImpInp?.addEventListener('change', async (e) => {
+          const f = e.target.files?.[0];
+          if (!f) return;
+          const rows = await readSpreadsheetRows(f);
+          let c = 0;
+          for (const r of rows) {
+            const code = onlyDigits(pickCol(r, ['barcode', 'code', 'باركود']));
+            const name = pickCol(r, ['trade', 'name', 'item', 'الاسم', 'صنف']);
+            const qty = Number(pickCol(r, ['qty', 'quantity', 'stock', 'الكمية', 'كمية']) || 0);
+            const expiry = pickCol(r, ['expiry', 'exp', 'date', 'صلاحية']);
+            const location = pickCol(r, ['location', 'shelf', 'place', 'مكان', 'رف']);
+            const batchNo = pickCol(r, ['batch', 'lot', 'تشغيلة']);
+            const v = validateMapping(code, name);
+            if (v.ok) {
+              state.batches.push({ id: 'b_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), barcode: v.code, tradeName: v.name, expiry, qty, location, batchNo });
+              c++;
+            }
+          }
+          saveState();
+          alert(`Imported ${c} batch(es).`);
+          e.target.value = '';
+        });
+
+        document.getElementById('actualSearchInput')?.addEventListener('input', () => { renderActual(); applyLang(false); });
+        document.getElementById('actualShelfFilter')?.addEventListener('change', () => { renderActual(); applyLang(false); });
+
+        const sysImpBtn = document.getElementById('importSystemExcelBtn');
+        const sysImpInp = document.getElementById('systemExcelInput');
+        sysImpBtn?.addEventListener('click', () => sysImpInp?.click());
+        sysImpInp?.addEventListener('change', async (e) => {
+          const f = e.target.files?.[0];
+          if (!f) return;
+          const rows = await readSpreadsheetRows(f);
+          let c = 0;
+          for (const r of rows) {
+            const code = onlyDigits(pickCol(r, ['barcode', 'code', 'باركود']));
+            const name = pickCol(r, ['trade', 'name', 'item', 'الاسم', 'صنف']) || cleanStr(state.quickLinks[code]?.tradeName);
+            const qty = Number(pickCol(r, ['qty', 'quantity', 'system', 'stock', 'الكمية', 'كمية']) || 0);
+            if (code) {
+              const ex = state.systemStock.find(s => onlyDigits(s.barcode) === code);
+              if (ex) { ex.qty = qty; if (name) ex.tradeName = name; }
+              else state.systemStock.push({ id: 's_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), barcode: code, tradeName: name || 'Unnamed Item', qty });
+              c++;
+            }
+          }
+          saveState();
+          alert(`Imported ${c} system item(s).`);
+          e.target.value = '';
+        });
+        document.getElementById('systemSearchInput')?.addEventListener('input', () => { renderSystem(); applyLang(false); });
+
+        document.querySelectorAll('[data-var-filter]').forEach(b => {
+          b.addEventListener('click', () => { activeVarianceFilter = b.getAttribute('data-var-filter') || 'all'; renderVariance(); applyLang(false); });
+        });
+        document.getElementById('exportVarianceExcelBtn')?.addEventListener('click', () => {
+          if (typeof XLSX === 'undefined') return;
+          const rows = getVarianceRows().map(r => ({ Barcode: r.barcode, Trade_Name: r.tradeName, Actual_Qty: r.actualQty, System_Qty: r.systemQty, Variance: r.diff, Status: r.status }));
+          const wb = XLSX.utils.book_new();
+          XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows.length ? rows : [{ Note: 'No data' }]), 'Variance');
+          XLSX.writeFile(wb, `variance_${activeVarianceFilter}.xlsx`);
+        });
+
+        const expBc = document.getElementById('expiryBarcodeSearch');
+        expBc?.addEventListener('input', () => { const c = onlyDigits(expBc.value); if (expBc.value !== c) expBc.value = c; currentExpiryPage = 1; renderExpiry(); applyLang(false); });
+        document.getElementById('expiryNameSearch')?.addEventListener('input', () => { currentExpiryPage = 1; renderExpiry(); applyLang(false); });
+        document.getElementById('expiryPeriodSelect')?.addEventListener('change', () => { currentExpiryPage = 1; renderExpiry(); applyLang(false); });
+        document.getElementById('expiryShelfFilter')?.addEventListener('change', () => { currentExpiryPage = 1; renderExpiry(); applyLang(false); });
+
+        document.getElementById('exportExpiryExcelBtn')?.addEventListener('click', () => {
+          if (typeof XLSX === 'undefined') return;
+          const rows = getFilteredExpiry().map(b => ({ Barcode: onlyDigits(b.barcode), Trade_Name: cleanStr(b.tradeName), Expiry: cleanStr(b.expiry), Bucket: classifyBucket(b.expiry), Qty: Number(b.qty || 0), Location: cleanStr(b.location) }));
+          const wb = XLSX.utils.book_new();
+          XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows.length ? rows : [{ Note: 'No batches' }]), 'Filtered_Expiry');
+          XLSX.writeFile(wb, 'expiry_report.xlsx');
+        });
+
+        document.getElementById('exportExpiryCsvBtn')?.addEventListener('click', () => {
+          const rows = getFilteredExpiry();
+          const lines = ['Barcode,Trade_Name,Expiry,Bucket,Qty,Location', ...rows.map(b => `"${onlyDigits(b.barcode)}","${cleanStr(b.tradeName).replace(/"/g, '""')}","${cleanStr(b.expiry)}","${classifyBucket(b.expiry)}",${Number(b.qty || 0)},"${cleanStr(b.location).replace(/"/g, '""')}"`)];
+          const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+          const u = URL.createObjectURL(blob);
+          const a = document.createElement('a'); a.href = u; a.download = 'expiry_filtered.csv'; a.click(); URL.revokeObjectURL(u);
+        });
+
+        const exportArch = (asCsv) => {
+          if (!asCsv && typeof XLSX !== 'undefined') {
+            const rows = state.archive.map(a => ({ Barcode: onlyDigits(a.barcode), Trade_Name: cleanStr(a.tradeName), Expiry: cleanStr(a.expiry), Qty: Number(a.qty || 0), Location: cleanStr(a.location), Disposed_At: cleanStr(a.disposedAt) }));
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows.length ? rows : [{ Note: 'Empty' }]), 'Archive');
+            XLSX.writeFile(wb, 'archive.xlsx');
+          } else {
+            const lines = ['Barcode,Trade_Name,Expiry,Qty,Location,Disposed_At', ...state.archive.map(a => `"${onlyDigits(a.barcode)}","${cleanStr(a.tradeName).replace(/"/g, '""')}","${cleanStr(a.expiry)}",${Number(a.qty || 0)},"${cleanStr(a.location).replace(/"/g, '""')}","${cleanStr(a.disposedAt)}"`)];
+            const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const u = URL.createObjectURL(blob);
+            const a = document.createElement('a'); a.href = u; a.download = 'archive.csv'; a.click(); URL.revokeObjectURL(u);
+          }
+        };
+        document.getElementById('exportArchiveExcelBtn')?.addEventListener('click', () => exportArch(false));
+        document.getElementById('exportArchiveCsvBtn')?.addEventListener('click', () => exportArch(true));
+
+        const qBc = document.getElementById('quickBarcode');
+        qBc?.addEventListener('input', () => {
+          const c = onlyDigits(qBc.value);
+          if (qBc.value !== c) qBc.value = c;
+          const hit = state.quickLinks[c];
+          if (hit) {
+            const nm = document.getElementById('quickTradeName');
+            if (nm && !cleanStr(nm.value)) nm.value = hit.tradeName || '';
+            if (hit.category) document.getElementById('quickCategory').value = hit.category;
+            if (hit.dosageForm) document.getElementById('quickDosageForm').value = hit.dosageForm;
+            if (hit.usage) document.getElementById('quickUsage').value = hit.usage;
+          }
+        });
+
+        document.getElementById('quickDataForm')?.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const v = validateMapping(document.getElementById('quickBarcode').value, document.getElementById('quickTradeName').value);
+          if (!v.ok) { alert(v.msg); return; }
+          const cat = cleanStr(document.getElementById('quickCategory').value);
+          const form = cleanStr(document.getElementById('quickDosageForm').value);
+          const use = cleanStr(document.getElementById('quickUsage').value);
+          state.quickLinks[v.code] = { barcode: v.code, tradeName: v.name, category: cat, dosageForm: form, usage: use };
+          for (const b of state.batches) {
+            if (onlyDigits(b.barcode) === v.code) {
+              b.tradeName = v.name;
+              if (cat) b.category = cat;
+              if (form) b.dosageForm = form;
+              if (use) b.usage = use;
+            }
+          }
+          for (const s of state.systemStock) {
+            if (onlyDigits(s.barcode) === v.code) s.tradeName = v.name;
+          }
+          saveState();
+          e.target.reset();
+          qBc?.focus();
+        });
+
+        const qImpBtn = document.getElementById('quickExcelBtn');
+        const qImpInp = document.getElementById('quickExcelInput');
+        qImpBtn?.addEventListener('click', () => qImpInp?.click());
+        qImpInp?.addEventListener('change', async (e) => {
+          const f = e.target.files?.[0];
+          if (!f) return;
+          const rows = await readSpreadsheetRows(f);
+          let c = 0;
+          for (const r of rows) {
+            const code = onlyDigits(pickCol(r, ['barcode', 'code', 'باركود']));
+            const name = pickCol(r, ['trade', 'name', 'item', 'الاسم', 'صنف']);
+            const cat = pickCol(r, ['category', 'cat', 'تصنيف']);
+            const form = pickCol(r, ['dosage', 'form', 'شكل']);
+            const use = pickCol(r, ['usage', 'use', 'استخدام']);
+            if (code && name) {
+              state.quickLinks[code] = { barcode: code, tradeName: name, category: cat, dosageForm: form, usage: use };
+              c++;
+            }
+          }
+          saveState();
+          alert(`Synced ${c} quick item(s).`);
+          e.target.value = '';
+        });
+
+        document.getElementById('savePresetsBtn')?.addEventListener('click', () => {
+          const split = (id) => cleanStr(document.getElementById(id)?.value).split(',').map(cleanStr).filter(Boolean);
+          state.presets = { categories: split('presetCategoriesInput'), dosageForms: split('presetFormsInput'), usages: split('presetUsagesInput') };
+          saveState();
+          alert('Presets saved.');
+        });
+
+        document.getElementById('exportJsonBackupBtn')?.addEventListener('click', () => {
+          const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+          const u = URL.createObjectURL(blob);
+          const a = document.createElement('a'); a.href = u; a.download = `pharmacy_backup_${new Date().toISOString().slice(0, 10)}.json`; a.click(); URL.revokeObjectURL(u);
+          const st = document.getElementById('backupStatusText');
+          if (st) st.textContent = `Last JSON export: ${new Date().toLocaleString()}`;
+        });
+
+        const impJsonBtn = document.getElementById('importJsonBackupBtn');
+        const impJsonInp = document.getElementById('jsonBackupInput');
+        impJsonBtn?.addEventListener('click', () => impJsonInp?.click());
+        impJsonInp?.addEventListener('change', async (e) => {
+          const f = e.target.files?.[0];
+          if (!f) return;
+          try {
+            const p = JSON.parse(await f.text());
+            if (Array.isArray(p.batches)) state.batches = p.batches;
+            if (Array.isArray(p.systemStock)) state.systemStock = p.systemStock;
+            if (Array.isArray(p.archive)) state.archive = p.archive;
+            if (p.quickLinks) state.quickLinks = p.quickLinks;
+            if (p.presets) state.presets = p.presets;
+            saveState();
+            alert('Backup restored.');
+          } catch (err) {
+            alert('Invalid JSON file.');
+          } finally {
+            e.target.value = '';
+          }
+        });
+
+        new MutationObserver(() => {
+          if (!isTranslating) applyLang(false);
+        }).observe(document.body, { childList: true, characterData: true, subtree: true });
+      }
+
+      loadState();
+      bindEvents();
+      renderAll();
+      try {
+        const savedTab = localStorage.getItem(TAB_KEY);
+        if (savedTab && document.getElementById(savedTab)) activateTab(savedTab);
+      } catch (e) {}
+    })();
+  </script>
 </body>
 </html>
