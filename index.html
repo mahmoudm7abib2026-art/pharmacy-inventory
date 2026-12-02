@@ -8181,5 +8181,445 @@
     }
   })();
 </script>
+  <script>
+  (function() {
+    let isolatedBarcodeQuery = '';
+    let isolatedNameQuery = '';
+
+    function onlyDigits(v) {
+      return String(v || '').replace(/\D+/g, '').trim();
+    }
+
+    function cleanStr(v) {
+      return String(v || '').trim();
+    }
+
+    function getExpiryRoot() {
+      const heading = Array.from(document.querySelectorAll('h1, h2, h3, h4, div')).find(el =>
+        String(el.textContent || '').includes('تنبيهات الصلاحية')
+      );
+      return heading ? (heading.closest('section, .card, .panel, main') || heading.parentElement) : null;
+    }
+
+    function getBatchListContainer(root) {
+      return (
+        document.getElementById('expiry-list') ||
+        (root && Array.from(root.querySelectorAll('div, section')).find(el => el.querySelector('.item-row'))) ||
+        root
+      );
+    }
+
+    function getSourceBatches() {
+      const src =
+        (typeof batches !== 'undefined' && Array.isArray(batches) && batches) ||
+        (typeof window.batches !== 'undefined' && Array.isArray(window.batches) && window.batches) ||
+        [];
+
+      return src.filter(b => {
+        if (!b) return false;
+        const q = Number(b.qty ?? b.quantity ?? b.actualQty ?? b.stock ?? 0);
+        const st = String(b.status || '').toLowerCase();
+        const archived =
+          b.archived === true ||
+          b.disposed === true ||
+          st.includes('arch') ||
+          st.includes('disp') ||
+          st.includes('مصر');
+        return !archived && q > 0;
+      });
+    }
+
+    function renderIsolatedBarcodeBox(code) {
+      const box = document.getElementById('isolated-barcode-result-box');
+      if (!box) return;
+
+      const cleanCode = onlyDigits(code);
+      if (!cleanCode) {
+        box.style.display = 'none';
+        box.innerHTML = '';
+        return;
+      }
+
+      const matched = getSourceBatches().filter(b =>
+        onlyDigits(b.barcode || b.code || '').includes(cleanCode)
+      );
+
+      box.style.display = 'block';
+
+      if (matched.length === 0) {
+        box.innerHTML = `
+          <div style="padding:10px; background:#fef2f2; border:1px solid #fecaca; border-radius:10px; color:#991b1b; font-size:0.86rem; font-weight:700;">
+            لا توجد صلاحيات مسجلة للباركود (${cleanCode}).
+          </div>
+        `;
+        return;
+      }
+
+      const totalQty = matched.reduce((sum, b) => sum + Number(b.qty ?? b.quantity ?? b.actualQty ?? b.stock ?? 0), 0);
+      const itemTitle = cleanStr(matched[0].tradeName || matched[0].name || matched[0].itemName || 'صنف');
+
+      const rowsHtml = matched.map(b => {
+        const exp = cleanStr(b.expiryDate || b.expiry || b.expDate || b.expirationDate || b.exp || '—');
+        const qty = Number(b.qty ?? b.quantity ?? b.actualQty ?? b.stock ?? 0);
+        const loc = cleanStr(b.location || b.shelf || b.place || '');
+        return `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:7px 10px; background:#fff; border:1px solid #e2e8f0; border-radius:8px; font-size:0.85rem;">
+            <div>
+              <strong>الصلاحية:</strong> ${exp}
+              ${loc ? `<span style="color:#475569;"> · المكان: ${loc}</span>` : ''}
+            </div>
+            <span style="background:#dcfce7; color:#166534; padding:2px 9px; border-radius:999px; font-weight:700;">
+              الكمية: ${qty}
+            </span>
+          </div>
+        `;
+      }).join('');
+
+      box.innerHTML = `
+        <div style="padding:10px; background:#f0fdf4; border:1px solid #bbf7d0; border-radius:10px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+            <div style="font-weight:700; color:#0f172a; font-size:0.9rem;">
+              ${itemTitle} <span style="color:#64748b; font-weight:600;">(${cleanCode})</span>
+            </div>
+            <span style="background:#15803d; color:#fff; padding:3px 10px; border-radius:999px; font-size:0.8rem; font-weight:700;">
+              إجمالي الكمية: ${totalQty}
+            </span>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:6px;">
+            ${rowsHtml}
+          </div>
+        </div>
+      `;
+    }
+
+    function applyIsolatedFilters() {
+      const root = getExpiryRoot();
+      if (!root) return;
+
+      const listContainer = getBatchListContainer(root);
+      if (!listContainer) return;
+
+      const bQuery = onlyDigits(isolatedBarcodeQuery);
+      const nQuery = cleanStr(isolatedNameQuery).toLowerCase();
+
+      // عرض نتيجة الباركود في صندوقها المنفصل فورًا
+      renderIsolatedBarcodeBox(bQuery);
+
+      // فلترة قائمة الأصناف بالاسم بشكل مستقل عن الباركود
+      const rows = Array.from(listContainer.querySelectorAll('.item-row'));
+      rows.forEach(row => {
+        const text = String(row.textContent || '');
+        const textLower = text.toLowerCase();
+
+        // استبعاد سطر الباركود من مطابقة الاسم حتى لا يتداخل الفلتران
+        const nameOnlyMatch = !nQuery || textLower.includes(nQuery);
+
+        // لو المستخدم يبحث بالباركود فقط، نكتفي بإظهار الصندوق المنفصل للباركود ولا نبعثر القائمة
+        const barcodeOnlyMode = Boolean(bQuery) && !nQuery;
+        if (barcodeOnlyMode) {
+          row.dataset.isolatedHidden = '1';
+          row.style.display = 'none';
+          return;
+        }
+
+        row.dataset.isolatedHidden = nameOnlyMatch ? '' : '1';
+        if (!nameOnlyMatch) {
+          row.style.display = 'none';
+        } else if (!row.dataset.scaleHidden) {
+          row.style.display = '';
+        }
+      });
+    }
+
+    function rebuildSeparatedSearchControls() {
+      const root = getExpiryRoot();
+      if (!root) return;
+
+      const listContainer = getBatchListContainer(root);
+      if (!listContainer) return;
+
+      // إزالة الصندوق القديم المدمج إن وجد
+      const oldMerged = document.getElementById('expiry-search-filters-box');
+      if (oldMerged) oldMerged.remove();
+
+      if (!document.getElementById('isolated-barcode-filter-section')) {
+        const barcodeSection = document.createElement('div');
+        barcodeSection.id = 'isolated-barcode-filter-section';
+        barcodeSection.style.cssText = 'margin:10px 0; padding:10px; background:#fff; border:1px solid #cbd5e1; border-radius:12px;';
+        barcodeSection.innerHTML = `
+          <label for="isolatedBarcodeInput" style="display:block; font-size:0.86rem; font-weight:700; margin-bottom:5px;">
+            فلتر البحث بالباركود (منفصل)
+          </label>
+          <input
+            type="text"
+            id="isolatedBarcodeInput"
+            inputmode="numeric"
+            pattern="[0-9]*"
+            placeholder="اكتب الباركود لعرض الصلاحيات والكمية..."
+            style="width:100%; padding:9px 11px; border-radius:10px; border:1px solid #cbd5e1;"
+          />
+          <div id="isolated-barcode-result-box" style="display:none; margin-top:8px;"></div>
+        `;
+        listContainer.insertAdjacentElement('beforebegin', barcodeSection);
+
+        const bInput = document.getElementById('isolatedBarcodeInput');
+        bInput.addEventListener('input', () => {
+          const clean = onlyDigits(bInput.value);
+          if (bInput.value !== clean) bInput.value = clean;
+          isolatedBarcodeQuery = clean;
+          applyIsolatedFilters();
+        });
+      }
+
+      if (!document.getElementById('isolated-name-filter-section')) {
+        const nameSection = document.createElement('div');
+        nameSection.id = 'isolated-name-filter-section';
+        nameSection.style.cssText = 'margin:10px 0 12px; padding:10px; background:#fff; border:1px solid #cbd5e1; border-radius:12px;';
+        nameSection.innerHTML = `
+          <label for="isolatedNameInput" style="display:block; font-size:0.86rem; font-weight:700; margin-bottom:5px;">
+            فلتر البحث باسم الصنف (منفصل)
+          </label>
+          <input
+            type="text"
+            id="isolatedNameInput"
+            placeholder="اكتب اسم الصنف للبحث في القائمة..."
+            style="width:100%; padding:9px 11px; border-radius:10px; border:1px solid #cbd5e1;"
+          />
+        `;
+        listContainer.insertAdjacentElement('beforebegin', nameSection);
+
+        const nInput = document.getElementById('isolatedNameInput');
+        nInput.addEventListener('input', () => {
+          isolatedNameQuery = cleanStr(nInput.value);
+          applyIsolatedFilters();
+        });
+      }
+    }
+
+    if (typeof window.refreshAll === 'function') {
+      const orig = window.refreshAll;
+      window.refreshAll = function() {
+        orig();
+        setTimeout(() => {
+          rebuildSeparatedSearchControls();
+          applyIsolatedFilters();
+        }, 80);
+      };
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', () => {
+        setTimeout(() => {
+          rebuildSeparatedSearchControls();
+          applyIsolatedFilters();
+        }, 200);
+      });
+    } else {
+      setTimeout(() => {
+        rebuildSeparatedSearchControls();
+        applyIsolatedFilters();
+      }, 200);
+    }
+  })();
+</script>
+<script>
+  (function() {
+    const LANG_KEY = 'pharma_ui_lang_v1';
+    let currentLang = 'ar';
+
+    try {
+      const saved = localStorage.getItem(LANG_KEY);
+      if (saved === 'en' || saved === 'ar') {
+        currentLang = saved;
+      }
+    } catch (e) {}
+
+    // قاموس ترجمة العبارات الثابتة الشائعة في الواجهة
+    const DICT = {
+      'إدارة مخزون الصيدلية': 'Pharmacy Inventory Manager',
+      'متصل بالإنترنت': 'Online',
+      'غير متصل بالإنترنت': 'Offline',
+      'لوحة التحكم': 'Dashboard',
+      'الرصيد الفعلي': 'Actual Stock',
+      'رصيد السيستم': 'System Stock',
+      'العجز / الزيادة': 'Variance',
+      'الصلاحية': 'Expiry',
+      'الإعدادات': 'Settings',
+      'النسخ الاحتياطي': 'Backup',
+      'بيانات سريعة': 'Quick Data',
+      'تنبيهات الصلاحية (تصنيف مستقل لكل فترة)': 'Expiry Alerts (Independent Period Classification)',
+      'فلترة الفترة': 'Period Filter',
+      'جميع الدفعات': 'All Batches',
+      'فلترة حسب التصنيف الرئيسي': 'Main Category Filter',
+      'كل التصنيفات': 'All Categories',
+      'ترتيب العرض': 'Sort Order',
+      'الدفعات المطابقة:': 'Matching Batches:',
+      'إجمالي الوحدات:': 'Total Units:',
+      'تصدير سجل الإكسبير المصرّف Excel': 'Export Disposed Expiry Excel',
+      'تصريف كل المنتهية الظاهرة': 'Dispose All Visible Expired',
+      'تصفية بالمكان / الرف:': 'Filter by Location / Shelf:',
+      'الكل': 'All',
+      'منتهي': 'Expired',
+      'خلال 30 يومًا': 'Within 30 Days',
+      'خلال 60 يومًا': 'Within 60 Days',
+      'خلال 90 يومًا': 'Within 90 Days',
+      'تصدير Excel': 'Export Excel',
+      'تصدير CSV': 'Export CSV',
+      'فلتر البحث بالباركود (منفصل)': 'Barcode Search Filter (Isolated)',
+      'فلتر البحث باسم الصنف (منفصل)': 'Trade Name Search Filter (Isolated)',
+      'اكتب الباركود لعرض الصلاحيات والكمية...': 'Enter barcode to view expiries and quantity...',
+      'اكتب اسم الصنف للبحث في القائمة...': 'Enter trade name to search list...',
+      'رجوع للتبويبات': 'Back to Tabs',
+      'حفظ وربط بالفعلي والسيستم': 'Save & Link to Actual & System',
+      'رفع ملف Excel من الهاتف': 'Upload Excel from Phone',
+      'بحث في البيانات السريعة': 'Search Quick Data',
+      'تعديل': 'Edit',
+      'حذف': 'Delete',
+      'السابق': 'Prev',
+      'التالي': 'Next'
+    };
+
+    // بناء قاموس عكسي للرجوع من الإنجليزية إلى العربية
+    const REVERSE_DICT = {};
+    Object.keys(DICT).forEach(arText => {
+      const enText = DICT[arText];
+      if (!REVERSE_DICT[enText]) {
+        REVERSE_DICT[enText] = arText;
+      }
+    });
+
+    function translateTextNode(node, targetLang) {
+      if (!node || node.nodeType !== Node.TEXT_NODE) return;
+      const raw = node.nodeValue;
+      const trimmed = String(raw || '').trim();
+      if (!trimmed) return;
+
+      if (targetLang === 'en') {
+        if (DICT[trimmed]) {
+          node.nodeValue = raw.replace(trimmed, DICT[trimmed]);
+          return;
+        }
+        // ترجمة الأنماط المركبة الشائعة مثل "صفحة 1 من 3 (50 صنف)"
+        const pageMatch = trimmed.match(/^صفحة\s+(\d+)\s+من\s+(\d+)(?:\s*\((\d+)\s*صنف\))?$/);
+        if (pageMatch) {
+          const extra = pageMatch[3] ? ` (${pageMatch[3]} items)` : '';
+          node.nodeValue = raw.replace(trimmed, `Page ${pageMatch[1]} of ${pageMatch[2]}${extra}`);
+        }
+      } else {
+        if (REVERSE_DICT[trimmed]) {
+          node.nodeValue = raw.replace(trimmed, REVERSE_DICT[trimmed]);
+          return;
+        }
+        const enPageMatch = trimmed.match(/^Page\s+(\d+)\s+of\s+(\d+)(?:\s*\((\d+)\s*items\))?$/i);
+        if (enPageMatch) {
+          const extra = enPageMatch[3] ? ` (${enPageMatch[3]} صنف)` : '';
+          node.nodeValue = raw.replace(trimmed, `صفحة ${enPageMatch[1]} من ${enPageMatch[2]}${extra}`);
+        }
+      }
+    }
+
+    function translatePlaceholders(targetLang) {
+      document.querySelectorAll('input[placeholder], textarea[placeholder]').forEach(el => {
+        const ph = String(el.getAttribute('placeholder') || '').trim();
+        if (!ph) return;
+        if (targetLang === 'en' && DICT[ph]) {
+          el.setAttribute('placeholder', DICT[ph]);
+        } else if (targetLang === 'ar' && REVERSE_DICT[ph]) {
+          el.setAttribute('placeholder', REVERSE_DICT[ph]);
+        }
+      });
+    }
+
+    function walkAndTranslate(root, targetLang) {
+      if (!root) return;
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+        acceptNode(node) {
+          const parent = node.parentElement;
+          if (!parent) return NodeFilter.FILTER_REJECT;
+          const tag = parent.tagName;
+          if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'NOSCRIPT') {
+            return NodeFilter.FILTER_REJECT;
+          }
+          if (parent.closest('#pharma-lang-switcher-btn')) {
+            return NodeFilter.FILTER_REJECT;
+          }
+          return NodeFilter.FILTER_ACCEPT;
+        }
+      });
+
+      let currentNode;
+      while ((currentNode = walker.nextNode())) {
+        translateTextNode(currentNode, targetLang);
+      }
+    }
+
+    function updateLangButtonLabel() {
+      const btn = document.getElementById('pharma-lang-switcher-btn');
+      if (!btn) return;
+      btn.textContent = currentLang === 'ar' ? '🌐 English' : '🌐 العربية';
+      btn.title = currentLang === 'ar' ? 'Switch interface to English' : 'تحويل الواجهة إلى العربية';
+    }
+
+    function applyLanguage(lang, persist = true) {
+      currentLang = lang === 'en' ? 'en' : 'ar';
+
+      if (persist) {
+        try {
+          localStorage.setItem(LANG_KEY, currentLang);
+        } catch (e) {}
+      }
+
+      document.documentElement.lang = currentLang;
+      document.documentElement.dir = currentLang === 'en' ? 'ltr' : 'rtl';
+      document.body.dir = currentLang === 'en' ? 'ltr' : 'rtl';
+
+      walkAndTranslate(document.body, currentLang);
+      translatePlaceholders(currentLang);
+      updateLangButtonLabel();
+    }
+
+    function ensureLangSwitcherButton() {
+      if (document.getElementById('pharma-lang-switcher-btn')) {
+        updateLangButtonLabel();
+        return;
+      }
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'pharma-lang-switcher-btn';
+      btn.style.cssText =
+        'position:fixed; top:10px; left:10px; z-index:9999; ' +
+        'padding:6px 12px; border-radius:999px; border:1px solid #cbd5e1; ' +
+        'background:#ffffff; color:#0f172a; font-weight:700; font-size:0.82rem; ' +
+        'box-shadow:0 2px 8px rgba(0,0,0,0.12); cursor:pointer;';
+
+      btn.addEventListener('click', () => {
+        const nextLang = currentLang === 'ar' ? 'en' : 'ar';
+        applyLanguage(nextLang, true);
+      });
+
+      document.body.appendChild(btn);
+      updateLangButtonLabel();
+    }
+
+    if (typeof window.refreshAll === 'function') {
+      const orig = window.refreshAll;
+      window.refreshAll = function() {
+        orig();
+        setTimeout(() => applyLanguage(currentLang, false), 80);
+      };
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', () => {
+        ensureLangSwitcherButton();
+        setTimeout(() => applyLanguage(currentLang, false), 150);
+      });
+    } else {
+      ensureLangSwitcherButton();
+      setTimeout(() => applyLanguage(currentLang, false), 150);
+    }
+  })();
+</script>
 </body>
 </html>
